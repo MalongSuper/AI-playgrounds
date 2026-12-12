@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interactive Algorithm Playground</title>
+<style>
+:root{--ink:#14213d;--muted:#667085;--line:#e4e7ec;--soft:#f7f9fc;--blue:#2563eb;--blue-s:#eaf1ff;--green:#15803d;--green-s:#e8f7ee;--red:#d92d20;--red-s:#fdecea;--amber:#d97706;--amber-s:#fff4e0}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:14px 20px 0;border-bottom:1px solid var(--line)}
+h1{font-size:20px;margin:0 0 10px}
+h3{font-size:13px;margin:0 0 8px}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{border:0;background:none;padding:9px 14px;font:inherit;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
+main{padding:14px 20px 40px;max-width:1500px;margin:0 auto}
+.tab{display:none}.tab.active{display:block}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff;margin-bottom:12px;min-width:0}
+.config{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;background:var(--soft)}
+.config label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:3px}
+input,select,textarea{font:inherit;color:var(--ink);border:1px solid #cfd4dc;border-radius:6px;padding:5px 7px;background:#fff}
+input[type=number]{width:72px}
+input[type=range]{padding:0;border:0}
+input.bad,textarea.bad{border-color:var(--red);background:var(--red-s)}
+button.btn{font:inherit;font-weight:600;border:1px solid #cfd4dc;background:#fff;color:var(--ink);border-radius:7px;padding:6px 12px;cursor:pointer}
+button.btn:hover{border-color:var(--blue)}
+button.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;min-width:92px}
+button.btn:disabled{opacity:.4;cursor:default}
+.error{color:var(--red);font-size:12px;width:100%}
+.error:empty{display:none}
+details.full{width:100%}
+summary{cursor:pointer;font-weight:600;color:var(--blue)}
+.player{display:flex;flex-wrap:wrap;gap:8px;align-items:center;position:sticky;top:0;z-index:20;box-shadow:0 2px 8px rgba(16,24,40,.06)}
+.player .scrub{flex:1;min-width:160px}
+.player .count{font-variant-numeric:tabular-nums;color:var(--muted);min-width:110px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:12px;align-items:start}
+@media(max-width:1020px){.layout{grid-template-columns:minmax(0,1fr)}}
+.phase{display:inline-block;background:var(--blue-s);color:var(--blue);border-radius:99px;padding:2px 10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.msg{margin:8px 0;font-weight:600}
+.calc{background:var(--soft);border-radius:7px;padding:8px 10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto}
+.calc:empty{display:none}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+.code div{white-space:pre-wrap;padding:1px 6px;border-radius:4px}
+.code div.on{background:var(--amber-s);box-shadow:inset 3px 0 var(--amber)}
+.result{border:2px dashed var(--line);color:var(--muted)}
+.result.done{border:2px solid var(--green);background:var(--green-s);color:var(--ink)}
+.big{font-size:26px;font-weight:800;color:var(--green)}
+.scroll{overflow:auto}
+table{border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+th,td{border:1px solid var(--line);padding:3px 8px;text-align:center;white-space:nowrap}
+th{background:var(--soft)}
+table.wide{width:100%}
+td input[type=number]{width:62px;padding:2px 4px}
+tr.hl td,td.hl{background:var(--amber-s)}
+tr.take td{background:var(--green-s)}
+tr.skip td{color:#98a2b3}
+tr.moved{animation:flash .6s}
+@keyframes flash{from{background:#bfd3ff}to{background:transparent}}
+svg{display:block;max-width:100%}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.stat{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:4px 12px}
+.stat b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+.stat span{font-size:11px;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+/* vegetables */
+.veg{transition:transform .55s cubic-bezier(.4,.1,.3,1),opacity .3s}
+.cutrect{transition:width .5s,x .5s}
+/* DP */
+#ksDPwrap{max-height:380px}
+#ksDP th{position:sticky;top:0;z-index:2}
+#ksDP th:first-child,#ksDP td:first-child{position:sticky;left:0;background:var(--soft);z-index:1;text-align:left}
+#ksDP th:first-child{z-index:3}
+#ksDP td{min-width:30px;padding:2px 4px}
+#ksDP td.cur{background:var(--blue);color:#fff;font-weight:700}
+#ksDP td.src{background:var(--amber-s);outline:2px solid var(--amber);outline-offset:-2px}
+#ksDP td.path{background:var(--green-s);font-weight:700;outline:2px solid var(--green);outline-offset:-2px}
+/* sky */
+#cpSky{width:100%;max-width:680px;margin:0 auto;border-radius:10px;cursor:crosshair;background:linear-gradient(#cfe8ff,#f2f9ff)}
+.plane{transition:opacity .3s}
+.plane path{fill:#475467;transition:fill .25s}
+.plane.L path{fill:#2563eb}.plane.R path{fill:#7c3aed}
+.plane.strip path{fill:#d97706}
+.plane.cmp path{fill:#d92d20}
+.plane.win path{fill:#15803d}
+.plane.out{opacity:.25}
+.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .4s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.fade{animation:fade .35s}
+@keyframes fade{from{opacity:0}}
+/* queens */
+.queen{transition:transform .3s,opacity .3s}
+#qnBoard{width:100%;max-width:560px;margin:0 auto;cursor:pointer}
+.mini{display:inline-grid;gap:0;border:1px solid var(--ink);margin:3px}
+.mini i{width:9px;height:9px;background:#fff}
+.mini i.d{background:#d0d5dd}.mini i.q{background:var(--blue)}
+/* tree */
+#bbTreeWrap{max-height:520px;min-height:200px}
+#bbTree{max-width:none;margin:0 auto}
+#bbTree.fit{max-width:100%;height:auto}
+.node rect{fill:#fff;stroke:var(--blue);stroke-width:1.5}
+.node text{font-size:11px;text-anchor:middle;fill:var(--ink)}
+.node.current rect{fill:var(--blue)}.node.current text{fill:#fff}
+.node.focus rect{stroke:var(--ink);stroke-width:3.5}
+.node.expanded rect{fill:#f2f4f7;stroke:#98a2b3}
+.node.pruned rect{fill:var(--red-s);stroke:var(--red);stroke-dasharray:4 3}
+
+.node.incumbent rect{fill:var(--amber-s);stroke:var(--amber);stroke-width:2.5}
+.node.optimal rect{fill:var(--green);stroke:var(--green)}.node.optimal text{fill:#fff}
+.node{animation:fade .35s}
+#bbTree line{stroke:#cfd4dc;stroke-width:1.5}
+#bbTree line.opt{stroke:var(--green);stroke-width:4}
+#bbTree .elabel{font-size:10px;fill:var(--muted);text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:3px}
+.chip{display:inline-block;border:1px solid var(--blue);border-radius:99px;padding:1px 9px;margin:2px;font-size:12px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.draw{stroke-dashoffset:0}}
+@media(max-width:1020px){.layout{display:flex;flex-direction:column;align-items:stretch}.layout>div,.layout>aside{display:contents}.layout .now{order:-1}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Interactive Algorithm Playground</h1>
+  <nav role="tablist">
+    <button role="tab" data-tab="ks" aria-selected="true">1 · Knapsack</button>
+    <button role="tab" data-tab="cp" aria-selected="false">2 · Closest Pair</button>
+    <button role="tab" data-tab="qn" aria-selected="false">3 · 8-Queens</button>
+    <button role="tab" data-tab="bb" aria-selected="false">4 · Branch &amp; Bound</button>
+  </nav>
+</header>
+<main>
+
+<section class="tab active" id="tab-ks">
+  <div class="card config">
+    <label>Problem<select id="ksMode"><option value="frac">Fractional (Greedy)</option><option value="01">0/1 (Dynamic Programming)</option></select></label>
+    <label>Items (5–20)<input type="number" id="ksN" min="5" max="20" value="7"></label>
+    <label>Capacity (10–99)<input type="number" id="ksCap" min="10" max="99" value="50"></label>
+    <label id="ksDetailLab">DP detail<select id="ksDetail"><option value="key">Key cells per row</option><option value="all">Every cell</option></select></label>
+    <button class="btn" id="ksRand">Randomize items</button>
+    <button class="btn" id="ksDefault">Restore example</button>
+    <div class="error" id="ksErr"></div>
+    <details class="full"><summary>Edit item weights and profits (integers 10–99)</summary><div class="scroll" id="ksEdit" style="max-height:260px;margin-top:8px"></div></details>
+  </div>
+  <div class="card player" id="ksPlayer"></div>
+  <div class="layout">
+    <div>
+      <div class="card"><div class="stats" id="ksStats"></div><div class="scroll"><svg id="ksScene" style="width:100%;min-width:560px"></svg></div></div>
+      <div class="card" id="ksDPcard"><h3>DP table: dp[i][c] = best profit using the first i items with capacity c</h3><div class="scroll" id="ksDPwrap"><table id="ksDP"></table></div></div>
+      <div class="card"><h3 id="ksTableTitle">Comparison table</h3><div class="scroll"><table class="wide" id="ksTable"></table></div></div>
+    </div>
+    <aside id="ksSide"></aside>
+  </div>
+</section>
+
+<section class="tab" id="tab-cp">
+  <div class="card config">
+    <label>Airplanes (2–30)<input type="number" id="cpN" min="2" max="30" value="12"></label>
+    <button class="btn" id="cpRand">Randomize sky</button>
+    <button class="btn" id="cpClear">Clear sky</button>
+    <span style="color:var(--muted);font-size:12px">Click the sky to add a plane; click a plane to remove it.</span>
+    <div class="error" id="cpErr"></div>
+    <details class="full"><summary>Edit coordinates (one “x, y” per line, integers 10–99)</summary><textarea id="cpText" rows="6" style="width:220px;margin-top:8px"></textarea><br><button class="btn" id="cpApply">Apply coordinates</button></details>
+  </div>
+  <div class="card player" id="cpPlayer"></div>
+  <div class="layout">
+    <div>
+      <div class="card"><div class="stats" id="cpStats"></div><svg id="cpSky" viewBox="0 0 660 660"></svg>
+        <div class="legend"><span><i style="background:#2563eb"></i>Left half</span><span><i style="background:#7c3aed"></i>Right half</span><span><i style="background:#d97706"></i>Strip</span><span><i style="background:#d92d20"></i>Comparing</span><span><i style="background:#15803d"></i>Closest so far</span></div></div>
+      <div class="card"><h3>Recursion tree (planes numbered by x-order)</h3><div class="scroll"><svg id="cpTree"></svg></div></div>
+    </div>
+    <aside id="cpSide"></aside>
+  </div>
+</section>
+
+<section class="tab" id="tab-qn">
+  <div class="card config">
+    <label>Board size N<select id="qnN"></select></label>
+    <label>Goal<select id="qnGoal"><option value="first">First solution</option><option value="all">All solutions (N ≤ 8)</option></select></label>
+    <label>First queen column<select id="qnStart"></select></label>
+    <label style="flex-direction:row;align-items:center"><input type="checkbox" id="qnThreat" checked> Shade attacked squares</label>
+    <button class="btn" id="qnBack">Skip to next backtrack</button>
+    <button class="btn" id="qnSol">Skip to next solution</button>
+    <span style="color:var(--muted);font-size:12px">Tip: click a square to fix the first queen’s column.</span>
+  </div>
+  <div class="card player" id="qnPlayer"></div>
+  <div class="layout">
+    <div>
+      <div class="card"><div class="stats" id="qnStats"></div><svg id="qnBoard"></svg></div>
+      <div class="card"><h3>Recursion stack (one queen per row)</h3><div class="scroll"><table class="wide" id="qnStack"></table></div></div>
+      <div class="card"><h3>Solutions found</h3><div id="qnGallery" style="max-height:240px;overflow:auto"></div></div>
+    </div>
+    <aside id="qnSide"></aside>
+  </div>
+</section>
+
+<section class="tab" id="tab-bb">
+  <div class="card config">
+    <label>Problem<select id="bbType"><option value="assign">Job assignment (min total cost)</option><option value="sched">Job scheduling (min late penalty)</option></select></label>
+    <label id="bbNLab">Size<input type="number" id="bbN" min="3" max="6" value="4"></label>
+    <label>Search strategy<select id="bbStrat"><option value="best">Best-first (least bound)</option><option value="dfs">Depth-first</option><option value="bfs">Breadth-first (FIFO)</option></select></label>
+    <button class="btn" id="bbRand">Randomize</button>
+    <button class="btn" id="bbDefault">Restore example</button>
+    <div class="error" id="bbErr"></div>
+    <details class="full" open><summary id="bbEditTitle">Edit inputs</summary><div class="scroll" id="bbEdit" style="margin-top:8px"></div></details>
+  </div>
+  <div class="card player" id="bbPlayer"></div>
+  <div class="layout">
+    <div>
+      <div class="card"><div class="stats" id="bbStats"></div>
+        <label style="font-size:12px"><input type="checkbox" id="bbFit"> Fit whole tree to width</label>
+        <div class="scroll" id="bbTreeWrap"><svg id="bbTree"></svg></div>
+        <div class="legend"><span><i style="border:2px solid #2563eb"></i>Live</span><span><i style="background:#2563eb"></i>Expanding</span><span><i style="background:#e4e7ec"></i>Expanded</span><span><i style="background:#fdecea;border:1px dashed #d92d20"></i>Pruned</span><span><i style="background:#fff4e0;border:2px solid #d97706"></i>Best so far</span><span><i style="background:#15803d"></i>Optimal</span><span><i style="border:2px solid #14213d"></i>Node in this step</span></div></div>
+      <div class="card"><h3 id="bbLiveTitle">Live nodes (next to expand first)</h3><div id="bbLive"></div></div>
+      <div class="card"><h3 id="bbViewTitle">Current partial solution</h3><div class="scroll" id="bbView"></div></div>
+    </div>
+    <aside id="bbSide"></aside>
+  </div>
+</section>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+function S(tag,attrs={},parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const two=v=>/^[1-9][0-9]$/.test(String(v).trim());
+const fmt=v=>Number.isInteger(v)?String(v):v.toFixed(2);
+const stat=(label,val)=>`<div class="stat"><span>${label}</span><b>${val}</b></div>`;
+const players={};
+let activeTab='ks';
+
+class Player{
+  constructor(key,render){
+    players[key]=this;this.render=render;this.steps=[];this.i=0;this.timer=null;
+    const el=$(key+'Player');
+    el.innerHTML=`<button class="btn" data-a="reset" title="Back to the first step">⟲ Reset</button>
+      <button class="btn" data-a="prev" title="Left arrow">◀ Previous</button>
+      <button class="btn primary" data-a="play" title="Space">▶ Play</button>
+      <button class="btn" data-a="next" title="Right arrow">Next ▶</button>
+      <button class="btn" data-a="end">Jump to result ⏭</button>
+      <select aria-label="Speed"><option value="1800">0.5×</option><option value="900" selected>1×</option><option value="450">2×</option><option value="220">4×</option><option value="90">10×</option><option value="20">45×</option></select>
+      <input type="range" class="scrub" min="0" value="0" aria-label="Step"><span class="count"></span>`;
+    this.btn={};el.querySelectorAll('button').forEach(b=>{this.btn[b.dataset.a]=b;b.onclick=()=>this.act(b.dataset.a)});
+    this.speed=el.querySelector('select');this.speed.onchange=()=>{if(this.timer){this.pause();this.play()}};
+    this.scrub=el.querySelector('.scrub');this.scrub.oninput=()=>{this.pause();this.go(+this.scrub.value)};
+    this.count=el.querySelector('.count');
+  }
+  load(steps){this.pause();this.steps=steps;this.scrub.max=steps.length-1;this.go(0)}
+  go(i){
+    this.i=Math.max(0,Math.min(i,this.steps.length-1));
+    this.scrub.value=this.i;this.count.textContent=`Step ${this.i+1} / ${this.steps.length}`;
+    this.btn.prev.disabled=this.btn.reset.disabled=this.i===0;
+    this.btn.next.disabled=this.btn.end.disabled=this.i===this.steps.length-1;
+    this.render(this.steps[this.i],this.i,this.i===this.steps.length-1);
+  }
+  play(){
+    if(this.i>=this.steps.length-1)this.go(0);
+    this.btn.play.textContent='❚❚ Pause';
+    this.timer=setInterval(()=>{this.go(this.i+1);if(this.i>=this.steps.length-1)this.pause()},+this.speed.value);
+  }
+  pause(){clearInterval(this.timer);this.timer=null;this.btn.play.textContent='▶ Play'}
+  act(a){
+    if(a==='play'){this.timer?this.pause():this.play();return}
+    this.pause();
+    this.go(a==='reset'?0:a==='prev'?this.i-1:a==='next'?this.i+1:this.steps.length-1);
+  }
+}
+
+/* side panel: current step, pseudocode, final result */
+function makeSide(key){
+  const el=$(key+'Side');
+  el.innerHTML=`<div class="card now"><h3>Execution: current step</h3><span class="phase"></span><div class="msg" aria-live="polite"></div><div class="calc"></div></div>
+    <div class="card"><h3>Pseudocode</h3><div class="code"></div></div>
+    <div class="card result"><h3>Final result</h3><div class="body"></div></div>`;
+  const q=s=>el.querySelector(s);
+  let code=null;
+  return (step,lines,done,resultHTML)=>{
+    if(code!==lines){code=lines;q('.code').innerHTML=lines.map(l=>`<div>${l}</div>`).join('')}
+    q('.phase').textContent=step.phase;q('.msg').textContent=step.msg;q('.calc').textContent=step.calc||'';
+    q('.code').childNodes.forEach((d,i)=>d.classList.toggle('on',i===step.line));
+    q('.result').classList.toggle('done',done);
+    q('.result .body').innerHTML=done?resultHTML():'Still running. The answer appears after the last step.';
+  };
+}
+/* ================= 1. KNAPSACK ================= */
+const VEG=[
+ ['Carrot','<path d="M13 14 Q20 9 27 14 L20 38Z" fill="#f97316"/><path d="M20 13 L13 3 M20 13 L20 2 M20 13 L28 4" stroke="#16a34a" stroke-width="3" fill="none"/>'],
+ ['Tomato','<circle cx="20" cy="23" r="15" fill="#ef4444"/><path d="M20 4 L23 10 L30 9 L25 13 L20 12 L15 13 L10 9 L17 10Z" fill="#15803d"/>'],
+ ['Eggplant','<path d="M25 9 C35 14 33 30 22 36 C12 41 4 31 9 25 C13 20 17 22 19 15 C20 10 22 8 25 9Z" fill="#6d28d9"/><path d="M20 10 L26 6 L32 14 L26 12 L24 15Z M26 7 L30 2" fill="#15803d" stroke="#15803d" stroke-width="2"/>'],
+ ['Broccoli','<path d="M16 22 L24 22 L23 37 L17 37Z" fill="#84cc16"/><g fill="#15803d"><circle cx="12" cy="18" r="8"/><circle cx="28" cy="18" r="8"/><circle cx="20" cy="12" r="9"/><circle cx="20" cy="21" r="7"/></g>'],
+ ['Potato','<ellipse cx="20" cy="22" rx="17" ry="12" fill="#c49a6c" transform="rotate(-18 20 22)"/><g fill="#8b6239"><circle cx="13" cy="23" r="1.5"/><circle cx="23" cy="17" r="1.5"/><circle cx="27" cy="25" r="1.5"/></g>'],
+ ['Pepper','<path d="M8 15 C10 8 17 11 20 13 C23 11 30 8 32 15 C36 25 30 37 25 35 C22 33 18 33 15 35 C10 37 4 25 8 15Z" fill="#facc15"/><path d="M20 13 Q19 6 25 4" stroke="#15803d" stroke-width="3.5" fill="none"/>'],
+ ['Onion','<path d="M20 6 C22 13 35 17 34 26 C33 34 26 37 20 37 C14 37 7 34 6 26 C5 17 18 13 20 6Z" fill="#c084fc"/><path d="M20 9 C13 18 12 28 17 36 M20 9 C27 18 28 28 23 36" stroke="#7e22ce" fill="none"/>'],
+ ['Corn','<ellipse cx="20" cy="19" rx="8" ry="17" fill="#fbbf24"/><path d="M14 10 H26 M12 16 H28 M12 22 H28 M17 3 V34 M23 3 V34" stroke="#d97706" fill="none"/><path d="M20 39 C8 34 8 22 10 17 C13 29 18 30 20 33 C22 30 27 29 30 17 C32 22 32 34 20 39Z" fill="#65a30d"/>'],
+ ['Cucumber','<rect x="3" y="15" width="34" height="12" rx="6" fill="#22863a" transform="rotate(-35 20 21)"/><path d="M10 28 L29 14" stroke="#86efac" stroke-width="2" stroke-dasharray="2 4" fill="none"/>'],
+ ['Pumpkin','<ellipse cx="20" cy="24" rx="17" ry="13" fill="#ea580c"/><ellipse cx="20" cy="24" rx="7" ry="13" fill="#f97316" stroke="#c2410c"/><path d="M20 12 Q19 5 25 5" stroke="#4d7c0f" stroke-width="4" fill="none"/>']
+];
+const vegName=i=>`${VEG[i%10][0]} #${i+1}`;
+const KS_EXAMPLE=[[18,72],[25,90],[12,54],[30,93],[22,70],[15,33],[28,56]];
+let ksItems=KS_EXAMPLE.map(([w,p])=>({w,p})), ksCap=50;
+
+const rankOrder=items=>items.map((_,i)=>i).sort((a,b)=>items[b].p*items[a].w-items[a].p*items[b].w||items[a].w-items[b].w||a-b);
+function greedyWhole(items,cap){let rem=cap,profit=0;const picks=[];for(const i of rankOrder(items))if(items[i].w<=rem){rem-=items[i].w;profit+=items[i].p;picks.push(i)}return{picks,profit,weight:cap-rem}}
+
+const KS_CODE={
+ frac:['for each item: ratio = profit / weight','sort items by ratio, highest first','for each item in sorted order:','  if weight ≤ remaining: take all of it','  else: take remaining / weight of it','return total profit'],
+ '01':['for each item: ratio = profit / weight','dp[0][c] = 0 for every capacity c','for i = 1..n, for c = 0..W:','  if w[i] > c: dp[i][c] = dp[i-1][c]','  else: dp[i][c] = max(dp[i-1][c], p[i] + dp[i-1][c-w[i]])','trace back from dp[n][W] to find the items','compare with greedy (whole items only)']
+};
+
+function ksTrace(items,cap,mode,detail){
+  const n=items.length,steps=[],order=rankOrder(items);
+  const st={ratios:0,ranked:0,bag:[],dec:{},cur:null,profit:0,weight:0,dpAt:-1,src:[],path:[],greedy:false};
+  const push=(phase,line,msg,calc='',extra={})=>steps.push({phase,line,msg,calc,...st,bag:st.bag.slice(),dec:{...st.dec},src:[],path:st.path.slice(),...extra});
+  push('Start',-1,`${n} vegetables, bag capacity ${cap}. ${mode==='frac'?'Items may be cut: any fraction can go in.':'Each item goes in whole or not at all.'}`,'Press Play or Next to begin.');
+  items.forEach((it,i)=>{st.ratios=i+1;st.cur=i;push('Ratios',0,`Profit-to-weight ratio of ${vegName(i)}`,`ratio = profit / weight = ${it.p} / ${it.w} = ${(it.p/it.w).toFixed(3)}`)});
+  st.cur=null;
+
+  if(mode==='frac'){
+    order.forEach((i,k)=>{st.ranked=k+1;st.cur=i;push('Sort',1,`Rank ${k+1}: ${vegName(i)} has the highest ratio left.`,`ratio ${(items[i].p/items[i].w).toFixed(3)}${k?`  ≤  previous ${(items[order[k-1]].p/items[order[k-1]].w).toFixed(3)}`:''}`)});
+    let rem=cap;
+    for(let k=0;k<n;k++){
+      const i=order[k],{w,p}=items[i];
+      if(rem===0){order.slice(k).forEach(j=>st.dec[j]={f:0});st.cur=null;push('Select',2,`The bag is full. The other ${n-k} item(s) are left out.`,'remaining = 0');break}
+      st.cur=i;
+      push('Select',2,`Consider ${vegName(i)}: does its weight fit?`,`weight ${w}  vs  remaining ${rem}  →  ${w<=rem?'fits':'too heavy, cut it'}`);
+      if(w<=rem){
+        rem-=w;st.weight+=w;st.profit+=p;st.bag.push({i,f:1});st.dec[i]={f:1,w,p};
+        push('Place',3,`Put all of ${vegName(i)} into the bag.`,`profit += ${p}  →  ${fmt(st.profit)}\nremaining = ${rem+w} − ${w} = ${rem}`);
+      }else{
+        const f=rem/w,gain=p*f;st.weight+=rem;st.profit+=gain;st.bag.push({i,f});st.dec[i]={f,num:rem,w:rem,p:gain};
+        push('Place',4,`Cut ${vegName(i)} and put ${rem}/${w} of it into the bag.`,`fraction = ${rem} / ${w} = ${f.toFixed(3)}\nprofit += ${p} × ${rem}/${w} = ${gain.toFixed(2)}  →  ${fmt(st.profit)}\nremaining = 0`);
+        rem=0;
+      }
+    }
+    st.cur=null;
+    push('Done',5,`Maximum profit is ${fmt(st.profit)} using weight ${st.weight} of ${cap}.`,st.bag.map(b=>`${vegName(b.i)}: ${b.f===1?'all':(b.f*100).toFixed(1)+'%'}`).join('\n'));
+    return{steps,dp:null,order,profit:st.profit,weight:st.weight,bag:st.bag};
+  }
+
+  const dp=Array.from({length:n+1},()=>Array(cap+1).fill(0));
+  for(let i=1;i<=n;i++){const{w,p}=items[i-1];for(let c=0;c<=cap;c++)dp[i][c]=w>c?dp[i-1][c]:Math.max(dp[i-1][c],p+dp[i-1][c-w])}
+  const W=cap+1;
+  st.dpAt=cap;push('Fill table',1,'Row 0: with no items, every capacity earns 0.',`dp[0][0..${cap}] = 0`);
+  for(let i=1;i<=n;i++){
+    const{w,p}=items[i-1];st.cur=i-1;
+    const takes=c=>w<=c&&p+dp[i-1][c-w]>dp[i-1][c];
+    let cells=[];
+    if(detail==='all')cells=[...Array(W).keys()];
+    else{
+      if(w>1)cells.push(Math.min(w-1,cap));
+      if(w<=cap){cells.push(w);for(let c=w+1;c<=cap;c++)if(!takes(c)){cells.push(c);break}cells.push(cap)}
+      else cells.push(cap);
+      cells=[...new Set(cells)].sort((a,b)=>a-b);
+    }
+    for(const c of cells){
+      st.dpAt=i*W+c;
+      if(w>c)push('Fill table',3,`Row ${i}, capacity ${c}: ${vegName(i-1)} does not fit, copy the value above.`,`w[${i}] = ${w} > ${c}\ndp[${i}][${c}] = dp[${i-1}][${c}] = ${dp[i][c]}`,{src:[[i-1,c]],cell:[i,c]});
+      else{const a=dp[i-1][c],b=p+dp[i-1][c-w];
+        push('Fill table',4,`Row ${i}, capacity ${c}: ${b>a?'taking':'skipping'} ${vegName(i-1)} is better${a===b?' (tie)':''}.`,`skip: dp[${i-1}][${c}] = ${a}\ntake: ${p} + dp[${i-1}][${c-w}] = ${p} + ${dp[i-1][c-w]} = ${b}\ndp[${i}][${c}] = ${dp[i][c]}`,{src:[[i-1,c],[i-1,c-w]],cell:[i,c]});}
+    }
+    if(detail!=='all'){st.dpAt=i*W+cap;push('Fill table',2,`Row ${i} complete. Best with the first ${i} item(s) at capacity ${cap}: ${dp[i][cap]}.`,`The other cells use the same rule: max(skip, take).`)}
+  }
+  st.dpAt=(n+1)*W-1;
+  let c=cap;
+  for(let i=n;i>=1;i--){
+    const{w,p}=items[i-1],took=dp[i][c]!==dp[i-1][c];st.cur=i-1;st.path.push([i,c]);
+    const calc=`dp[${i}][${c}] = ${dp[i][c]}   dp[${i-1}][${c}] = ${dp[i-1][c]}`;
+    if(took){st.bag.push({i:i-1,f:1});st.dec[i-1]={f:1,w,p};st.profit+=p;st.weight+=w;c-=w;push('Trace back',5,`Values differ, so ${vegName(i-1)} is in the bag.`,`${calc}\ncapacity left to explain: ${c+w} − ${w} = ${c}`)}
+    else{st.dec[i-1]={f:0};push('Trace back',5,`Values are equal, so ${vegName(i-1)} is not used.`,calc)}
+  }
+  st.cur=null;
+  const g=greedyWhole(items,cap);st.greedy=true;
+  const names=a=>a.map(i=>'#'+(i+1)).join(', ')||'none';
+  push('Compare',6,g.profit<st.profit?`Greedy falls short here: ${g.profit} against ${st.profit}.`:`Greedy happens to reach the optimum (${g.profit}) on this input. It is not guaranteed to.`,`greedy by ratio: items ${names(g.picks)}  weight ${g.weight}  profit ${g.profit}\ndynamic program: items ${names(st.bag.map(b=>b.i).sort((a,b)=>a-b))}  weight ${st.weight}  profit ${st.profit}`);
+  push('Done',6,`Optimal 0/1 profit is ${st.profit} using weight ${st.weight} of ${cap}.`,'');
+  return{steps,dp,order,profit:st.profit,weight:st.weight,bag:st.bag,greedy:g};
+}
+
+const ks=(()=>{
+  const side=makeSide('ks');
+  let run,cards=[],vegs=[],rows=[],cells=[],gauge,bagText,lastRows='';
+  const COL=5,CW=114,CH=108,BX=600;
+  const cellPos=i=>({x:6+(i%COL)*CW,y:6+Math.floor(i/COL)*CH});
+  const mode=()=>$('ksMode').value;
+
+  function buildScene(){
+    const svg=$('ksScene'),n=ksItems.length,H=Math.max(n>10?Math.ceil(n/COL)*CH+12:0,420);
+    svg.setAttribute('viewBox',`0 0 900 ${H}`);svg.innerHTML='';
+    const defs=S('defs',{},svg);VEG.forEach((v,i)=>{S('symbol',{id:'veg'+i,viewBox:'0 0 40 40'},defs).innerHTML=v[1]});
+    cards=ksItems.map((it,i)=>{
+      const{x,y}=cellPos(i),g=S('g',{transform:`translate(${x},${y})`},svg);
+      const r=S('rect',{width:CW-8,height:CH-8,rx:9,fill:'#fff',stroke:'#e4e7ec','stroke-width':1.5},g);
+      const t=(dy,s,extra={})=>{const e=S('text',{x:(CW-8)/2,y:dy,'text-anchor':'middle','font-size':11,fill:'#14213d',...extra},g);e.textContent=s;return e};
+      t(60,vegName(i),{'font-weight':700});t(75,`w ${it.w} · p ${it.p}`);
+      return{r,ratio:t(90,'r = ?',{fill:'#667085'}),badge:S('text',{x:100,y:16,'text-anchor':'end','font-size':11,'font-weight':700},g)};
+    });
+    /* bag */
+    const bag=S('g',{transform:`translate(${BX},0)`},svg);
+    S('path',{d:'M85 78 C85 20 185 20 185 78',fill:'none',stroke:'#a16207','stroke-width':9},bag);
+    S('path',{d:'M15 78 L255 78 L240 400 L30 400Z',fill:'#f3d9ac',stroke:'#a16207','stroke-width':3},bag);
+    bagText=S('text',{x:135,y:415,'text-anchor':'middle','font-size':14,'font-weight':700,fill:'#14213d'},bag);
+    S('rect',{x:268,y:78,width:22,height:322,rx:4,fill:'#f2f4f7',stroke:'#98a2b3'},bag);
+    gauge=S('g',{},bag);
+    const cl=S('text',{x:279,y:70,'text-anchor':'middle','font-size':11,fill:'#667085'},bag);cl.textContent=ksCap;
+    /* movable vegetables: remainder stays on the shelf, the taken part travels */
+    vegs=ksItems.map((it,i)=>{
+      const mk=()=>{const g=S('g',{class:'veg'},svg);const u=S('use',{href:'#veg'+(i%10),width:44,height:44},g);S('title',{},g).textContent=vegName(i);return{g,u}};
+      const rest=mk(),go=mk(),tag=S('text',{x:22,y:54,'text-anchor':'middle','font-size':11,'font-weight':700,fill:'#14213d'},go.g);
+      return{rest,go,tag};
+    });
+  }
+
+  function buildTables(){
+    const t=$('ksTable');
+    const head=mode()==='frac'?['Rank','Item','Weight','Profit','Profit/Weight','Taken','Weight used','Profit gained']:['#','Item','Weight','Profit','Profit/Weight','Greedy picks','DP picks'];
+    t.innerHTML=`<thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody></tbody>`;
+    rows=ksItems.map(()=>{const tr=document.createElement('tr');head.forEach(()=>tr.appendChild(document.createElement('td')));t.tBodies[0].appendChild(tr);return tr});
+    lastRows='';
+    const dpT=$('ksDP');dpT.innerHTML='';cells=[];
+    $('ksDPcard').style.display=run.dp?'':'none';
+    if(!run.dp)return;
+    const hr=dpT.insertRow();hr.innerHTML='<th>item \\ c</th>'+run.dp[0].map((_,c)=>`<th>${c}</th>`).join('');
+    run.dp.forEach((r,i)=>{const tr=dpT.insertRow();tr.innerHTML=`<td>${i?`#${i} (w${ksItems[i-1].w}, p${ksItems[i-1].p})`:'no items'}</td>`+'<td></td>'.repeat(r.length);cells.push([...tr.cells].slice(1))});
+  }
+
+  function render(s,idx,done){
+    const frac=mode()==='frac',n=ksItems.length;
+    /* cards and vegetables */
+    const inBag=new Map(s.bag.map((b,k)=>[b.i,{...b,k}]));
+    ksItems.forEach((it,i)=>{
+      const c=cards[i],d=s.dec[i],known=i<s.ratios;
+      c.ratio.textContent=known?`r = ${(it.p/it.w).toFixed(2)}`:'r = ?';
+      c.ratio.setAttribute('fill',known?'#2563eb':'#98a2b3');
+      const cur=s.cur===i;
+      c.r.setAttribute('stroke',cur?'#d97706':d&&d.f?'#15803d':'#e4e7ec');
+      c.r.setAttribute('stroke-width',cur?3:1.5);
+      c.r.setAttribute('fill',cur?'#fff4e0':d?(d.f?'#e8f7ee':'#f2f4f7'):'#fff');
+      c.badge.textContent=d?(d.f===1?'✓':d.f?`${Math.round(d.f*100)}%`:'✕'):'';
+      c.badge.setAttribute('fill',d&&d.f?'#15803d':'#98a2b3');
+      const{x,y}=cellPos(i),home=`translate(${x+31}px,${y+4}px)`,v=vegs[i],b=inBag.get(i);
+      v.rest.g.style.transform=home;
+      v.rest.g.style.opacity=b?(b.f<1?.45:0):(d?.3:1);
+      v.rest.u.style.clipPath=b&&b.f<1?`inset(0 0 0 ${b.f*100}%)`:'none';
+      if(b){
+        v.go.g.style.transform=`translate(${BX+38+(b.k%3)*72}px,${330-Math.floor(b.k/3)*66}px)`;
+        v.go.g.style.opacity=1;v.go.u.style.clipPath=b.f<1?`inset(0 ${(1-b.f)*100}% 0 0)`:'none';
+        v.tag.textContent=b.f<1?`#${i+1} (${Math.round(b.f*it.w)}/${it.w})`:`#${i+1}`;
+      }else{v.go.g.style.transform=home;v.go.g.style.opacity=0;v.tag.textContent=''}
+    });
+    gauge.innerHTML='';let used=0;
+    s.bag.forEach((b,k)=>{const w=ksItems[b.i].w*b.f,h=w/ksCap*322;used+=w;S('rect',{x:269,y:400-used/ksCap*322,width:20,height:h,fill:k%2?'#4ade80':'#16a34a',class:'fade'},gauge)});
+    bagText.textContent=`Weight ${fmt(s.weight)} / ${ksCap} · Profit ${fmt(s.profit)}`;
+    $('ksStats').innerHTML=stat('Profit in bag',fmt(s.profit))+stat('Weight used',`${fmt(s.weight)} / ${ksCap}`)+stat('Remaining',fmt(ksCap-s.weight))+stat('Method',frac?'Greedy':'Dynamic programming');
+
+    /* comparison table */
+    $('ksTableTitle').textContent=frac?'Comparison table (re-orders by ratio during the sort)':'Comparison table: greedy picks vs DP picks';
+    const top=run.order.slice(0,s.ranked),seq=top.concat(ksItems.map((_,i)=>i).filter(i=>!top.includes(i)));
+    const g=run.greedy;
+    seq.forEach((i,k)=>{
+      const it=ksItems[i],d=s.dec[i],v=[frac?(k<s.ranked?k+1:'–'):i+1,vegName(i),it.w,it.p,i<s.ratios?(it.p/it.w).toFixed(3):'?'];
+      if(frac)v.push(d?(d.f===1?'all':d.f?`${d.num}/${it.w}`:'none'):'',d?fmt(d.w||0):'',d?fmt(d.p||0):'');
+      else v.push(s.greedy?(g.picks.includes(i)?'✓':'✕'):'',d?(d.f?'✓':'✕'):'');
+      v.forEach((x,j)=>rows[i].cells[j].textContent=x);
+      rows[i].className=s.cur===i?'hl':d?(d.f?'take':'skip'):'';
+    });
+    const key=seq.join();
+    if(key!==lastRows){
+      const before=rows.map(r=>r.offsetTop),body=$('ksTable').tBodies[0];
+      seq.forEach(i=>body.appendChild(rows[i]));
+      if(lastRows)rows.forEach((r,i)=>{const dy=before[i]-r.offsetTop;if(dy&&r.animate)r.animate([{transform:`translateY(${dy}px)`},{transform:'none'}],{duration:350,easing:'ease'})});
+      lastRows=key;
+    }
+
+    /* DP table */
+    if(run.dp){
+      const W=ksCap+1,src=new Set(s.src.map(a=>a.join())),path=new Set(s.path.map(a=>a.join()));
+      run.dp.forEach((r,i)=>r.forEach((val,c)=>{
+        const td=cells[i][c],shown=i*W+c<=s.dpAt,k=i+','+c;
+        const txt=shown?String(val):'';if(td.textContent!==txt)td.textContent=txt;
+        const cls=s.cell&&s.cell[0]===i&&s.cell[1]===c?'cur':src.has(k)?'src':path.has(k)?'path':'';
+        if(td.className!==cls)td.className=cls;
+      }));
+      const focus=s.cell||s.path[s.path.length-1]||(s.dpAt>=0?[Math.floor(s.dpAt/W),s.dpAt%W]:[0,0]);
+      const wrap=$('ksDPwrap'),td=cells[focus[0]][focus[1]];
+      if(wrap.clientWidth){wrap.scrollLeft=td.offsetLeft-wrap.clientWidth/2;wrap.scrollTop=td.offsetTop-wrap.clientHeight/2}
+    }
+
+    side(s,KS_CODE[mode()],done,()=>`<div class="big">Profit ${fmt(run.profit)}</div>Weight ${fmt(run.weight)} of ${ksCap}<br>${run.bag.slice().sort((a,b)=>a.i-b.i).map(b=>`${vegName(b.i)}${b.f<1?` (${Math.round(b.f*ksItems[b.i].w)}/${ksItems[b.i].w})`:''}`).join(', ')||'Nothing fits.'}<br><small>${frac?'Greedy by ratio is optimal for the fractional problem.':`DP is optimal. Greedy with whole items: ${run.greedy.profit}.`}</small>`);
+  }
+  const player=new Player('ks',render);
+
+  function load(){
+    run=ksTrace(ksItems,ksCap,mode(),$('ksDetail').value);
+    $('ksDetailLab').style.display=mode()==='01'?'':'none';
+    buildScene();buildTables();player.load(run.steps);
+  }
+  function editor(){
+    $('ksEdit').innerHTML='<table><tr><th>Item</th><th>Weight</th><th>Profit</th></tr>'+ksItems.map((it,i)=>`<tr><td>${vegName(i)}</td>${['w','p'].map(k=>`<td><input type="number" min="10" max="99" value="${it[k]}" data-i="${i}" data-k="${k}" aria-label="${vegName(i)} ${k==='w'?'weight':'profit'}"></td>`).join('')}</tr>`).join('')+'</table>';
+  }
+  const err=m=>$('ksErr').textContent=m;
+  $('ksEdit').onchange=e=>{
+    const t=e.target;
+    if(!two(t.value)){t.classList.add('bad');err('Weights and profits must be whole numbers from 10 to 99.');return}
+    t.classList.remove('bad');err($('ksEdit').querySelector('.bad')?'Fix the highlighted values.':'');
+    ksItems[t.dataset.i][t.dataset.k]=+t.value;load();
+  };
+  $('ksN').onchange=e=>{
+    const n=+e.target.value;
+    if(!Number.isInteger(n)||n<5||n>20){e.target.classList.add('bad');err('Number of items must be from 5 to 20.');return}
+    e.target.classList.remove('bad');err('');
+    while(ksItems.length<n)ksItems.push({w:rnd(10,40),p:rnd(10,99)});
+    ksItems.length=n;editor();load();
+  };
+  $('ksCap').onchange=e=>{
+    if(!two(e.target.value)){e.target.classList.add('bad');err('Capacity must be a whole number from 10 to 99.');return}
+    e.target.classList.remove('bad');err('');ksCap=+e.target.value;load();
+  };
+  $('ksMode').onchange=$('ksDetail').onchange=load;
+  const reset=items=>{ksItems=items;err('');$('ksN').value=items.length;$('ksN').classList.remove('bad');editor();load()};
+  $('ksRand').onclick=()=>reset(Array.from({length:ksItems.length},()=>({w:rnd(10,40),p:rnd(10,99)})));
+  $('ksDefault').onclick=()=>{ksCap=50;$('ksCap').value=50;$('ksCap').classList.remove('bad');reset(KS_EXAMPLE.map(([w,p])=>({w,p})))};
+  editor();load();
+  return{rerender:()=>player.go(player.i)};
+})();
+/* ================= 2. CLOSEST PAIR ================= */
+const d2=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2;
+const CP_CODE=['sort points by x (once)','function closest(P):','  if |P| ≤ 3: compare every pair','  split P at the middle x into L and R','  d = min(closest(L), closest(R))','  strip = points within d of the middle line, sorted by y','  compare each strip point with the next ones while Δy < d','  return the smallest distance found'];
+
+function cpTrace(input){
+  const P=input.slice().sort((a,b)=>a.x-b.x||a.y-b.y),n=P.length,steps=[],nodes=[];
+  let best=null,comparisons=0;const lines=[],done={};
+  const nm=i=>`P${i+1}`,pt=i=>`${nm(i)}(${P[i].x}, ${P[i].y})`;
+  const D=o=>o?Math.sqrt(o.d2).toFixed(2):'∞';
+  const push=(phase,line,msg,calc,node,extra={})=>steps.push({phase,line,msg,calc,node:node.id,lo:node.lo,hi:node.hi,best,comparisons,lines:lines.slice(),done:{...done},...extra});
+  function compare(a,b,local,node,line,extra){
+    comparisons++;
+    if(a>b)[a,b]=[b,a];
+    const q=d2(P[a],P[b]),better=!local||q<local.d2;
+    if(better)local={a,b,d2:q};
+    if(!best||q<best.d2)best={a,b,d2:q};
+    push(extra.strip?'Check strip':'Brute force',line,`Compare ${nm(a)} and ${nm(b)}: ${better?'new closest for this part.':'not closer.'}`,`${pt(a)}  ${pt(b)}\n√(${Math.abs(P[a].x-P[b].x)}² + ${Math.abs(P[a].y-P[b].y)}²) = ${Math.sqrt(q).toFixed(2)}\nclosest in this part: ${D(local)}`,node,{...extra,cmp:[a,b],local});
+    return local;
+  }
+  function solve(lo,hi,depth){
+    const node={id:nodes.length,lo,hi,depth,kids:[]};nodes.push(node);
+    const size=hi-lo,range=`${nm(lo)}–${nm(hi-1)}`;
+    let local=null;
+    if(size<=3){
+      push('Base case',2,`${range} has ${size} points: compare them directly.`,'',node);
+      for(let i=lo;i<hi;i++)for(let j=i+1;j<hi;j++)local=compare(i,j,local,node,2,{strip:null});
+    }else{
+      const mid=lo+Math.ceil(size/2),x=(P[mid-1].x+P[mid].x)/2,line={x,depth};
+      lines.push(line);
+      push('Divide',3,`Split ${range} at x = ${x}.`,`L = ${nm(lo)}…${nm(mid-1)} (${mid-lo} points)\nR = ${nm(mid)}…${nm(hi-1)} (${hi-mid} points)`,node,{split:mid});
+      const A=solve(lo,mid,depth+1);node.kids.push(A.node);
+      const B=solve(mid,hi,depth+1);node.kids.push(B.node);
+      local=A.local.d2<=B.local.d2?A.local:B.local;
+      const d=Math.sqrt(local.d2);
+      push('Combine',4,`Both halves of ${range} are solved. Keep the smaller distance.`,`dL = ${D(A.local)}   dR = ${D(B.local)}\nd = min(dL, dR) = ${d.toFixed(2)}`,node,{split:mid,local});
+      const ids=[];for(let i=lo;i<hi;i++)if((P[i].x-x)**2<local.d2)ids.push(i);
+      ids.sort((a,b)=>P[a].y-P[b].y||a-b);
+      const strip={x,d,ids};
+      push('Strip',5,ids.length>1?`A closer pair could cross the line. ${ids.length} planes lie within d = ${d.toFixed(2)} of it.`:`Only ${ids.length} plane(s) within d = ${d.toFixed(2)} of the line, so no crossing pair can be closer.`,`strip by y: ${ids.map(nm).join(', ')||'(empty)'}`,node,{split:mid,strip,local});
+      for(let u=0;u<ids.length;u++)for(let v=u+1;v<ids.length;v++){
+        const a=ids[u],b=ids[v],dy=P[b].y-P[a].y;
+        if(dy*dy>=local.d2)break;
+        if((a<mid)===(b<mid))continue; /* same side: already known to be ≥ d apart */
+        local=compare(a,b,local,node,6,{split:mid,strip});
+      }
+      lines.pop();
+    }
+    done[node.id]=local;
+    push('Return',7,`Closest pair in ${range}: ${nm(local.a)} and ${nm(local.b)}, distance ${D(local)}.`,'',node,{local,cmp:null,ret:true});
+    return{local,node};
+  }
+  const rootStub={id:0,lo:0,hi:n};
+  if(n<2){push('Start',-1,'Click the sky to add planes. At least two are needed.','',rootStub);return{P,steps,nodes,result:null,comparisons:0}}
+  push('Start',0,`${n} airplanes, numbered P1…P${n} from west to east.`,`Brute force would need ${n*(n-1)/2} comparisons.`,rootStub);
+  const R=solve(0,n,0);
+  push('Done',7,`Closest pair: ${pt(R.local.a)} and ${pt(R.local.b)}.`,`distance = ${D(R.local)}\ncomparisons: ${comparisons} (brute force: ${n*(n-1)/2})`,nodes[0],{local:R.local,finished:true});
+  return{P,steps,nodes,result:R.local,comparisons};
+}
+
+const cp=(()=>{
+  const side=makeSide('cp'),sky=$('cpSky');
+  const K=6,X=x=>x*K,Y=y=>660-y*K,PLANE='M0,-14 C2,-14 3,-11 3,-8 L3,-4 L14,3 L14,6 L3,2.5 L2.5,8 L6,11 L6,13 L0,11.500 L-6,13 L-6,11 L-2.500,8 L-3,2.500 L-14,6 L-14,3 L-3,-4 L-3,-8 C-3,-11 -2,-14 0,-14Z';
+  let pts=[],run,planes=[],tnodes=[],under,over,lastStrip='',lastWin='';
+  function randomPoints(n){
+    const out=[];let gap=110,tries=0;
+    while(out.length<n){
+      const p={x:rnd(10,99),y:rnd(10,99)};
+      if(out.every(q=>d2(p,q)>=gap))out.push(p);
+      else if(++tries>200){gap*=.8;tries=0}
+    }
+    return out;
+  }
+  function build(){
+    sky.innerHTML='';
+    for(let v=10;v<=100;v+=10){
+      S('line',{x1:X(v),y1:0,x2:X(v),y2:660,stroke:'#b9d6ee','stroke-width':.8},sky);
+      S('line',{x1:0,y1:Y(v),x2:660,y2:Y(v),stroke:'#b9d6ee','stroke-width':.8},sky);
+      S('text',{x:X(v)+2,y:656,'font-size':10,fill:'#667085'},sky).textContent=v;
+      S('text',{x:3,y:Y(v)-3,'font-size':10,fill:'#667085'},sky).textContent=v;
+    }
+    under=S('g',{},sky);
+    planes=run.P.map((p,i)=>{
+      const g=S('g',{class:'plane',transform:`translate(${X(p.x)},${Y(p.y)})`},sky);
+      S('path',{d:PLANE,transform:'rotate(40)'},g);
+      S('text',{x:0,y:25,'text-anchor':'middle','font-size':10,fill:'#14213d','paint-order':'stroke',stroke:'#fff','stroke-width':3},g).textContent=`P${i+1} (${p.x}, ${p.y})`;
+      S('title',{},g).textContent='Click to remove';
+      g.dataset.i=i;return g;
+    });
+    over=S('g',{},sky);lastStrip='';
+    /* recursion tree */
+    const tree=$('cpTree'),n=run.P.length,depth=Math.max(0,...run.nodes.map(a=>a.depth));
+    const leaves=run.nodes.filter(a=>!a.kids.length),W=Math.max(600,leaves.length*78),H=depth*58+52;
+    leaves.forEach((a,k)=>a.px=(k+.5)*W/leaves.length);
+    for(let k=run.nodes.length-1;k>=0;k--){const a=run.nodes[k];if(a.kids.length)a.px=(a.kids[0].px+a.kids[1].px)/2}
+    tree.setAttribute('viewBox',`0 0 ${W} ${H}`);tree.setAttribute('width',W);tree.setAttribute('height',H);tree.style.margin='0 auto';tree.style.maxWidth='none';tree.innerHTML='';
+    run.nodes.forEach(a=>a.kids.forEach(k=>S('line',{x1:a.px,y1:a.depth*58+40,x2:k.px,y2:k.depth*58+4,stroke:'#cfd4dc'},tree)));
+    tnodes=run.nodes.map(a=>{
+      const g=S('g',{transform:`translate(${a.px},${a.depth*58+4})`},tree);
+      const r=S('rect',{x:-35,width:70,height:36,rx:7,fill:'#fff',stroke:'#98a2b3'},g);
+      S('text',{y:15,'text-anchor':'middle','font-size':11,fill:'#14213d'},g).textContent=`P${a.lo+1}–P${a.hi}`;
+      return{r,t:S('text',{y:29,'text-anchor':'middle','font-size':11,fill:'#667085'},g)};
+    });
+  }
+  function seg(a,b,color,w,dash,still){
+    const p=run.P[a],q=run.P[b];
+    const l=S('line',{x1:X(p.x),y1:Y(p.y),x2:X(q.x),y2:Y(q.y),stroke:color,'stroke-width':w,'stroke-linecap':'round'},over);
+    if(dash)l.setAttribute('stroke-dasharray',dash);else if(!still){l.setAttribute('pathLength',1);l.setAttribute('class','draw')}
+    const t=S('text',{x:(X(p.x)+X(q.x))/2,y:(Y(p.y)+Y(q.y))/2-6,'text-anchor':'middle','font-size':12,'font-weight':700,fill:color,'paint-order':'stroke',stroke:'#fff','stroke-width':4},over);
+    t.textContent=Math.sqrt(d2(p,q)).toFixed(2);
+  }
+  function render(s,idx,done){
+    under.innerHTML='';over.innerHTML='';
+    const P=run.P,started=s.phase!=='Start';
+    if(started&&!s.finished&&s.hi-s.lo<P.length){
+      const xs=[s.lo?(P[s.lo-1].x+P[s.lo].x)/2:0,s.hi<P.length?(P[s.hi-1].x+P[s.hi].x)/2:110];
+      S('rect',{x:X(xs[0]),y:0,width:X(xs[1])-X(xs[0]),height:660,fill:'#fff',opacity:.5},under);
+    }
+    s.lines.forEach(l=>{
+      S('line',{x1:X(l.x),y1:0,x2:X(l.x),y2:660,stroke:'#475467','stroke-width':Math.max(1,3-l.depth*.8),'stroke-dasharray':'8 6',class:'fade'},under);
+      S('text',{x:X(l.x)+4,y:14+l.depth*14,'font-size':11,fill:'#475467'},under).textContent='x = '+l.x;
+    });
+    if(s.strip){
+      const k=s.strip.x+':'+s.strip.d;
+      S('rect',{x:X(s.strip.x-s.strip.d),y:0,width:X(2*s.strip.d),height:660,fill:'#f59e0b',opacity:.18,class:k!==lastStrip?'fade':''},under);
+      lastStrip=k;
+    }else lastStrip='';
+    const win=s.finished?s.local:s.best;
+    planes.forEach((g,i)=>{
+      let c='plane';
+      if(started&&!s.finished){
+        if(i<s.lo||i>=s.hi)c+=' out';
+        else if(s.split!==undefined)c+=i<s.split?' L':' R';
+        if(s.strip&&s.strip.ids.includes(i))c+=' strip';
+      }
+      if(win&&(i===win.a||i===win.b))c+=' win';
+      if(s.cmp&&s.cmp.includes(i))c+=' cmp';
+      g.setAttribute('class',c);
+    });
+    const wk=win?win.a+'-'+win.b:'';
+    if(win)seg(win.a,win.b,'#15803d',s.finished?5:3,null,wk===lastWin);
+    lastWin=wk;
+    if(s.ret&&s.local!==win)seg(s.local.a,s.local.b,'#2563eb',3);
+    if(s.cmp)seg(s.cmp[0],s.cmp[1],'#d92d20',2,'6 4');
+    tnodes.forEach((t,k)=>{
+      const res=s.done[k],cur=started&&!s.finished&&k===s.node;
+      t.r.setAttribute('fill',cur?'#eaf1ff':res?'#e8f7ee':'#fff');
+      t.r.setAttribute('stroke',cur?'#2563eb':res?'#15803d':'#98a2b3');
+      t.r.setAttribute('stroke-width',cur?3:1.5);
+      t.t.textContent=res?'d = '+Math.sqrt(res.d2).toFixed(2):'d = ?';
+    });
+    $('cpStats').innerHTML=stat('Closest so far',win?`P${win.a+1}–P${win.b+1}: ${Math.sqrt(win.d2).toFixed(2)}`:'–')+stat('Current part',started?`P${s.lo+1}–P${s.hi}`:'–')+stat('Comparisons',s.comparisons)+stat('Brute force needs',P.length*(P.length-1)/2);
+    side(s,CP_CODE,done&&!!run.result,()=>{const r=run.result,a=P[r.a],b=P[r.b];return`<div class="big">${Math.sqrt(r.d2).toFixed(2)}</div>P${r.a+1} (${a.x}, ${a.y}) and P${r.b+1} (${b.x}, ${b.y})<br><small>${run.comparisons} distance comparisons; brute force needs ${P.length*(P.length-1)/2}.</small>`});
+  }
+  const player=new Player('cp',render);
+  const err=m=>$('cpErr').textContent=m;
+  function load(){
+    run=cpTrace(pts);pts=run.P.slice();
+    $('cpText').value=pts.map(p=>`${p.x}, ${p.y}`).join('\n');$('cpN').value=pts.length;
+    $('cpText').classList.remove('bad');$('cpN').classList.remove('bad');
+    build();player.load(run.steps);
+  }
+  $('cpRand').onclick=()=>{
+    const n=+$('cpN').value;
+    if(!Number.isInteger(n)||n<2||n>30){$('cpN').classList.add('bad');err('Number of airplanes must be from 2 to 30.');return}
+    err('');pts=randomPoints(n);load();
+  };
+  $('cpN').onchange=$('cpRand').onclick;
+  $('cpClear').onclick=()=>{err('');pts=[];load()};
+  $('cpApply').onclick=()=>{
+    const rows=$('cpText').value.split('\n').map(s=>s.trim()).filter(Boolean),out=[],seen=new Set();
+    let bad='';
+    for(const r of rows){
+      const m=r.match(/^\(?\s*([1-9]\d)\s*[, ]\s*([1-9]\d)\s*\)?$/);
+      if(!m){bad=`“${r}” is not a pair of integers from 10 to 99.`;break}
+      const k=m[1]+','+m[2];if(seen.has(k)){bad=`Duplicate point (${m[1]}, ${m[2]}).`;break}
+      seen.add(k);out.push({x:+m[1],y:+m[2]});
+    }
+    if(!bad&&(out.length<2||out.length>30))bad='Enter from 2 to 30 points.';
+    if(bad){$('cpText').classList.add('bad');err(bad);return}
+    err('');pts=out;load();
+  };
+  sky.addEventListener('click',e=>{
+    const hit=e.target.closest('.plane');
+    if(hit){pts.splice(+hit.dataset.i,1)}
+    else{
+      const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(sky.getScreenCTM().inverse());
+      const p={x:Math.min(99,Math.max(10,Math.round(q.x/K))),y:Math.min(99,Math.max(10,Math.round((660-q.y)/K)))};
+      if(pts.some(a=>a.x===p.x&&a.y===p.y))return;
+      if(pts.length>=30){err('The sky holds at most 30 planes.');return}
+      pts.push(p);
+    }
+    err('');load();
+  });
+  pts=[[14,22],[19,71],[27,48],[33,87],[39,15],[46,60],[52,34],[58,66],[64,12],[73,78],[84,41],[93,58]].map(([x,y])=>({x,y}));
+  load();
+  return{rerender:()=>player.go(player.i)};
+})();
+/* ================= 3. N-QUEENS ================= */
+const QN_CODE=['function place(row):','  if row == N: record the solution','  for col = 0 .. N-1:','    if (row, col) is attacked: skip it','    else: put a queen there','      place(row + 1)','      remove the queen (backtrack)'];
+const sq=(r,c)=>String.fromCharCode(97+c)+(r+1);
+
+function qnTrace(N,goal,start){
+  const steps=[],q=[],sols=[];
+  let tries=0,conflicts=0,backtracks=0,stop=false;
+  const push=(type,phase,line,msg,calc,row,col,bad=[])=>steps.push({type,phase,line,msg,calc,row,col,bad,q:q.slice(),tries,conflicts,backtracks,sols:sols.length});
+  push('start','Start',0,`Place ${N} queens so that no two share a row, column or diagonal.`,start<0?'Rows are filled from the top, columns tried left to right.':`The first queen is fixed to column ${String.fromCharCode(97+start)}.`,0,null);
+  (function place(row){
+    if(row===N){
+      sols.push(q.slice());
+      push('solution','Solution',1,`Solution ${sols.length} found: every row has a safe queen.`,q.map((c,r)=>sq(r,c)).join('  '),N-1,null);
+      if(goal==='first')stop=true;
+      return;
+    }
+    for(let col=0;col<N&&!stop;col++){
+      if(row===0&&start>=0&&col!==start)continue;
+      tries++;
+      const bad=[],why=[];
+      q.forEach((c,r)=>{if(c===col){bad.push(r);why.push(`same column as ${sq(r,c)}`)}else if(Math.abs(c-col)===row-r){bad.push(r);why.push(`same diagonal as ${sq(r,c)}: |${col}−${c}| = |${row}−${r}|`)}});
+      if(bad.length){conflicts++;push('conflict','Conflict',3,`${sq(row,col)} is attacked. Try the next column.`,why.join('\n'),row,col,bad)}
+      else{
+        q.push(col);
+        push('place','Place',4,`${sq(row,col)} is safe. Place queen ${row+1}.`,q.length>1?`No conflict with ${q.slice(0,-1).map((c,r)=>sq(r,c)).join(', ')}`:'The board is empty, so any square is safe.',row,col);
+        place(row+1);
+        q.pop();
+        if(!stop){backtracks++;push('backtrack','Backtrack',6,`Remove the queen from ${sq(row,col)}: everything below it has been explored.`,`Return to row ${row+1} and try the next column.`,row,col)}
+      }
+    }
+    if(!stop&&row>0&&row<N)push('dead','Dead end',2,`Row ${row+1} has no more columns to try.`,'The previous queen must move.',row,null);
+  })(0);
+  push('done','Done',-1,sols.length?(goal==='first'?'Search stopped at the first solution.':`Search finished: ${sols.length} solution(s).`):'Search finished: no solution with these settings.','',N-1,null);
+  steps[steps.length-1].q=sols.length?sols[0].slice():[];
+  return{steps,sols};
+}
+
+const qn=(()=>{
+  const side=makeSide('qn'),board=$('qnBoard');
+  const C=60,M=22;
+  let N=8,run,squares=[],queens=[],marks,shown=-1;
+  const QUEEN='<path d="M13 44 L10 19 L21 29 L30 11 L39 29 L50 19 L47 44Z"/><rect x="13" y="46" width="34" height="6" rx="2"/><circle cx="10" cy="17" r="4"/><circle cx="30" cy="9" r="4"/><circle cx="50" cy="17" r="4"/>';
+  function build(){
+    const size=N*C+M;board.setAttribute('viewBox',`0 0 ${size} ${size}`);board.innerHTML='';
+    squares=[];
+    for(let r=0;r<N;r++){
+      S('text',{x:M/2,y:M+r*C+C/2+4,'text-anchor':'middle','font-size':13,fill:'#667085'},board).textContent=r+1;
+      S('text',{x:M+r*C+C/2,y:15,'text-anchor':'middle','font-size':13,fill:'#667085'},board).textContent=String.fromCharCode(97+r);
+      for(let c=0;c<N;c++){const e=S('rect',{x:M+c*C,y:M+r*C,width:C,height:C},board);e.dataset.c=c;squares.push(e)}
+    }
+    S('rect',{x:M,y:M,width:N*C,height:N*C,fill:'none',stroke:'#14213d','stroke-width':2},board);
+    marks=S('g',{'pointer-events':'none'},board);
+    queens=Array.from({length:N},()=>{const g=S('g',{class:'queen','pointer-events':'none'},board);g.innerHTML=QUEEN;return g});
+    shown=-1;
+  }
+  function mini(s){return`<span class="mini" style="grid-template-columns:repeat(${N},9px)">${s.map((c,r)=>Array.from({length:N},(_,x)=>`<i class="${x===c?'q':(r+x)%2?'d':''}"></i>`).join('')).join('')}</span>`}
+  function render(s,idx,done){
+    const threat=$('qnThreat').checked,sol=s.type==='solution'||(s.type==='done'&&run.sols.length>0);
+    const placed=s.type==='place'?s.q.slice(0,-1):s.q;
+    squares.forEach((e,k)=>{
+      const r=Math.floor(k/N),c=k%N;
+      let fill=(r+c)%2?'#d0d5dd':'#fff';
+      if(threat&&!sol&&placed.some((qc,qr)=>qr<r&&(qc===c||Math.abs(qc-c)===r-qr)))fill=(r+c)%2?'#eab8b4':'#fbe0de';
+      if(sol&&s.q[r]===c)fill='#bfe8cc';
+      if(!sol&&s.type!=='done'&&r===s.row&&c===s.col)fill={conflict:'#f97066',place:'#86d9a0',backtrack:'#fdc96b'}[s.type]||fill;
+      e.setAttribute('fill',fill);
+    });
+    marks.innerHTML='';
+    const mid=(r,c)=>[M+c*C+C/2,M+r*C+C/2];
+    if(s.type==='conflict')s.bad.forEach(r=>{const[a,b]=mid(r,s.q[r]),[x,y]=mid(s.row,s.col);S('line',{x1:a,y1:b,x2:x,y2:y,stroke:'#d92d20','stroke-width':4,pathLength:1,class:'draw'},marks)});
+    if(s.type!=='done'&&!sol&&s.row<N)S('rect',{x:M+2,y:M+s.row*C+2,width:N*C-4,height:C-4,fill:'none',stroke:'#2563eb','stroke-width':2,'stroke-dasharray':'6 5'},marks);
+    queens.forEach((g,r)=>{
+      let col=r<s.q.length?s.q[r]:null,color=sol?'#15803d':'#14213d',op=1;
+      if(r===s.row&&(s.type==='conflict'||s.type==='backtrack')){col=s.col;color=s.type==='conflict'?'#b42318':'#d97706';op=s.type==='conflict'?.85:.45}
+      else if(r===s.row&&s.type==='place')color='#15803d';
+      if(s.bad.includes(r))color='#d92d20';
+      if(col===null){g.style.opacity=0;g.style.transform=`translate(${M}px,${M+r*C-24}px)`}
+      else{g.style.opacity=op;g.style.transform=`translate(${M+col*C}px,${M+r*C-(s.type==='backtrack'&&r===s.row?16:0)}px)`}
+      g.setAttribute('fill',color);
+    });
+    $('qnStats').innerHTML=stat('Squares tried',s.tries)+stat('Conflicts',s.conflicts)+stat('Backtracks',s.backtracks)+stat('Solutions',s.sols);
+    const start=+$('qnStart').value;
+    $('qnStack').innerHTML='<tr><th>Row</th><th>Queen</th><th>Columns already ruled out</th></tr>'+Array.from({length:N},(_,r)=>{
+      const has=r<s.q.length,cur=!has&&r===s.row&&s.col!==null;
+      const upto=has?s.q[r]:cur?s.col+(s.type==='conflict'||s.type==='backtrack'?1:0):s.type==='dead'&&r===s.row?N:0;
+      const out=[];for(let c=0;c<upto;c++)if(!(r===0&&start>=0&&c!==start))out.push(String.fromCharCode(97+c));
+      return`<tr class="${r===s.row&&!sol&&s.type!=='done'?'hl':has?'take':''}"><td>${r+1}</td><td>${has?sq(r,s.q[r]):'–'}</td><td>${out.join(' ')}</td></tr>`;
+    }).join('');
+    if(shown!==s.sols){shown=s.sols;$('qnGallery').innerHTML=s.sols?run.sols.slice(0,s.sols).map(mini).join(''):'<small style="color:#667085">None yet.</small>'}
+    side(s,QN_CODE,done,()=>run.sols.length?`<div class="big">${$('qnGoal').value==='all'?run.sols.length+' solutions':'Solved'}</div>${run.sols[0].map((c,r)=>sq(r,c)).join(' ')}<br><small>${s.tries} squares tried, ${s.backtracks} backtracks.</small>`:`<b>No solution</b><br><small>Try another first-queen column or board size.</small>`);
+  }
+  const player=new Player('qn',render);
+  function load(){
+    const all=$('qnGoal').value==='all';
+    run=qnTrace(N,$('qnGoal').value,+$('qnStart').value);
+    $('qnSol').textContent=all?'Skip to next solution':'Skip to solution';
+    build();player.load(run.steps);
+  }
+  function options(){
+    $('qnStart').innerHTML='<option value="-1">Auto (try all)</option>'+Array.from({length:N},(_,c)=>`<option value="${c}">${String.fromCharCode(97+c)}</option>`).join('');
+  }
+  $('qnN').innerHTML=[4,5,6,7,8,9,10].map(v=>`<option${v===8?' selected':''}>${v}</option>`).join('');
+  $('qnN').onchange=e=>{N=+e.target.value;if(N>8)$('qnGoal').value='first';$('qnGoal').options[1].disabled=N>8;options();load()};
+  $('qnGoal').onchange=$('qnStart').onchange=load;
+  $('qnThreat').onchange=()=>player.go(player.i);
+  board.onclick=e=>{if(e.target.dataset.c!==undefined){$('qnStart').value=e.target.dataset.c;load()}};
+  const skip=type=>{player.pause();const i=run.steps.findIndex((s,k)=>k>player.i&&s.type===type);player.go(i<0?run.steps.length-1:i)};
+  $('qnBack').onclick=()=>skip('backtrack');$('qnSol').onclick=()=>skip('solution');
+  options();load();
+  return{rerender:()=>player.go(player.i)};
+})();
+/* ================= 4. BRANCH AND BOUND ================= */
+const BB_CODE=['best = ∞; live = { root }','while live is not empty:','  take the next node (by search strategy)','  if bound ≥ best: prune it','  for each job not yet used: make a child','    bound = cost so far + optimistic remainder','    if complete and cost < best: best = cost','    else if bound < best: add child to live','    else: prune child','drop live nodes with bound ≥ best','return the best complete solution'];
+
+function bbModel(type,data){
+  const n=data.length;
+  if(type==='assign')return{n,
+    value(seq){return seq.reduce((s,j,w)=>s+data[w][j],0)},
+    bound(seq){
+      const used=new Set(seq),cost=this.value(seq),mins=[];
+      for(let w=seq.length;w<n;w++){let m=-1;for(let j=0;j<n;j++)if(!used.has(j)&&(m<0||data[w][j]<data[w][m]))m=j;mins.push([w,m,data[w][m]])}
+      const rest=mins.reduce((s,a)=>s+a[2],0);
+      return{cost,rest,total:cost+rest,mins,text:`cost so far = ${seq.map((j,w)=>data[w][j]).join(' + ')||0}${seq.length>1?` = ${cost}`:''}\ncheapest open job per remaining worker:\n  ${mins.map(([w,j,c])=>`W${w+1}:J${j+1}=${c}`).join('  ')||'none'}\nbound = ${cost} + ${rest} = ${cost+rest}`};
+    },
+    label:(seq)=>`W${seq.length}→J${seq[seq.length-1]+1}`,
+    describe:seq=>seq.map((j,w)=>`W${w+1}→J${j+1}`).join(', ')||'nothing assigned'};
+  return{n,
+    info(seq){let t=0,cost=0;const rows=seq.map(j=>{const a=t;t+=data[j].t;const late=t>data[j].d;if(late)cost+=data[j].p;return{j,start:a,end:t,late}});return{t,cost,rows}},
+    value(seq){return this.info(seq).cost},
+    bound(seq){
+      const{t,cost}=this.info(seq),used=new Set(seq),doomed=[];
+      for(let j=0;j<n;j++)if(!used.has(j)&&t+data[j].t>data[j].d)doomed.push(j);
+      const rest=doomed.reduce((s,j)=>s+data[j].p,0);
+      return{cost,rest,total:cost+rest,doomed,text:`time used = ${t}\npenalty so far = ${cost}\nalready certain to be late: ${doomed.map(j=>`J${j+1} (${t}+${data[j].t} > ${data[j].d})`).join(', ')||'none'}\nbound = ${cost} + ${rest} = ${cost+rest}`};
+    },
+    label:seq=>`#${seq.length}: J${seq[seq.length-1]+1}`,
+    describe:seq=>seq.map(j=>'J'+(j+1)).join(' → ')||'empty schedule'};
+}
+
+function bbTrace(type,data,strategy){
+  const M=bbModel(type,data),nodes=[],steps=[],live=[];
+  let best=Infinity,bestNode=null,expanded=0,pruned=0;
+  const make=(parent,seq)=>{const b=M.bound(seq),a={id:nodes.length,parent,seq,depth:seq.length,lb:b.total,kids:[],hist:[],text:b.text,label:seq.length?M.label(seq):'Start'};nodes.push(a);if(parent)parent.kids.push(a);return a};
+  const mark=(a,s)=>a.hist.push([steps.length,s]);
+  const order=()=>{
+    const l=live.slice();
+    if(strategy==='best')l.sort((a,b)=>a.lb-b.lb||b.depth-a.depth||a.id-b.id);
+    else if(strategy==='dfs')l.reverse();
+    return l;
+  };
+  const push=(phase,line,msg,calc,cur)=>steps.push({phase,line,msg,calc,cur:cur.id,count:nodes.length,best,bestId:bestNode?bestNode.id:-1,live:order().map(a=>a.id),expanded,pruned});
+  const root=make(null,[]);mark(root,'live');live.push(root);
+  push('Start',0,'The root is the empty solution. Its bound is a floor under every complete solution.',root.text,root);
+  while(live.length){
+    const node=order()[0];live.splice(live.indexOf(node),1);
+    if(node.lb>=best){pruned++;mark(node,'pruned');push('Prune',3,`Node “${node.label}” has bound ${node.lb} ≥ best ${best}. Discard it.`,M.describe(node.seq),node);continue}
+    expanded++;mark(node,'current');
+    push('Select',2,`Expand “${node.label}” (bound ${node.lb}).`,`${M.describe(node.seq)}\n${node.text}`,node);
+    const keep=[];
+    for(let j=0;j<M.n;j++){
+      if(node.seq.includes(j))continue;
+      const kid=make(node,node.seq.concat(j)),head=`${M.describe(kid.seq)}\n${kid.text}`;
+      if(kid.depth===M.n){
+        const v=M.value(kid.seq);
+        if(v<best){
+          const old=bestNode;best=v;
+          if(old)mark(old,'expanded');
+          bestNode=kid;mark(kid,'incumbent');
+          push('New best',6,`Complete solution with cost ${v}. It becomes the best so far.`,head,kid);
+          const drop=live.concat(keep).filter(a=>a.lb>=best);
+          if(drop.length){
+            drop.forEach(a=>{mark(a,'pruned');pruned++;const i=live.indexOf(a);if(i>=0)live.splice(i,1);const k=keep.indexOf(a);if(k>=0)keep.splice(k,1)});
+            push('Prune',9,`${drop.length} waiting node(s) have bound ≥ ${best} and are pruned.`,drop.map(a=>`${a.label}: bound ${a.lb}`).join('\n'),kid);
+          }
+        }else{pruned++;mark(kid,'pruned');push('Prune',8,`Complete solution with cost ${v} is no better than ${best}.`,head,kid)}
+      }else if(kid.lb>=best){pruned++;mark(kid,'pruned');push('Prune',8,`Branch “${kid.label}”: bound ${kid.lb} ≥ best ${best}. Prune the whole subtree.`,head,kid)}
+      else{mark(kid,'live');keep.push(kid);push('Branch',7,`Branch “${kid.label}”: bound ${kid.lb} < best ${best===Infinity?'∞':best}. Keep it.`,head,kid)}
+    }
+    mark(node,'expanded');
+    if(strategy==='dfs')keep.sort((a,b)=>b.lb-a.lb||b.id-a.id);
+    live.push(...keep);
+  }
+  const path=new Set();for(let a=bestNode;a;a=a.parent)path.add(a.id);
+  path.forEach(id=>mark(nodes[id],'optimal'));
+  push('Done',10,`Optimal cost ${best}: ${M.describe(bestNode.seq)}.`,`${expanded} nodes expanded, ${pruned} pruned, ${nodes.length} generated.`,bestNode);
+  return{steps,nodes,best,bestSeq:bestNode.seq,path,model:M,expanded,pruned};
+}
+
+const bb=(()=>{
+  const side=makeSide('bb'),tree=$('bbTree'),wrap=$('bbTreeWrap');
+  const EX={assign:[[92,27,78,86],[64,43,37,75],[58,83,18,82],[76,69,94,41]],sched:[{t:25,d:30,p:60},{t:15,d:20,p:40},{t:20,d:45,p:70},{t:10,d:35,p:30}]};
+  const clone=x=>JSON.parse(JSON.stringify(x));
+  const store={assign:clone(EX.assign),sched:clone(EX.sched)};
+  let run,els=[],lastCur=-1;
+  const type=()=>$('bbType').value;
+  const randRow=n=>Array.from({length:n},()=>rnd(10,99));
+  const randJob=()=>({t:rnd(10,30),d:rnd(20,80),p:rnd(10,99)});
+  const resize=(d,n,t)=>t==='assign'?Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>d[i]&&d[i][j]||rnd(10,99))):Array.from({length:n},(_,i)=>d[i]||randJob());
+
+  function build(){
+    tree.innerHTML='';
+    const W=76,H=76;let leaf=0,depth=0;
+    (function lay(a){depth=Math.max(depth,a.depth);if(!a.kids.length)a.x=(leaf++ +.5)*W;else{a.kids.forEach(lay);a.x=(a.kids[0].x+a.kids[a.kids.length-1].x)/2}a.y=a.depth*H+6})(run.nodes[0]);
+    const width=Math.max(leaf*W,240),height=depth*H+50,off=(width-leaf*W)/2;
+    tree.setAttribute('viewBox',`0 0 ${width} ${height}`);tree.setAttribute('width',width);tree.setAttribute('height',height);
+    run.nodes.forEach(a=>a.x+=off);
+    const lg=S('g',{},tree),ng=S('g',{},tree);
+    els=run.nodes.map(a=>{
+      const line=a.parent?S('line',{x1:a.parent.x,y1:a.parent.y+36,x2:a.x,y2:a.y},lg):null;
+      const g=S('g',{class:'node',transform:`translate(${a.x},${a.y})`},ng);
+      S('rect',{x:-34,width:68,height:36,rx:7},g);
+      S('text',{y:15},g).textContent=a.label;
+      S('text',{y:29},g).textContent=(a.depth===run.model.n?'cost ':'LB ')+a.lb;
+      S('title',{},g).textContent=run.model.describe(a.seq)+'\n'+a.text;
+      return{g,line};
+    });
+    lastCur=-1;
+  }
+  function view(a,done){
+    const d=store[type()],M=run.model,n=M.n,b=M.bound(a.seq);
+    if(type()==='assign'){
+      $('bbViewTitle').textContent=(done?'Optimal assignment':'Current partial assignment')+' (green = chosen, amber = cheapest used in the bound)';
+      $('bbView').innerHTML='<table><tr><th>Worker \\ Job</th>'+d.map((_,j)=>`<th>J${j+1}</th>`).join('')+'</tr>'+d.map((r,w)=>`<tr><th>W${w+1}</th>`+r.map((c,j)=>{
+        const chosen=a.seq[w]===j,min=b.mins.some(m=>m[0]===w&&m[1]===j);
+        return`<td style="${chosen?'background:#bfe8cc;font-weight:700':min?'background:#fff4e0':a.seq.includes(j)||w<a.seq.length?'color:#98a2b3':''}">${c}</td>`}).join('')+'</tr>').join('')+'</table>';
+      return;
+    }
+    $('bbViewTitle').textContent=(done?'Optimal schedule':'Current partial schedule')+' (red = late, ▲ = deadline)';
+    const info=M.info(a.seq),total=Math.max(d.reduce((s,j)=>s+j.t,0),...d.map(j=>j.d)),W=720,sc=560/total,H=n*28+30;
+    let s=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:760px;min-width:520px" font-size="11">`;
+    const order=a.seq.concat(d.map((_,j)=>j).filter(j=>!a.seq.includes(j)));
+    order.forEach((j,k)=>{
+      const y=k*28+4,r=info.rows[k],doomed=!r&&b.doomed.includes(j);
+      s+=`<text x="4" y="${y+15}" fill="${doomed?'#d92d20':'#14213d'}" font-weight="700">J${j+1}</text><line x1="40" x2="600" y1="${y+22}" y2="${y+22}" stroke="#eef0f4"/>`;
+      if(r)s+=`<rect x="${40+r.start*sc}" y="${y}" width="${d[j].t*sc}" height="20" rx="4" fill="${r.late?'#f97066':'#4ade80'}"/><text x="${40+(r.start+d[j].t/2)*sc}" y="${y+14}" text-anchor="middle">${r.start}–${r.end}</text>`;
+      else s+=`<rect x="${40+info.t*sc}" y="${y}" width="${d[j].t*sc}" height="20" rx="4" fill="none" stroke="${doomed?'#d92d20':'#98a2b3'}" stroke-dasharray="4 3"/>`;
+      s+=`<text x="${40+d[j].d*sc}" y="${y+27}" text-anchor="middle" fill="#2563eb">▲</text><text x="614" y="${y+15}" fill="#667085">due ${d[j].d} · pen ${d[j].p}</text>`;
+    });
+    $('bbView').innerHTML=s+'</svg>';
+  }
+  function render(s,idx,done){
+    run.nodes.forEach((a,k)=>{
+      const{g,line}=els[k],on=k<s.count;
+      let st='live';for(const[i,v]of a.hist){if(i>idx)break;st=v}
+      g.style.display=on?'':'none';
+      const cls=`node ${st}${k===s.cur&&!done?' focus':''}`;
+      if(g.getAttribute('class')!==cls)g.setAttribute('class',cls);
+      if(line){line.style.display=on?'':'none';line.setAttribute('class',done&&run.path.has(k)?'opt':'')}
+    });
+    const cur=run.nodes[s.cur];
+    const scale=tree.clientWidth?tree.clientWidth/tree.viewBox.baseVal.width:1;
+    if(wrap.clientWidth&&s.cur!==lastCur){
+      wrap.scrollTo({left:cur.x*scale-wrap.clientWidth/2,top:cur.y*scale-wrap.clientHeight/2,behavior:'auto'});lastCur=s.cur;
+    }
+    $('bbStats').innerHTML=stat('Best so far (upper bound)',s.best===Infinity?'∞':s.best)+stat('Root lower bound',run.nodes[0].lb)+stat('Expanded',s.expanded)+stat('Pruned',s.pruned)+stat('Generated',s.count);
+    $('bbLiveTitle').textContent=`Live nodes (${s.live.length}), next to expand first`;
+    $('bbLive').innerHTML=s.live.slice(0,30).map(id=>{const a=run.nodes[id];return`<span class="chip">${run.model.describe(a.seq)} · ${a.lb}</span>`}).join('')+(s.live.length>30?' …':'')||'<small style="color:#667085">None.</small>';
+    view(cur,done);
+    side(s,BB_CODE,done,()=>{
+      const n=run.model.n;let all=1,level=1;for(let k=0;k<n;k++){level*=n-k;all+=level}
+      return`<div class="big">${type()==='assign'?'Total cost':'Late penalty'} ${run.best}</div>${run.model.describe(run.bestSeq)}<br><small>Generated ${run.nodes.length} of ${all} possible tree nodes.</small>`;
+    });
+  }
+  const player=new Player('bb',render);
+  function load(){run=bbTrace(type(),store[type()],$('bbStrat').value);build();player.load(run.steps)}
+  function editor(){
+    const t=type(),d=store[t],inp=(v,i,k,l)=>`<td><input type="number" min="10" max="99" value="${v}" data-i="${i}" data-k="${k}" aria-label="${l}"></td>`;
+    $('bbNLab').firstChild.textContent=t==='assign'?'Workers = jobs (3–6)':'Jobs (3–6)';
+    $('bbN').value=d.length;$('bbN').classList.remove('bad');
+    $('bbEditTitle').textContent=t==='assign'?'Edit cost matrix (integers 10–99)':'Edit jobs: one machine, a late job pays its penalty (integers 10–99)';
+    $('bbEdit').innerHTML=t==='assign'
+      ?'<table><tr><th></th>'+d.map((_,j)=>`<th>J${j+1}</th>`).join('')+'</tr>'+d.map((r,i)=>`<tr><th>W${i+1}</th>${r.map((v,j)=>inp(v,i,j,`Worker ${i+1} job ${j+1} cost`)).join('')}</tr>`).join('')+'</table>'
+      :'<table><tr><th>Job</th><th>Duration</th><th>Deadline</th><th>Late penalty</th></tr>'+d.map((j,i)=>`<tr><th>J${i+1}</th>${['t','d','p'].map(k=>inp(j[k],i,k,`Job ${i+1} ${{t:'duration',d:'deadline',p:'penalty'}[k]}`)).join('')}</tr>`).join('')+'</table>';
+  }
+  const err=m=>$('bbErr').textContent=m;
+  $('bbEdit').onchange=e=>{
+    const t=e.target;
+    if(!two(t.value)){t.classList.add('bad');err('Values must be whole numbers from 10 to 99.');return}
+    t.classList.remove('bad');err($('bbEdit').querySelector('.bad')?'Fix the highlighted values.':'');
+    store[type()][t.dataset.i][t.dataset.k]=+t.value;load();
+  };
+  $('bbN').onchange=e=>{
+    const n=+e.target.value;
+    if(!Number.isInteger(n)||n<3||n>6){e.target.classList.add('bad');err('Size must be from 3 to 6.');return}
+    err('');store[type()]=resize(store[type()],n,type());editor();load();
+  };
+  $('bbType').onchange=()=>{err('');editor();load()};
+  $('bbStrat').onchange=load;
+  $('bbRand').onclick=()=>{const t=type(),n=store[t].length;store[t]=t==='assign'?Array.from({length:n},()=>randRow(n)):Array.from({length:n},randJob);err('');editor();load()};
+  $('bbDefault').onclick=()=>{store[type()]=clone(EX[type()]);err('');editor();load()};
+  $('bbFit').onchange=e=>{tree.classList.toggle('fit',e.target.checked);lastCur=-1;player.go(player.i)};
+  editor();load();
+  return{rerender:()=>{lastCur=-1;player.go(player.i)}};
+})();
+
+/* ================= TABS & KEYS ================= */
+const apps={ks,cp,qn,bb};
+function showTab(key){
+  if(players[activeTab])players[activeTab].pause();
+  activeTab=key;
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===key));
+  document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('active',s.id==='tab-'+key));
+  apps[key].rerender(); /* scroll positions need a visible tab */
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+document.addEventListener('keydown',e=>{
+  if(/INPUT|SELECT|TEXTAREA|BUTTON|SUMMARY/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
+  const a={ArrowLeft:'prev',ArrowRight:'next',' ':'play'}[e.key];
+  if(a){e.preventDefault();players[activeTab].act(a)}
+});
+
+</script>
+</body>
+</html>
