@@ -95,6 +95,17 @@ svg{display:block;max-width:100%}
 .mini{display:inline-grid;gap:0;border:1px solid var(--ink);margin:3px}
 .mini i{width:9px;height:9px;background:#fff}
 .mini i.d{background:#d0d5dd}.mini i.q{background:var(--blue)}
+/* office scene */
+#tab-bb .stat{padding:1px 10px}#tab-bb .stat b{font-size:15px}
+#bbScene{width:100%;max-width:660px;min-width:560px;margin:0 auto}
+.emp,.case{transition:transform .7s ease-in-out}
+.emp .leg{transform-box:fill-box;transform-origin:50% 0}
+.emp.walking .leg{animation:step .24s linear infinite alternate}
+.emp.walking .leg.r{animation-direction:alternate-reverse}
+@keyframes step{from{transform:rotate(18deg)}to{transform:rotate(-18deg)}}
+.banner{text-align:center;font-weight:700;border-radius:8px;padding:5px 10px;margin-bottom:8px;background:var(--soft);color:var(--muted)}
+.banner.go{background:var(--blue-s);color:var(--blue)}.banner.cut{background:var(--red-s);color:var(--red)}
+.banner.best{background:var(--amber-s);color:#b45309}.banner.good{background:var(--green-s);color:var(--green)}
 /* tree */
 #bbTreeWrap{max-height:520px;min-height:200px}
 #bbTree{max-width:none;margin:0 auto}
@@ -200,17 +211,18 @@ svg{display:block;max-width:100%}
     <button class="btn" id="bbRand">Randomize</button>
     <button class="btn" id="bbDefault">Restore example</button>
     <div class="error" id="bbErr"></div>
-    <details class="full" open><summary id="bbEditTitle">Edit inputs</summary><div class="scroll" id="bbEdit" style="margin-top:8px"></div></details>
+    <details class="full"><summary id="bbEditTitle">Edit inputs</summary><div class="scroll" id="bbEdit" style="margin-top:8px"></div></details>
   </div>
   <div class="card player" id="bbPlayer"></div>
   <div class="layout">
     <div>
-      <div class="card"><div class="stats" id="bbStats"></div>
+      <div class="card"><div class="stats" id="bbStats"></div><div class="banner" id="bbBanner" role="status"></div><div class="scroll"><svg id="bbScene"></svg></div><div class="legend" id="bbSceneLegend"></div></div>
+      <div class="card"><h3>Search tree</h3>
         <label style="font-size:12px"><input type="checkbox" id="bbFit"> Fit whole tree to width</label>
         <div class="scroll" id="bbTreeWrap"><svg id="bbTree"></svg></div>
         <div class="legend"><span><i style="border:2px solid #2563eb"></i>Live</span><span><i style="background:#2563eb"></i>Expanding</span><span><i style="background:#e4e7ec"></i>Expanded</span><span><i style="background:#fdecea;border:1px dashed #d92d20"></i>Pruned</span><span><i style="background:#fff4e0;border:2px solid #d97706"></i>Best so far</span><span><i style="background:#15803d"></i>Optimal</span><span><i style="border:2px solid #14213d"></i>Node in this step</span></div></div>
       <div class="card"><h3 id="bbLiveTitle">Live nodes (next to expand first)</h3><div id="bbLive"></div></div>
-      <div class="card"><h3 id="bbViewTitle">Current partial solution</h3><div class="scroll" id="bbView"></div></div>
+      <div class="card" id="bbViewCard"><h3 id="bbViewTitle">Timeline</h3><div class="scroll" id="bbView"></div></div>
     </div>
     <aside id="bbSide"></aside>
   </div>
@@ -829,6 +841,153 @@ const qn=(()=>{
   options();load();
   return{rerender:()=>player.go(player.i)};
 })();
+/* ---- office artwork for the Branch and Bound scene ---- */
+const SKIN=['#f1c27d','#c68642','#ffdbac','#8d5524','#e0ac69','#f5cba7'];
+const HAIR=['#3b2314','#161616','#8a5a22','#111111','#5a3418','#b5651d'];
+const TIE=['#dc2626','#2563eb','#16a34a','#d97706','#7c3aed','#0891b2'];
+/* employee in a suit; (0,0) is between the feet */
+function employeeArt(i){
+  const skin=SKIN[i%6],tie=TIE[i%6];
+  return `<ellipse cy="1" rx="23" ry="4" fill="#000" opacity=".12"/>
+  <g class="leg l"><rect x="-11" y="-31" width="10" height="29" fill="#1f2a44"/><rect x="-15" y="-5" width="14" height="6" rx="3" fill="#0b0f19"/></g>
+  <g class="leg r"><rect x="1" y="-31" width="10" height="29" fill="#1f2a44"/><rect x="1" y="-5" width="14" height="6" rx="3" fill="#0b0f19"/></g>
+  <rect x="-23" y="-62" width="9" height="31" rx="4.5" fill="#243352"/><circle cx="-18.5" cy="-29" r="4.2" fill="${skin}"/>
+  <rect x="14" y="-62" width="9" height="31" rx="4.5" fill="#243352"/><circle cx="18.5" cy="-29" r="4.2" fill="${skin}"/>
+  <path d="M-17,-58 Q-16,-65 -7,-66 L7,-66 Q16,-65 17,-58 L14,-28 L-14,-28Z" fill="#31446b"/>
+  <path d="M-7,-66 L0,-45 L7,-66Z" fill="#fff"/>
+  <path d="M-2.2,-64 L2.2,-64 L1.4,-60 L3.6,-50 L0,-45 L-3.6,-50 L-1.4,-60Z" fill="${tie}"/>
+  <path d="M-7,-66 L0,-45 L-10,-55Z M7,-66 L0,-45 L10,-55Z" fill="#1f2a44"/>
+  <circle cy="-39" r="1.6" fill="#cbd5e1"/><rect x="6" y="-54" width="6" height="2" fill="#fff"/>
+  <circle cy="-77" r="11.5" fill="${skin}"/>
+  <path d="M-11.8,-77 Q-14,-91 0,-90.5 Q14,-91 11.8,-77 Q9,-84 3,-83.5 Q-6,-81 -11.8,-77Z" fill="${HAIR[i%6]}"/>
+  <circle cx="-4" cy="-76" r="1.4" fill="#1f2937"/><circle cx="4" cy="-76" r="1.4" fill="#1f2937"/>
+  <path d="M-4,-71 Q0,-68 4,-71" fill="none" stroke="#7c2d12" stroke-width="1.3" stroke-linecap="round"/>`;
+}
+/* briefcase with papers sticking out; (0,0) is the bottom centre */
+function caseArt(j){
+  const sheet=(a,x)=>`<g transform="rotate(${a} ${x+10} -38)"><rect x="${x}" y="-57" width="21" height="26" fill="#fff" stroke="#98a2b3"/><path d="M${x+3},-52h15M${x+3},-48h15M${x+3},-44h11" stroke="#98a2b3" stroke-width="1.3"/></g>`;
+  return `<ellipse cy="1" rx="31" ry="3.5" fill="#000" opacity=".12"/>${sheet(-11,-21)}${sheet(9,1)}
+  <path d="M-11,-36 v-7 q0,-4 4,-4 h14 q4,0 4,4 v7" fill="none" stroke="#4a2a10" stroke-width="4"/>
+  <rect x="-28" y="-37" width="56" height="37" rx="6" fill="#9a5b24" stroke="#4a2a10" stroke-width="2"/>
+  <path d="M-27,-24 h54" stroke="#4a2a10" stroke-width="1.5"/>
+  <rect x="-6" y="-29" width="12" height="9" rx="2" fill="#fbbf24" stroke="#4a2a10"/>
+  <text y="-6" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">J${j+1}</text>`;
+}
+const employeeIcon=i=>`<svg width="22" height="40" viewBox="-25 -92 50 96" style="display:inline-block;vertical-align:middle" aria-hidden="true">${employeeArt(i)}</svg>`;
+const caseIcon=j=>`<svg width="30" height="30" viewBox="-31 -59 62 62" style="display:inline-block;vertical-align:middle" aria-hidden="true">${caseArt(j)}</svg>`;
+
+const sv=(parent,x,y,str,attrs={})=>{const t=S('text',{x,y,'text-anchor':'middle','font-size':11,fill:'#14213d',...attrs},parent);t.textContent=str;return t};
+
+/* The scene: build(kind,data) once per problem, update(node) on every step. */
+function makeOffice(svg){
+  let kind,data,n,cw,emps,cases,dyn,top,refs,lobby,desk;
+  const cx=i=>(i+.5)*cw;
+  function actor(cls,art,parent){const g=S('g',{class:cls},parent);g.innerHTML=art;return{g,pos:'',timer:null}}
+  function move(a,x,y,dur){
+    const key=x+','+y;if(a.pos===key)return;
+    a.g.style.transitionDuration=dur+'ms';a.g.style.transform=`translate(${x}px,${y}px)`;
+    if(a.pos&&dur&&a.g.classList.contains('emp')){a.g.classList.add('walking');clearTimeout(a.timer);a.timer=setTimeout(()=>a.g.classList.remove('walking'),dur)}
+    a.pos=key;
+  }
+  function pill(x,y,str,color){
+    const w=str.length*6.6+10;
+    S('rect',{x:x-w/2,y:y-10,width:w,height:15,rx:7.5,fill:'#fff',stroke:color},top);
+    sv(top,x,y+1,str,{fill:color,'font-weight':700});
+  }
+  function build(k,d){
+    kind=k;data=d;n=d.length;cw=720/n;svg.innerHTML='';refs={};
+    const back=S('g',{},svg);dyn=S('g',{},svg);
+    const front=S('g',{},svg);
+    if(kind==='assign'){
+      const cardH=24+n*17;lobby=cardH+104;desk=lobby+142;
+      svg.setAttribute('viewBox',`0 0 720 ${desk+42}`);
+      S('rect',{x:0,y:lobby,width:720,height:desk-lobby+6,fill:'#f7f9fc'},back);
+      refs.rates=d.map((row,w)=>{
+        const x=cx(w)-44;
+        S('rect',{x,y:2,width:88,height:cardH-4,rx:8,fill:'#fff',stroke:TIE[w%6],'stroke-width':1.5},back);
+        sv(back,cx(w),16,`W${w+1} costs`,{'font-weight':700,fill:TIE[w%6]});
+        return row.map((c,j)=>{
+          const y=21+j*17;
+          return{bg:S('rect',{x:x+4,y,width:80,height:16,rx:4,fill:'#fff'},back),
+            job:sv(back,x+22,y+12,'J'+(j+1)),cost:sv(back,x+66,y+12,c,{'font-weight':700})};
+        });
+      });
+      refs.desk=d.map((_,j)=>{
+        S('rect',{x:cx(j)-cw/2+6,y:desk,width:cw-12,height:7,rx:3,fill:'#c9a27a'},back);
+        sv(back,cx(j),desk+21,'Job J'+(j+1),{'font-weight':700});
+        return sv(back,cx(j),desk+36,'',{'font-weight':700,fill:'#15803d'});
+      });
+    }else{
+      svg.setAttribute('viewBox','0 0 720 366');
+      S('rect',{x:0,y:222,width:720,height:8,fill:'#e4e7ec'},back);
+      sv(back,4,12,'Waiting jobs',{'text-anchor':'start',fill:'#667085'});
+      refs.slots=d.map((_,k)=>{
+        S('rect',{x:cx(k)-cw/2+4,y:232,width:cw-8,height:130,rx:8,fill:'#f7f9fc',stroke:'#cfd4dc','stroke-dasharray':'5 4'},back);
+        sv(back,cx(k),343,['1st','2nd','3rd','4th','5th','6th'][k]+' in schedule',{fill:'#667085'});
+        return sv(back,cx(k),357,'',{'font-weight':700});
+      });
+    }
+    top=S('g',{},svg);
+    cases=d.map((job,j)=>{
+      const a=actor('case',caseArt(j),front);
+      if(kind==='sched'){
+        sv(a.g,0,15,`takes ${job.t} · due ${job.d}`);sv(a.g,0,29,`penalty ${job.p}`,{fill:'#667085'});
+        a.warn=S('rect',{x:-36,y:-64,width:72,height:68,rx:8,fill:'none',stroke:'#d92d20','stroke-width':2,'stroke-dasharray':'5 4'},a.g);
+        a.stamp=S('g',{transform:'rotate(-14) translate(0,-20)'},a.g);
+        S('rect',{x:-26,y:-17,width:52,height:20,rx:4,fill:'#fff',stroke:'#d92d20','stroke-width':2.5},a.stamp);
+        sv(a.stamp,0,-2,'LATE',{'font-size':14,'font-weight':800,fill:'#d92d20'});
+        a.warn.style.display=a.stamp.style.display='none';
+      }
+      return a;
+    });
+    emps=(kind==='assign'?d:[0]).map((_,i)=>{
+      const a=actor('emp',employeeArt(i),front);
+      if(kind==='assign'){
+        S('rect',{x:-15,y:-107,width:30,height:14,rx:7,fill:TIE[i%6]},a.g);
+        sv(a.g,0,-96.5,'W'+(i+1),{fill:'#fff','font-weight':800,'font-size':10.5});
+      }
+      return a;
+    });
+    /* starting places, without animation */
+    cases.forEach((a,j)=>move(a,cx(j),kind==='assign'?desk:82,0));
+    emps.forEach((a,i)=>kind==='assign'?move(a,cx(i),lobby,0):move(a,28,222,0));
+  }
+  function update(node,done,model,dur){
+    const seq=node.seq,b=model.bound(seq);
+    dyn.innerHTML='';top.innerHTML='';
+    if(kind==='assign'){
+      emps.forEach((e,w)=>{const j=seq[w];j===undefined?move(e,cx(w),lobby,dur):move(e,cx(j)-23,desk,dur)});
+      cases.forEach((c,j)=>{const w=seq.indexOf(j);move(c,cx(j)+(w<0?0:19),desk,dur);refs.desk[j].textContent=w<0?'':`W${w+1} · cost ${data[w][j]}`});
+      seq.forEach((j,w)=>S('line',{x1:cx(w),y1:lobby+4,x2:cx(j)-23,y2:desk-110,stroke:TIE[w%6],'stroke-width':2.5,'stroke-dasharray':'2 6','stroke-linecap':'round'},dyn));
+      b.mins.forEach(([w,j,c],k)=>{
+        const x1=cx(w),y1=lobby+6,x2=cx(j),y2=desk-62,t=b.mins.length>1?.22+.5*k/(b.mins.length-1):.45;
+        S('line',{x1,y1,x2,y2,stroke:'#d97706','stroke-width':1.8,'stroke-dasharray':'7 5'},dyn);
+        pill(x1+(x2-x1)*t,y1+(y2-y1)*t,`${c}`,'#b45309');
+      });
+      refs.rates.forEach((rows,w)=>rows.forEach((r,j)=>{
+        const chosen=seq[w]===j,min=b.mins.some(m=>m[0]===w&&m[1]===j),off=!chosen&&(seq.includes(j)||w<seq.length);
+        r.bg.setAttribute('fill',chosen?'#bfe8cc':min?'#ffe7b8':'#fff');
+        r.job.setAttribute('fill',off?'#b4bac5':'#14213d');r.cost.setAttribute('fill',off?'#b4bac5':'#14213d');
+      }));
+    }else{
+      const info=model.info(seq);
+      cases.forEach((c,j)=>{
+        const k=seq.indexOf(j);
+        k<0?move(c,cx(j),82,dur):move(c,cx(k),292,dur);
+        c.stamp.style.display=k>=0&&info.rows[k].late?'':'none';
+        c.warn.style.display=k<0&&b.doomed.includes(j)?'':'none';
+      });
+      refs.slots.forEach((t,k)=>{
+        const r=info.rows[k];
+        t.textContent=r?`${r.start}–${r.end} · ${r.late?'late +'+data[r.j].p:'on time'}`:'';
+        t.setAttribute('fill',r&&r.late?'#d92d20':'#15803d');
+      });
+      move(emps[0],seq.length?cx(seq.length-1):28,222,dur);
+    }
+  }
+  return{build,update};
+}
+
 /* ================= 4. BRANCH AND BOUND ================= */
 const BB_CODE=['best = ∞; live = { root }','while live is not empty:','  take the next node (by search strategy)','  if bound ≥ best: prune it','  for each job not yet used: make a child','    bound = cost so far + optimistic remainder','    if complete and cost < best: best = cost','    else if bound < best: add child to live','    else: prune child','drop live nodes with bound ≥ best','return the best complete solution'];
 
@@ -907,7 +1066,7 @@ function bbTrace(type,data,strategy){
 }
 
 const bb=(()=>{
-  const side=makeSide('bb'),tree=$('bbTree'),wrap=$('bbTreeWrap');
+  const side=makeSide('bb'),tree=$('bbTree'),wrap=$('bbTreeWrap'),office=makeOffice($('bbScene'));
   const EX={assign:[[92,27,78,86],[64,43,37,75],[58,83,18,82],[76,69,94,41]],sched:[{t:25,d:30,p:60},{t:15,d:20,p:40},{t:20,d:45,p:70},{t:10,d:35,p:30}]};
   const clone=x=>JSON.parse(JSON.stringify(x));
   const store={assign:clone(EX.assign),sched:clone(EX.sched)};
@@ -919,7 +1078,7 @@ const bb=(()=>{
 
   function build(){
     tree.innerHTML='';
-    const W=76,H=76;let leaf=0,depth=0;
+    const W=76,H=62;let leaf=0,depth=0;
     (function lay(a){depth=Math.max(depth,a.depth);if(!a.kids.length)a.x=(leaf++ +.5)*W;else{a.kids.forEach(lay);a.x=(a.kids[0].x+a.kids[a.kids.length-1].x)/2}a.y=a.depth*H+6})(run.nodes[0]);
     const width=Math.max(leaf*W,240),height=depth*H+50,off=(width-leaf*W)/2;
     tree.setAttribute('viewBox',`0 0 ${width} ${height}`);tree.setAttribute('width',width);tree.setAttribute('height',height);
@@ -936,15 +1095,9 @@ const bb=(()=>{
     });
     lastCur=-1;
   }
-  function view(a,done){
-    const d=store[type()],M=run.model,n=M.n,b=M.bound(a.seq);
-    if(type()==='assign'){
-      $('bbViewTitle').textContent=(done?'Optimal assignment':'Current partial assignment')+' (green = chosen, amber = cheapest used in the bound)';
-      $('bbView').innerHTML='<table><tr><th>Worker \\ Job</th>'+d.map((_,j)=>`<th>J${j+1}</th>`).join('')+'</tr>'+d.map((r,w)=>`<tr><th>W${w+1}</th>`+r.map((c,j)=>{
-        const chosen=a.seq[w]===j,min=b.mins.some(m=>m[0]===w&&m[1]===j);
-        return`<td style="${chosen?'background:#bfe8cc;font-weight:700':min?'background:#fff4e0':a.seq.includes(j)||w<a.seq.length?'color:#98a2b3':''}">${c}</td>`}).join('')+'</tr>').join('')+'</table>';
-      return;
-    }
+  /* time-axis view, used by scheduling only */
+  function timeline(a,done){
+    const d=store.sched,M=run.model,n=M.n,b=M.bound(a.seq);
     $('bbViewTitle').textContent=(done?'Optimal schedule':'Current partial schedule')+' (red = late, ▲ = deadline)';
     const info=M.info(a.seq),total=Math.max(d.reduce((s,j)=>s+j.t,0),...d.map(j=>j.d)),W=720,sc=560/total,H=n*28+30;
     let s=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:760px;min-width:520px" font-size="11">`;
@@ -957,6 +1110,19 @@ const bb=(()=>{
       s+=`<text x="${40+d[j].d*sc}" y="${y+27}" text-anchor="middle" fill="#2563eb">▲</text><text x="614" y="${y+15}" fill="#667085">due ${d[j].d} · pen ${d[j].p}</text>`;
     });
     $('bbView').innerHTML=s+'</svg>';
+  }
+  function banner(s,a,done){
+    const M=run.model,b=M.bound(a.seq),el=$('bbBanner');
+    let st='live';for(const[i,v]of a.hist){if(i>s.i)break;st=v}
+    let kind='',text;
+    const sum=a.depth===M.n?`cost ${a.lb}`:`cost so far ${b.cost} + estimate ${b.rest} = bound ${b.total}`;
+    if(done){kind='good';text=`✔ Optimal: ${type()==='assign'?'total cost':'late penalty'} ${run.best}`}
+    else if(s.phase==='New best'){kind='best';text=`★ New best solution: ${a.lb}`}
+    else if(s.phase==='Prune'){kind='cut';text=st==='pruned'?`✂ Pruned: ${a.lb} does not beat the best (${s.best})`:`✂ Waiting branches that cannot beat ${s.best} are pruned`}
+    else if(s.phase==='Start')text=`Nothing assigned yet · root bound ${b.total}`;
+    else if(s.phase==='Branch'){kind='go';text=`Trying ${a.label}: ${sum} → keep`}
+    else{kind='go';text=`Exploring ${a.label}: ${sum}`}
+    el.className='banner '+kind;el.textContent=text;
   }
   function render(s,idx,done){
     run.nodes.forEach((a,k)=>{
@@ -975,22 +1141,32 @@ const bb=(()=>{
     $('bbStats').innerHTML=stat('Best so far (upper bound)',s.best===Infinity?'∞':s.best)+stat('Root lower bound',run.nodes[0].lb)+stat('Expanded',s.expanded)+stat('Pruned',s.pruned)+stat('Generated',s.count);
     $('bbLiveTitle').textContent=`Live nodes (${s.live.length}), next to expand first`;
     $('bbLive').innerHTML=s.live.slice(0,30).map(id=>{const a=run.nodes[id];return`<span class="chip">${run.model.describe(a.seq)} · ${a.lb}</span>`}).join('')+(s.live.length>30?' …':'')||'<small style="color:#667085">None.</small>';
-    view(cur,done);
+    banner({...s,i:idx},cur,done);
+    const dur=player.timer?Math.min(700,Math.round(+player.speed.value*.8)):700;
+    office.update(cur,done,run.model,dur);
+    if(type()==='sched')timeline(cur,done);
     side(s,BB_CODE,done,()=>{
       const n=run.model.n;let all=1,level=1;for(let k=0;k<n;k++){level*=n-k;all+=level}
       return`<div class="big">${type()==='assign'?'Total cost':'Late penalty'} ${run.best}</div>${run.model.describe(run.bestSeq)}<br><small>Generated ${run.nodes.length} of ${all} possible tree nodes.</small>`;
     });
   }
   const player=new Player('bb',render);
-  function load(){run=bbTrace(type(),store[type()],$('bbStrat').value);build();player.load(run.steps)}
+  function load(){
+    const t=type();run=bbTrace(t,store[t],$('bbStrat').value);build();office.build(t,store[t]);
+    $('bbViewCard').style.display=t==='sched'?'':'none';
+    $('bbSceneLegend').innerHTML=(t==='assign'
+      ?[['#bfe8cc','Assigned'],['#ffe7b8','Cheapest open job (used in the bound)'],['#e4e7ec','Unavailable (greyed numbers)']]
+      :[['#fff;border:2px dashed #d92d20','Certain to be late (counted in the bound)'],['#fff;border:2px solid #d92d20','Scheduled late']]).map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('');
+    player.load(run.steps);
+  }
   function editor(){
     const t=type(),d=store[t],inp=(v,i,k,l)=>`<td><input type="number" min="10" max="99" value="${v}" data-i="${i}" data-k="${k}" aria-label="${l}"></td>`;
     $('bbNLab').firstChild.textContent=t==='assign'?'Workers = jobs (3–6)':'Jobs (3–6)';
     $('bbN').value=d.length;$('bbN').classList.remove('bad');
     $('bbEditTitle').textContent=t==='assign'?'Edit cost matrix (integers 10–99)':'Edit jobs: one machine, a late job pays its penalty (integers 10–99)';
     $('bbEdit').innerHTML=t==='assign'
-      ?'<table><tr><th></th>'+d.map((_,j)=>`<th>J${j+1}</th>`).join('')+'</tr>'+d.map((r,i)=>`<tr><th>W${i+1}</th>${r.map((v,j)=>inp(v,i,j,`Worker ${i+1} job ${j+1} cost`)).join('')}</tr>`).join('')+'</table>'
-      :'<table><tr><th>Job</th><th>Duration</th><th>Deadline</th><th>Late penalty</th></tr>'+d.map((j,i)=>`<tr><th>J${i+1}</th>${['t','d','p'].map(k=>inp(j[k],i,k,`Job ${i+1} ${{t:'duration',d:'deadline',p:'penalty'}[k]}`)).join('')}</tr>`).join('')+'</table>';
+      ?'<table><tr><th></th>'+d.map((_,j)=>`<th>${caseIcon(j)}</th>`).join('')+'</tr>'+d.map((r,i)=>`<tr><th>${employeeIcon(i)} W${i+1}</th>${r.map((v,j)=>inp(v,i,j,`Worker ${i+1} job ${j+1} cost`)).join('')}</tr>`).join('')+'</table>'
+      :'<table><tr><th>Job</th><th>Duration</th><th>Deadline</th><th>Late penalty</th></tr>'+d.map((j,i)=>`<tr><th>${caseIcon(i)}</th>${['t','d','p'].map(k=>inp(j[k],i,k,`Job ${i+1} ${{t:'duration',d:'deadline',p:'penalty'}[k]}`)).join('')}</tr>`).join('')+'</table>';
   }
   const err=m=>$('bbErr').textContent=m;
   $('bbEdit').onchange=e=>{
