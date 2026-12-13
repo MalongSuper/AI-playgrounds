@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Evaluation Metrics Visualizer</title>
+<style>
+:root{
+  --ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--line2:#cbd5e1;--soft:#f8fafc;
+  --accent:#2563eb;--accent2:#1d4ed8;--accent-soft:#eff6ff;
+  --ok:#16a34a;--ok-soft:#dcfce7;--bad:#dc2626;--bad-soft:#fee2e2;
+  --act:#2563eb;--pred:#ea580c;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:#fff;color:var(--ink);font:14px/1.45 var(--sans)}
+.app{max-width:1560px;margin:0 auto;padding:20px 20px 60px}
+header h1{font-size:26px;margin:0 0 2px;letter-spacing:-.01em}
+header p{margin:0 0 16px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:minmax(360px,430px) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:1040px){.grid{grid-template-columns:1fr}}
+.stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{border:1px solid var(--line);border-radius:14px;background:#fff;padding:14px 16px;min-width:0}
+.card>h2,.hd h2,.mhead h2{margin:0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.hd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:10px}
+.hd .grow{flex:1}
+.step{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font:700 11px var(--sans);margin-right:6px;letter-spacing:0}
+
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;min-width:0}
+.field>label,.lbl{font:600 11px var(--sans);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.lbl b,.field>label b{font:600 12px var(--mono);color:var(--ink);text-transform:none;letter-spacing:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hint{margin:2px 0 0;font-size:12px;color:var(--muted)}
+input[type=number],select{height:34px;border:1px solid var(--line2);border-radius:8px;padding:0 8px;font:13px var(--mono);color:var(--ink);background:#fff;min-width:0;width:100%}
+input:focus,select:focus{outline:2px solid #93c5fd;outline-offset:0;border-color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.chk{display:flex;align-items:center;gap:7px;font-size:13px;cursor:pointer}
+.chk input{accent-color:var(--accent);width:15px;height:15px}
+.field>label.chk{justify-content:flex-start;text-transform:none;letter-spacing:0;font:13px var(--sans);color:var(--ink)}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line2);border-radius:9px;overflow:hidden;background:#fff;max-width:100%}
+.seg button{appearance:none;border:0;border-right:1px solid var(--line);background:#fff;padding:0 12px;height:34px;font:600 13px var(--sans);color:#334155;cursor:pointer;white-space:nowrap}
+.seg button:last-child{border-right:0}
+.seg button:hover{background:var(--soft)}
+.seg button.on{background:var(--accent);color:#fff}
+.seg.full{display:flex}.seg.full button{flex:1;padding:0 6px}
+.seg.sm button{height:28px;font-size:12px;padding:0 10px}
+.btn{height:34px;padding:0 14px;border:1px solid var(--line2);background:#fff;border-radius:8px;font:600 13px var(--sans);color:var(--ink);cursor:pointer}
+.btn:hover{background:var(--soft);border-color:#94a3b8}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent2)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.icon{width:34px;padding:0}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap}
+.seed{font:12px var(--mono);color:var(--muted);align-self:center;margin-left:auto}
+
+/* data table */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table.dt{border-collapse:collapse;width:100%;font:13px var(--mono)}
+.dt th{position:sticky;top:0;background:var(--soft);font:700 11px var(--sans);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.dt td{padding:3px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
+.dt tr:last-child td{border-bottom:0}
+.dt td.n{color:var(--muted);width:38px;padding-left:8px;cursor:pointer}
+.dt td.ro{color:#475569;padding:3px 6px;white-space:nowrap}
+.dt input,.dt select{height:28px;font-size:12.5px;padding:0 5px;border-radius:6px}
+.dt select{border-left-width:5px}
+.dt input[type=number]{min-width:62px}
+.dt tr.bad{background:#fef2f2}
+.dt tr.sel{outline:2px solid var(--accent);outline-offset:-2px;background:var(--accent-soft)}
+.dt tr.bad.sel{background:#fee2e2}
+.dt .err{font-weight:700}
+.dt .empty{text-align:center;color:var(--muted);padding:22px;font:13px var(--sans)}
+.pager{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
+.pager .pg{display:flex;align-items:center;gap:6px;font:12px var(--mono);color:var(--muted)}
+.pager input{width:54px;height:30px;text-align:center}
+.pager .rng{margin-left:auto;font:12px var(--mono);color:var(--muted)}
+.tool{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
+.tool select{width:auto;font-family:var(--sans);font-size:13px}
+.chip{display:inline-flex;align-items:center;gap:6px;font:600 12px var(--sans);background:var(--accent-soft);color:var(--accent2);border:1px solid #bfdbfe;border-radius:999px;padding:3px 6px 3px 10px}
+.chip button{border:0;background:none;cursor:pointer;color:inherit;font-size:14px;line-height:1;padding:0 3px}
+.stat{font:600 12px var(--mono);color:var(--muted)}
+.stat b{color:var(--bad)}
+
+/* visualization */
+.opts{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-bottom:10px}
+.opts:empty{display:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:12.5px;color:#334155;margin-bottom:8px}
+.legend .grp{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.legend .gt{font:700 11px var(--sans);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.lg{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.lg svg{display:block}
+button.lg{appearance:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:2px 9px 2px 7px;font:inherit;cursor:pointer}
+button.lg.off{opacity:.4;text-decoration:line-through}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px}
+.chart{width:100%;overflow-x:auto}
+.chart svg{display:block;width:100%;height:auto;max-width:760px;margin:0 auto}
+.chart.wide svg{max-width:none}
+.caption{margin:8px 0 0;font-size:12.5px;color:var(--muted)}
+.caption b{color:var(--ink)}
+.charts2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
+.ctitle{font:700 12px var(--sans);color:#334155;margin:0 0 4px}
+.noroc{padding:40px 16px;text-align:center;color:var(--muted);border:1px dashed var(--line2);border-radius:10px}
+svg text{font-family:var(--sans)}
+.ax{font-size:11.5px;fill:#64748b}
+.axt{font-size:12.5px;fill:#334155;font-weight:600}
+.pt{cursor:pointer}
+.pt:hover{filter:drop-shadow(0 0 3px rgba(15,23,42,.55))}
+
+/* confusion matrix */
+.cmwrap{display:flex;flex-direction:column;align-items:center;gap:6px;overflow-x:auto;padding:4px 0}
+.cm-ptitle{font:700 12px var(--sans);text-transform:uppercase;letter-spacing:.06em;color:#334155}
+.cm-body{display:flex;align-items:center;gap:8px}
+.cm-atitle{font:700 12px var(--sans);text-transform:uppercase;letter-spacing:.06em;color:#334155;writing-mode:vertical-rl;transform:rotate(180deg)}
+.cm-grid{display:grid;gap:5px}
+.cm-h{display:flex;align-items:center;justify-content:center;gap:5px;font:700 13px var(--sans);color:#334155;min-height:30px;padding:0 6px;text-align:center}
+.cm-h.row{justify-content:flex-end;min-width:64px}
+.cm-h.sum{color:var(--muted);font:600 12px var(--mono)}
+.cm-c{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:112px;height:84px;padding:0 4px;border-radius:10px;border:2px solid transparent;cursor:pointer;transition:transform .12s,border-color .12s;font-family:var(--mono)}
+.cm-c:hover{transform:scale(1.04);border-color:#0f172a}
+.cm-c.act{border-color:var(--accent);box-shadow:0 0 0 2px #bfdbfe}
+.cm-c .v{font-size:22px;font-weight:700}
+.cm-c .s{font-size:11px;color:#334155;white-space:nowrap}
+.cm-c .tg{position:absolute;top:4px;left:6px;font:700 10px var(--sans);letter-spacing:.05em;color:#334155;opacity:.8}
+.cm-c.diag .tg{color:#166534}
+.cm-c.off .tg{color:#991b1b}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%}
+
+/* metrics */
+.counts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.cc{border:1px solid var(--line);border-radius:9px;padding:4px 10px;font:600 12.5px var(--mono);background:var(--soft)}
+.cc i{font-style:normal;font:700 10.5px var(--sans);letter-spacing:.05em;color:var(--muted);margin-right:6px}
+.cc.good{background:var(--ok-soft);border-color:#86efac}.cc.bad{background:var(--bad-soft);border-color:#fca5a5}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(188px,1fr));gap:10px}
+.mc{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;cursor:help;transition:border-color .12s,box-shadow .12s}
+.mc:hover{border-color:#94a3b8;box-shadow:0 2px 8px rgba(15,23,42,.06)}
+.cards.reg{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.mc-top{display:block}
+.mc-name{font:700 12.5px var(--sans);color:#334155}
+.mc-dir{display:block;margin-top:1px;font:600 10px var(--sans);color:var(--muted);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+.mc-name{display:block}
+.mc-val{font:700 28px/1.15 var(--mono);margin:4px 0 6px;letter-spacing:-.02em}
+.mc-val.na{color:#94a3b8}
+.mc-bar{height:6px;border-radius:999px;background:#eef2f7;overflow:hidden}
+.mc-bar i{display:block;height:100%;border-radius:999px;background:var(--accent)}
+.mc.low .mc-bar i{background:#f97316}
+.mc-f{margin-top:7px;font:11.5px var(--mono);color:var(--muted);word-break:break-word}
+.mhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:10px}
+.mhead .grow{flex:1}
+.avgnote{font-size:12.5px;color:var(--muted);margin:0 0 10px}
+.avgnote b{color:var(--ink)}
+.insights{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.ins{border-radius:10px;padding:8px 12px;font-size:13px;border:1px solid var(--line);background:var(--soft)}
+.ins.warn{background:#fffbeb;border-color:#fde68a}
+.ins.info{background:var(--accent-soft);border-color:#bfdbfe}
+.ins b{font-weight:700}
+.ptable{margin-top:14px;overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.ptable table{border-collapse:collapse;width:100%;font:12.5px var(--mono);min-width:760px}
+.ptable th{background:var(--soft);font:700 11px var(--sans);text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:7px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+.ptable th:first-child,.ptable td:first-child{text-align:left}
+.ptable td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line)}
+.ptable tr:last-child td{border-bottom:0}
+.ptable tr.avg td{background:var(--soft);font-weight:700}
+.ptable tr.avg.on td{background:var(--accent-soft);color:var(--accent2)}
+.ptable td.na{color:#94a3b8}
+.ptable .sep td{border-top:2px solid var(--line2)}
+.foot{font-size:12px;color:var(--muted);margin:8px 0 0}
+
+table.dt{min-width:430px}
+@media(max-width:600px){
+  .app{padding:14px 12px 40px}
+  .cards:not(.reg){grid-template-columns:repeat(2,1fr)}
+  .mc-val{font-size:23px}
+  .card{padding:12px}
+}
+#tip{position:fixed;z-index:50;display:none;max-width:290px;background:#0f172a;color:#f8fafc;border-radius:9px;padding:8px 11px;font:12.5px/1.45 var(--sans);box-shadow:0 8px 24px rgba(15,23,42,.3);pointer-events:none}
+#tip b{color:#fff}#tip .m{font-family:var(--mono)}
+#tip .r{color:#fca5a5}#tip .g{color:#86efac}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Evaluation Metrics Visualizer</h1>
+    <p>Edit true labels and predictions, then watch accuracy, precision, recall, ROC-AUC, MSE and friends respond instantly.</p>
+  </header>
+
+  <div class="grid">
+    <!-- ================= LEFT: dataset & configuration ================= -->
+    <div class="stack">
+      <section class="card" id="cfg">
+        <div class="hd"><h2><span class="step">1</span>Task &amp; dataset</h2><span class="seed" id="seedLbl"></span></div>
+        <div class="field"><label>Task type</label>
+          <div class="seg full" id="task">
+            <button data-v="binary" class="on">Binary</button><button data-v="multi">Multi-class</button><button data-v="reg">Regression</button>
+          </div>
+        </div>
+        <div class="two">
+          <div class="field"><label for="n">Samples (10 – 2000)</label><input id="n" type="number" min="10" max="2000" step="1" value="100"></div>
+          <div class="field" id="kWrap" hidden><label for="k">Classes (3 – 6)</label>
+            <select id="k"><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+        </div>
+        <div class="field" id="distWrap"><label>Class distribution</label>
+          <div class="seg full" id="dist"><button data-v="balanced" class="on">Balanced</button><button data-v="separated">Well-Separated</button><button data-v="dominated">Dominated</button></div>
+          <p class="hint" id="distHint"></p>
+        </div>
+        <div id="regOpts" hidden>
+          <div class="field"><label for="noise">Data noise <b id="noiseVal"></b></label><input id="noise" type="range" min="0" max="100" value="30"></div>
+          <div class="field"><label class="chk"><input type="checkbox" id="outliers"> Add outliers (≈5 % of targets)</label>
+            <p class="hint">Outliers make RMSE and MSE react much more strongly than MAE.</p></div>
+        </div>
+        <div class="field"><label for="err"><span id="errName">Model error</span><b id="errVal"></b></label><input id="err" type="range" min="0" max="100" value="25">
+          <p class="hint" id="errHint"></p></div>
+        <div class="field" id="misWrap"><label for="mis">Misclassified samples<b id="misVal"></b></label><input id="mis" type="range" min="0" max="100" value="20">
+          <p class="hint" id="misHint"></p></div>
+        <div class="field" id="thrWrap"><label for="thr">Decision threshold<b id="thrVal"></b></label><input id="thr" type="range" min="5" max="95" value="50">
+          <p class="hint">Moving it re-predicts every point from its score (P = 1 when score ≥ threshold). Manual P edits are overwritten.</p></div>
+        <div class="btnrow">
+          <button class="btn primary" id="regen">⟳ Regenerate dataset</button>
+          <button class="btn" id="reset">↺ Reset edits</button>
+        </div>
+        <p class="hint" style="margin-top:8px">Changing any setting above regenerates the data with the same random seed, so comparisons stay fair. <b>Regenerate</b> draws a new seed.</p>
+      </section>
+
+      <section class="card" id="tblCard">
+        <div class="hd"><h2><span class="step">2</span>Data table</h2><span class="grow"></span><span class="stat" id="tblStat"></span></div>
+        <div class="tool" id="tool">
+          <label class="lbl" for="filter" style="display:inline">Show</label>
+          <select id="filter"><option value="all">All samples</option><option value="errors">Misclassified only</option></select>
+          <span id="cellChip"></span>
+        </div>
+        <div class="tbl-wrap"><table class="dt"><thead id="dth"></thead><tbody id="dtb"></tbody></table></div>
+        <div class="pager">
+          <button class="btn icon" id="pFirst" title="First page">⏮</button>
+          <button class="btn icon" id="pPrev" title="Previous page">◀</button>
+          <span class="pg">page <input id="pNum" type="number" min="1" value="1"> / <span id="pTot">10</span></span>
+          <button class="btn icon" id="pNext" title="Next page">▶</button>
+          <button class="btn icon" id="pLast" title="Last page">⏭</button>
+          <span class="rng" id="pRange"></span>
+        </div>
+        <p class="hint" style="margin-top:8px" id="tblHint"></p>
+      </section>
+    </div>
+
+    <!-- ================= RIGHT: visualization & metrics ================= -->
+    <div class="stack">
+      <section class="card" id="vizCard">
+        <div class="hd"><h2><span class="step">3</span>Visualization</h2><span class="grow"></span><div class="seg" id="mode"></div></div>
+        <div class="opts" id="vizOpts"></div>
+        <div class="legend" id="legend"></div>
+        <div class="chart" id="chart"></div>
+        <p class="caption" id="caption"></p>
+      </section>
+
+      <section class="card" id="metCard">
+        <div class="mhead"><h2><span class="step">4</span>Evaluation metrics</h2><span class="grow"></span>
+          <div id="avgWrap" hidden><span class="lbl" style="display:inline;margin-right:8px">Averaging</span>
+            <div class="seg sm" id="avg" style="vertical-align:middle"><button data-v="macro" class="on">Macro</button><button data-v="micro">Micro</button><button data-v="weighted">Weighted</button></div></div>
+        </div>
+        <p class="avgnote" id="avgNote" hidden></p>
+        <div class="counts" id="counts"></div>
+        <div class="cards" id="cards"></div>
+        <div class="insights" id="insights"></div>
+        <div class="ptable" id="ptable" hidden></div>
+        <p class="foot" id="foot"></p>
+      </section>
+    </div>
+  </div>
+</div>
+<div id="tip"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* =====================================================================
+   Helpers
+   ===================================================================== */
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const isNum=v=>typeof v==='number'&&Number.isFinite(v);
+const div=(a,b)=>b===0?NaN:a/b;
+const r4=v=>Math.round(v*1e4)/1e4;
+const r2=v=>Math.round(v*100)/100;
+const f3=v=>isNum(v)?v.toFixed(3):'—';
+const fN=v=>isNum(v)?(Math.abs(v)>=1000?v.toFixed(1):Math.abs(v)>=100?v.toFixed(2):v.toFixed(3)):'—';
+const PAGE=10;
+const PAL=['#2563eb','#d97706','#7c3aed','#0891b2','#be185d','#4b5563'];
+const LET='ABCDEF';
+const RED='#dc2626',GREEN='#16a34a';
+
+/* =====================================================================
+   PART 1 · Seeded RNG + data generators
+   ===================================================================== */
+function makeRng(seed){
+  let a=seed>>>0;
+  const u=()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};
+  const n=()=>{let x=0;while(x===0)x=u();const y=u();return Math.sqrt(-2*Math.log(x))*Math.cos(2*Math.PI*y);};
+  return {u,n};
+}
+function classNames(task,K){return task==='binary'?['Neg','Pos']:Array.from({length:K},(_,i)=>LET[i]);}
+function layoutFor(task,K,dist){
+  if(task==='binary'){
+    const sep=dist==='separated';
+    return {centers:sep?[[2.5,2.5],[7.5,7.5]]:[[3.6,3.6],[6.4,6.4]],sigma:sep?0.9:1.5,priors:dist==='dominated'?[0.15,0.85]:[0.5,0.5]};
+  }
+  const R=dist==='separated'?3.6:3.0,sigma=dist==='separated'?0.8:1.3;
+  const centers=Array.from({length:K},(_,i)=>{const a=-Math.PI/2+2*Math.PI*i/K;return [5+R*Math.cos(a),5+R*Math.sin(a)];});
+  let priors=new Array(K).fill(1/K);
+  if(dist==='dominated'){priors=new Array(K).fill(0.45/(K-1));priors[0]=0.55;}
+  return {centers,sigma,priors};
+}
+function classCounts(n,priors){
+  const c=priors.map(p=>Math.max(1,Math.round(p*n)));
+  const diff=n-c.reduce((a,b)=>a+b,0);
+  c[c.indexOf(Math.max(...c))]+=diff;
+  return c;
+}
+function genClassification(cfg,rng){
+  const K=cfg.task==='binary'?2:cfg.k;
+  const L=layoutFor(cfg.task,K,cfg.dist);
+  const cnt=classCounts(cfg.n,L.priors);
+  const rows=[];
+  for(let c=0;c<K;c++){
+    for(let i=0;i<cnt[c];i++){
+      let x,y,tries=0;
+      do{x=L.centers[c][0]+L.sigma*rng.n();y=L.centers[c][1]+L.sigma*rng.n();tries++;}
+      while((x<0||x>10||y<0||y>10)&&tries<12);
+      x=clamp(x,0,10);y=clamp(y,0,10);
+      rows.push({x:r2(x),y:r2(y),t:c,p:0,s:0});
+    }
+  }
+  for(let i=rows.length-1;i>0;i--){const j=Math.floor(rng.u()*(i+1));[rows[i],rows[j]]=[rows[j],rows[i]];}
+  const tau=cfg.err/100*4;
+  rows.forEach(r=>{
+    const lg=[];
+    for(let c=0;c<K;c++){
+      const dx=r.x-L.centers[c][0],dy=r.y-L.centers[c][1];
+      lg.push(-(dx*dx+dy*dy)/(2*L.sigma*L.sigma)+Math.log(L.priors[c])+tau*rng.n());
+    }
+    if(K===2){
+      r.s=r4(clamp(1/(1+Math.exp(-(lg[1]-lg[0]))),0.0001,0.9999));
+      r.p=r.s>=cfg.thr?1:0;
+    }else{
+      const m=Math.max(...lg),e=lg.map(v=>Math.exp(v-m)),z=e.reduce((a,b)=>a+b,0);
+      r.s=e.map(v=>r4(v/z));
+      r.p=argmax(r.s);
+    }
+  });
+  /* Force exactly round(mis % · n) randomly chosen samples to be misclassified, all others correct.
+     The shuffle always consumes the same number of random draws, so the chosen set only grows as the % rises. */
+  const idx=Array.from({length:rows.length},(_,i)=>i);
+  for(let i=idx.length-1;i>0;i--){const j=Math.floor(rng.u()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]];}
+  const mis=cfg.mis===undefined?20:cfg.mis;
+  const m=clamp(Math.round(mis/100*rows.length),0,rows.length);
+  const wrong=new Set(idx.slice(0,m));
+  rows.forEach((r,i)=>{
+    let c;
+    if(!wrong.has(i))c=r.t;
+    else if(K===2)c=1-r.t;
+    else{let b=-1;for(let q=0;q<K;q++)if(q!==r.t&&(b<0||r.s[q]>r.s[b]))b=q;c=b;}  /* most plausible wrong class */
+    forcePred(r,c,cfg.thr);
+  });
+  return rows;
+}
+/* Make row r predict class c while keeping its score/probabilities consistent with that prediction. */
+function forcePred(r,c,thr){
+  if(!Array.isArray(r.s)){
+    let s=r.s;
+    if(c===1&&!(s>=thr))s=Math.min(1,Math.max(thr,2*thr-s));
+    else if(c===0&&s>=thr)s=Math.max(0,Math.min(thr-0.0001,2*thr-s));
+    r.s=r4(s);r.p=c;
+  }else{
+    const a=argmax(r.s);
+    if(a!==c){const tmp=r.s[c];r.s[c]=r.s[a];r.s[a]=tmp;}
+    r.p=c;
+  }
+}
+function genRegression(cfg,rng){
+  const rows=[],sd=0.6+cfg.noise/100*5,psd=cfg.err/100*6;
+  for(let i=0;i<cfg.n;i++){
+    const x=rng.u()*10,y=rng.u()*10,f=3+2*x+0.6*y;
+    const nt=rng.n(),np=rng.n(),o1=rng.u(),o2=rng.u();
+    let t=f+sd*nt;
+    if(cfg.outliers&&o1<0.05)t+=(o2<0.5?-1:1)*(18+o2*12);
+    rows.push({x:r2(x),y:r2(y),t:r2(t),p:r2(f+psd*np),s:0});
+  }
+  return rows;
+}
+function generate(cfg){
+  const rng=makeRng(cfg.seed);
+  return cfg.task==='reg'?genRegression(cfg,rng):genClassification(cfg,rng);
+}
+function argmax(a){let b=0;for(let i=1;i<a.length;i++)if(a[i]>a[b])b=i;return b;}
+
+/* =====================================================================
+   PART 2 · Metric engine (pure functions)
+   ===================================================================== */
+function confusion(rows,K){
+  const cm=Array.from({length:K},()=>new Array(K).fill(0));
+  rows.forEach(r=>{cm[r.t][r.p]++;});
+  return cm;
+}
+function ovrCounts(cm,c){
+  const K=cm.length;let N=0,fn=0,fp=0;
+  for(let i=0;i<K;i++)for(let j=0;j<K;j++)N+=cm[i][j];
+  const tp=cm[c][c];
+  for(let j=0;j<K;j++)if(j!==c)fn+=cm[c][j];
+  for(let i=0;i<K;i++)if(i!==c)fp+=cm[i][c];
+  return {tp,fp,fn,tn:N-tp-fp-fn,support:tp+fn,predicted:tp+fp};
+}
+function ratesOf(o){
+  const {tp,fp,fn,tn}=o;
+  return {
+    precision:div(tp,tp+fp),recall:div(tp,tp+fn),specificity:div(tn,tn+fp),
+    f1:div(2*tp,2*tp+fp+fn),fpr:div(fp,fp+tn),fnr:div(fn,fn+tp),accuracy:div(tp+tn,tp+fp+fn+tn)
+  };
+}
+function averageRates(per,method){
+  const keys=['precision','recall','specificity','f1','fpr','fnr'];
+  if(method==='micro'){
+    const s={tp:0,fp:0,fn:0,tn:0};
+    per.forEach(o=>{s.tp+=o.tp;s.fp+=o.fp;s.fn+=o.fn;s.tn+=o.tn;});
+    return Object.assign(ratesOf(s),{_n:per.length,_sum:s});
+  }
+  const present=per.filter(o=>o.support>0||o.predicted>0);
+  const out={_n:present.length};
+  keys.forEach(k=>{
+    let sum=0,w=0;
+    present.forEach(o=>{
+      let v=o[k];
+      if(Number.isNaN(v)){
+        if(k==='precision'||k==='recall'||k==='f1')v=0;   /* zero_division = 0 (scikit-learn convention) */
+        else if(k==='fnr')v=1;                             /* consistent with recall treated as 0 */
+        else return;                                       /* specificity / FPR: skip when there are no negatives */
+      }
+      const wt=method==='weighted'?o.support:1;
+      sum+=v*wt;w+=wt;
+    });
+    out[k]=w>0?sum/w:NaN;
+  });
+  return out;
+}
+/* ROC for one positive/negative split. labels: boolean[], scores: number[] */
+function rocCurve(scores,labels){
+  const n=scores.length;let P=0;
+  for(let i=0;i<n;i++)if(labels[i])P++;
+  const Nn=n-P;
+  if(P===0||Nn===0)return null;
+  const idx=Array.from({length:n},(_,i)=>i).sort((a,b)=>scores[b]-scores[a]);
+  const pts=[{fpr:0,tpr:0,thr:Infinity}];
+  let tp=0,fp=0,i=0;
+  while(i<n){
+    const s=scores[idx[i]];
+    while(i<n&&scores[idx[i]]===s){if(labels[idx[i]])tp++;else fp++;i++;}
+    pts.push({fpr:fp/Nn,tpr:tp/P,thr:s});
+  }
+  return {pts,auc:trapz(pts),P,N:Nn};
+}
+function trapz(pts){let a=0;for(let i=1;i<pts.length;i++)a+=(pts[i].fpr-pts[i-1].fpr)*(pts[i].tpr+pts[i-1].tpr)/2;return a;}
+/* macro-average ROC curve: exact mean of the per-class curves on the union of FPR values */
+function macroCurve(curves){
+  if(!curves.length)return null;
+  const xs=Array.from(new Set(curves.flatMap(c=>c.pts.map(p=>p.fpr)))).sort((a,b)=>a-b);
+  const at=(pts,x)=>{
+    let lo=Infinity,hi=-Infinity;
+    for(const p of pts)if(p.fpr===x){lo=Math.min(lo,p.tpr);hi=Math.max(hi,p.tpr);}
+    if(lo!==Infinity)return [lo,hi];
+    for(let i=1;i<pts.length;i++){
+      if(pts[i-1].fpr<x&&x<pts[i].fpr){const t=(x-pts[i-1].fpr)/(pts[i].fpr-pts[i-1].fpr);const v=pts[i-1].tpr+t*(pts[i].tpr-pts[i-1].tpr);return [v,v];}
+    }
+    return [0,0];
+  };
+  const pts=[];
+  xs.forEach(x=>{
+    let lo=0,hi=0;
+    curves.forEach(c=>{const [l,h]=at(c.pts,x);lo+=l;hi+=h;});
+    lo/=curves.length;hi/=curves.length;
+    pts.push({fpr:x,tpr:lo});
+    if(hi-lo>1e-12)pts.push({fpr:x,tpr:hi});
+  });
+  return {pts,auc:trapz(pts)};
+}
+function computeCls(rows,K){
+  const N=rows.length,cm=confusion(rows,K);
+  const per=[];
+  for(let c=0;c<K;c++){const o=ovrCounts(cm,c);per.push(Object.assign({c},o,ratesOf(o)));}
+  let correct=0;for(let c=0;c<K;c++)correct+=cm[c][c];
+  const D={N,K,cm,per,correct,accuracy:div(correct,N)};
+  if(K===2){
+    const o=per[1];
+    D.bin=Object.assign({},o);
+    D.bin.bacc=(isNum(o.recall)&&isNum(o.specificity))?(o.recall+o.specificity)/2:NaN;
+    D.roc=rocCurve(rows.map(r=>r.s),rows.map(r=>r.t===1));
+    D.bin.auc=D.roc?D.roc.auc:NaN;
+  }else{
+    const curves=[];
+    per.forEach((o,c)=>{
+      const cv=rocCurve(rows.map(r=>r.s[c]),rows.map(r=>r.t===c));
+      o.auc=cv?cv.auc:NaN;
+      curves.push(cv);
+    });
+    D.curves=curves;
+    const ok=curves.filter(Boolean);
+    D.macroRoc=macroCurve(ok);
+    const sc=[],lb=[];
+    rows.forEach(r=>{for(let c=0;c<K;c++){sc.push(r.s[c]);lb.push(r.t===c);}});
+    D.microRoc=rocCurve(sc,lb);
+    D.avg={};
+    ['macro','micro','weighted'].forEach(m=>{
+      const a=averageRates(per,m);
+      if(m==='micro')a.auc=D.microRoc?D.microRoc.auc:NaN;
+      else{
+        let s=0,w=0;
+        per.forEach(o=>{if(isNum(o.auc)){const wt=m==='weighted'?o.support:1;s+=o.auc*wt;w+=wt;}});
+        a.auc=w>0?s/w:NaN;
+      }
+      D.avg[m]=a;
+    });
+  }
+  return D;
+}
+function computeReg(rows){
+  const n=rows.length;let sse=0,sae=0,st=0;
+  rows.forEach(r=>{const e=r.t-r.p;sse+=e*e;sae+=Math.abs(e);st+=r.t;});
+  const mean=st/n;let sst=0,maxAbs=0,meanRes=0;
+  rows.forEach(r=>{sst+=(r.t-mean)*(r.t-mean);maxAbs=Math.max(maxAbs,Math.abs(r.t-r.p));meanRes+=r.t-r.p;});
+  const mse=sse/n;
+  const constant=sst<=1e-12;
+  return {n,sse,sae,sst,mean,mse,mae:sae/n,rmse:Math.sqrt(mse),r2:constant?NaN:1-sse/sst,constant,maxAbs,meanRes:meanRes/n};
+}
+
+/* =====================================================================
+   PART 3 · State
+   ===================================================================== */
+const S={
+  task:'binary',n:100,k:3,dist:'balanced',err:25,mis:20,noise:30,outliers:false,seed:7,thr:0.5,
+  rows:[],orig:[],page:0,sel:null,filter:null,
+  mode:{cls:'points',reg:'points'},avg:'macro',cmNorm:'count',dimCorrect:false,
+  xfeat:'x',resLines:true,rocHide:{}
+};
+let D=null,hover=null;
+const K=()=>S.task==='binary'?2:S.task==='multi'?S.k:0;
+const names=()=>classNames(S.task,K());
+const cloneRows=a=>a.map(r=>({x:r.x,y:r.y,t:r.t,p:r.p,s:Array.isArray(r.s)?r.s.slice():r.s}));
+
+function regen(newSeed){
+  if(newSeed)S.seed=Math.floor(Math.random()*1e9)+1;
+  S.orig=generate({task:S.task,n:S.n,k:S.k,dist:S.dist,err:S.err,mis:S.mis,noise:S.noise,outliers:S.outliers,seed:S.seed,thr:S.thr});
+  S.rows=cloneRows(S.orig);
+  S.sel=null;S.filter=null;S.page=0;
+  updateAll();
+}
+function resetEdits(){
+  S.rows=cloneRows(S.orig);
+  if(S.task==='binary')S.rows.forEach(r=>{r.p=r.s>=S.thr?1:0;});
+  S.sel=null;
+  updateAll();
+}
+function visibleIdx(){
+  const f=S.filter,out=[];
+  for(let i=0;i<S.rows.length;i++){
+    const r=S.rows[i];
+    if(!f||(f.type==='errors'&&r.t!==r.p)||(f.type==='cell'&&r.t===f.t&&r.p===f.p))out.push(i);
+  }
+  return out;
+}
+
+/* =====================================================================
+   PART 4 · Left panel: configuration
+   ===================================================================== */
+function wireSeg(id,cb){$('#'+id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!b.dataset.v)return;cb(b.dataset.v);});}
+function setSeg(id,v){$$('#'+id+' button').forEach(b=>b.classList.toggle('on',b.dataset.v===String(v)));}
+
+function syncCfg(){
+  const t=S.task;
+  setSeg('task',t);setSeg('dist',S.dist);
+  $('#n').value=S.n;$('#k').value=S.k;
+  $('#kWrap').hidden=t!=='multi';
+  $('#distWrap').hidden=t==='reg';
+  $('#regOpts').hidden=t!=='reg';
+  $('#thrWrap').hidden=t!=='binary';
+  $('#noise').value=S.noise;$('#noiseVal').textContent=S.noise+' %';
+  $('#outliers').checked=S.outliers;
+  $('#err').value=S.err;$('#errVal').textContent=S.err+' %';
+  $('#thr').value=Math.round(S.thr*100);$('#thrVal').textContent=S.thr.toFixed(2);
+  $('#errName').textContent=t==='reg'?'Prediction noise':'Score noise';
+  $('#errHint').textContent=t==='reg'
+    ?'Standard deviation of the noise added to the ideal prediction. 0 % → predictions follow the true trend exactly.'
+    :'Noise added to the classifier’s confidence scores. It shapes how well the scores rank the classes (ROC-AUC), while the setting below decides how many labels are wrong.';
+  $('#misWrap').hidden=t==='reg';
+  $('#mis').value=S.mis;
+  $('#misVal').textContent=`${S.mis} %  (${Math.round(S.mis/100*S.n)} of ${S.n})`;
+  $('#misHint').textContent='Each time the dataset is generated, exactly this share of the samples, chosen at random, gets a wrong predicted label. Hand edits and the decision threshold can change it afterwards.';
+  $('#distHint').textContent={
+    balanced:'Equal class sizes with some overlap between the clusters.',
+    separated:'Equal class sizes, tight clusters far apart: an easy problem.',
+    dominated:t==='binary'?'The Positive class is ≈ 85 % of the samples, the Negative class only ≈ 15 %.':'Class A is ≈ 55 % of the samples; the other classes share the rest.'
+  }[S.dist];
+  $('#seedLbl').textContent='seed '+S.seed;
+  $('#avgWrap').hidden=t!=='multi';
+  setSeg('avg',S.avg);
+  $('#tool').hidden=t==='reg';
+}
+wireSeg('task',v=>{if(v===S.task)return;S.task=v;S.page=0;syncCfg();regen();});
+wireSeg('dist',v=>{S.dist=v;syncCfg();regen();});
+$('#n').addEventListener('change',e=>{
+  let v=parseInt(e.target.value,10);
+  if(!Number.isFinite(v))v=S.n;
+  S.n=clamp(v,10,2000);syncCfg();regen();
+});
+$('#k').addEventListener('change',e=>{S.k=+e.target.value;syncCfg();regen();});
+let rafId=null;
+function liveRegen(){if(rafId)return;rafId=requestAnimationFrame(()=>{rafId=null;regen();});}
+$('#err').addEventListener('input',e=>{S.err=+e.target.value;$('#errVal').textContent=S.err+' %';liveRegen();});
+$('#mis').addEventListener('input',e=>{S.mis=+e.target.value;$('#misVal').textContent=`${S.mis} %  (${Math.round(S.mis/100*S.n)} of ${S.n})`;liveRegen();});
+$('#noise').addEventListener('input',e=>{S.noise=+e.target.value;$('#noiseVal').textContent=S.noise+' %';liveRegen();});
+$('#outliers').addEventListener('change',e=>{S.outliers=e.target.checked;regen();});
+$('#thr').addEventListener('input',e=>{
+  S.thr=+e.target.value/100;$('#thrVal').textContent=S.thr.toFixed(2);
+  S.rows.forEach(r=>{r.p=r.s>=S.thr?1:0;});
+  refresh();syncAllRows();
+});
+$('#regen').addEventListener('click',()=>{regen(true);syncCfg();});
+$('#reset').addEventListener('click',resetEdits);
+
+/* =====================================================================
+   PART 5 · Left panel: data table, editing, pagination
+   ===================================================================== */
+function optHTML(v){return names().map((c,j)=>`<option value="${j}"${j===v?' selected':''}>${c}</option>`).join('');}
+function rowHTML(i){
+  const r=S.rows[i],reg=S.task==='reg';
+  const bad=!reg&&r.t!==r.p;
+  let cells=`<td class="n" title="Click to highlight this sample in the chart">${i+1}</td><td class="ro">${r.x.toFixed(2)}</td><td class="ro">${r.y.toFixed(2)}</td>`;
+  if(reg){
+    const e=r.t-r.p;
+    cells+=`<td><input type="number" step="any" data-f="t" value="${r.t}"></td><td><input type="number" step="any" data-f="p" value="${r.p}"></td><td class="ro err" data-c="e" style="color:${Math.abs(e)<1e-9?'#64748b':e>0?'#7c3aed':'#ea580c'}">${e>0?'+':''}${e.toFixed(2)}</td>`;
+  }else{
+    cells+=`<td><select data-f="t" style="border-left-color:${PAL[r.t]}">${optHTML(r.t)}</select></td><td><select data-f="p" style="border-left-color:${PAL[r.p]}">${optHTML(r.p)}</select></td>`;
+    cells+=S.task==='binary'
+      ?`<td><input type="number" min="0" max="1" step="0.01" data-f="s" value="${r.s}"></td>`
+      :`<td class="ro" data-c="conf">${r.s[r.p].toFixed(2)}</td>`;
+  }
+  return `<tr data-i="${i}" class="${bad?'bad':''}${S.sel===i?' sel':''}">${cells}</tr>`;
+}
+function renderTable(){
+  const reg=S.task==='reg';
+  const vis=visibleIdx(),pages=Math.max(1,Math.ceil(vis.length/PAGE));
+  S.page=clamp(S.page,0,pages-1);
+  const slice=vis.slice(S.page*PAGE,(S.page+1)*PAGE);
+  const th=reg
+    ?[['#',''],['X','Feature X'],['Y','Feature Y'],['T','True (actual) value – editable'],['P','Predicted value – editable'],['Err','Residual T − P']]
+    :[['#',''],['X','Feature X'],['Y','Feature Y'],['T','True label – editable'],['P','Predicted label – editable'],
+      S.task==='binary'?['Score','Predicted probability of the Positive class (used for ROC). Editable: P follows the decision threshold.']:['Conf.','Predicted probability of the predicted class']];
+  $('#dth').innerHTML='<tr>'+th.map(h=>`<th data-tip="${esc(h[1])}">${h[0]}</th>`).join('')+'</tr>';
+  $('#dtb').innerHTML=slice.length?slice.map(rowHTML).join(''):`<tr><td class="empty" colspan="6">No samples match this filter.</td></tr>`;
+  $('#pNum').max=pages;$('#pNum').value=S.page+1;$('#pTot').textContent=pages;
+  $('#pFirst').disabled=$('#pPrev').disabled=S.page===0;
+  $('#pNext').disabled=$('#pLast').disabled=S.page>=pages-1;
+  $('#pRange').textContent=vis.length?`rows ${S.page*PAGE+1}–${Math.min(vis.length,(S.page+1)*PAGE)} of ${vis.length}`:'0 rows';
+  const f=S.filter;
+  $('#filter').value=f&&f.type==='errors'?'errors':'all';
+  $('#cellChip').innerHTML=f&&f.type==='cell'?`<span class="chip">actual ${names()[f.t]} → predicted ${names()[f.p]}<button id="clrCell" title="Clear filter">×</button></span>`:'';
+  $('#tblHint').textContent=reg
+    ?'Edit T or P and every chart and metric updates as you type. Residual = T − P (violet: model under-predicts, orange: over-predicts).'
+    :'Pick a different T or P from the drop-downs. Misclassified rows are tinted red. Click a confusion-matrix cell to list just those samples.';
+}
+function syncRow(i){
+  const tr=$(`#dtb tr[data-i="${i}"]`);if(!tr)return;
+  const r=S.rows[i],reg=S.task==='reg';
+  tr.classList.toggle('bad',!reg&&r.t!==r.p);
+  tr.classList.toggle('sel',S.sel===i);
+  const set=(f,v)=>{const el=tr.querySelector(`[data-f="${f}"]`);if(el&&el!==document.activeElement)el.value=v;};
+  set('t',r.t);set('p',r.p);set('s',r.s);
+  if(!reg){
+    const ts=tr.querySelector('[data-f="t"]'),ps=tr.querySelector('[data-f="p"]');
+    if(ts)ts.style.borderLeftColor=PAL[r.t];if(ps)ps.style.borderLeftColor=PAL[r.p];
+    const cf=tr.querySelector('[data-c="conf"]');if(cf)cf.textContent=r.s[r.p].toFixed(2);
+  }else{
+    const e=r.t-r.p,c=tr.querySelector('[data-c="e"]');
+    if(c){c.textContent=(e>0?'+':'')+e.toFixed(2);c.style.color=Math.abs(e)<1e-9?'#64748b':e>0?'#7c3aed':'#ea580c';}
+  }
+}
+function syncAllRows(){$$('#dtb tr[data-i]').forEach(tr=>syncRow(+tr.dataset.i));}
+function setPred(r,c){forcePred(r,c,S.thr);}
+function applyEdit(i,f,v){
+  const r=S.rows[i];
+  if(S.task==='reg'){r[f]=clamp(v,-1e6,1e6);}
+  else if(f==='t')r.t=v;
+  else if(f==='p')setPred(r,v);
+  else if(f==='s'){r.s=clamp(v,0,1);r.p=r.s>=S.thr?1:0;}
+  S.sel=i;
+  $$('#dtb tr.sel').forEach(t=>t.classList.remove('sel'));
+  refresh();syncRow(i);
+}
+const tb=$('#dtb');
+tb.addEventListener('input',e=>{
+  const el=e.target;if(el.tagName!=='INPUT')return;
+  const tr=el.closest('tr');const v=parseFloat(el.value);
+  if(!Number.isFinite(v))return;
+  applyEdit(+tr.dataset.i,el.dataset.f,v);
+});
+tb.addEventListener('change',e=>{
+  const el=e.target,tr=el.closest('tr');if(!tr)return;
+  if(el.tagName==='SELECT')applyEdit(+tr.dataset.i,el.dataset.f,+el.value);
+  else if(el.tagName==='INPUT'){const r=S.rows[+tr.dataset.i];el.value=r[el.dataset.f];}
+});
+tb.addEventListener('click',e=>{
+  const tr=e.target.closest('tr[data-i]');if(!tr)return;
+  if(e.target.closest('select,input'))return;
+  selectSample(+tr.dataset.i,false);
+});
+function selectSample(i,jump){
+  S.sel=i;
+  if(jump){
+    let vis=visibleIdx();
+    if(!vis.includes(i)){S.filter=null;vis=visibleIdx();}
+    S.page=Math.floor(vis.indexOf(i)/PAGE);
+    renderTable();
+  }else{
+    $$('#dtb tr.sel').forEach(t=>t.classList.remove('sel'));
+    const tr=$(`#dtb tr[data-i="${i}"]`);if(tr)tr.classList.add('sel');
+  }
+  renderViz();
+}
+function gotoPage(p){S.page=p;renderTable();if(S.task==='reg'&&S.mode.reg==='compare')renderViz();}
+$('#pFirst').onclick=()=>gotoPage(0);
+$('#pPrev').onclick=()=>gotoPage(S.page-1);
+$('#pNext').onclick=()=>gotoPage(S.page+1);
+$('#pLast').onclick=()=>gotoPage(1e9);
+$('#pNum').addEventListener('change',e=>{const v=parseInt(e.target.value,10);gotoPage(Number.isFinite(v)?v-1:S.page);});
+$('#pNum').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.dispatchEvent(new Event('change'));});
+$('#filter').addEventListener('change',e=>{S.filter=e.target.value==='errors'?{type:'errors'}:null;S.page=0;renderTable();});
+$('#cellChip').addEventListener('click',e=>{if(e.target.id==='clrCell'){S.filter=null;S.page=0;renderTable();}});
+
+/* =====================================================================
+   PART 6 · Tooltip
+   ===================================================================== */
+const tipEl=$('#tip');
+function showTip(html,x,y){
+  tipEl.innerHTML=html;tipEl.style.display='block';
+  const w=tipEl.offsetWidth,h=tipEl.offsetHeight;
+  let l=x+14,t=y+14;
+  if(l+w>innerWidth-8)l=x-w-14;
+  if(t+h>innerHeight-8)t=y-h-14;
+  tipEl.style.left=Math.max(4,l)+'px';tipEl.style.top=Math.max(4,t)+'px';
+}
+function hideTip(){tipEl.style.display='none';}
+document.addEventListener('mouseover',e=>{
+  const el=e.target.closest&&e.target.closest('[data-tip]');
+  if(el&&el.dataset.tip)showTip(esc(el.dataset.tip).replace(/\n/g,'<br>'),e.clientX,e.clientY);
+});
+document.addEventListener('mousemove',e=>{
+  if(tipEl.style.display==='block'&&e.target.closest&&e.target.closest('[data-tip]'))showTip(tipEl.innerHTML,e.clientX,e.clientY);
+});
+document.addEventListener('mouseout',e=>{
+  const el=e.target.closest&&e.target.closest('[data-tip]');
+  if(el&&!(e.relatedTarget&&el.contains(e.relatedTarget)))hideTip();
+});
+
+/* =====================================================================
+   PART 7 · SVG helpers
+   ===================================================================== */
+function marker(shape,x,y,r,attrs){
+  const P=pts=>`<polygon points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" ${attrs}/>`;
+  switch(shape%6){
+    case 0:return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" ${attrs}/>`;
+    case 1:return `<rect x="${(x-r*.88).toFixed(1)}" y="${(y-r*.88).toFixed(1)}" width="${(r*1.76).toFixed(1)}" height="${(r*1.76).toFixed(1)}" ${attrs}/>`;
+    case 2:return P([[x,y-r*1.15],[x+r*1.1,y+r*.85],[x-r*1.1,y+r*.85]]);
+    case 3:return P([[x,y-r*1.3],[x+r*1.15,y],[x,y+r*1.3],[x-r*1.15,y]]);
+    case 4:return P([[x,y+r*1.15],[x+r*1.1,y-r*.85],[x-r*1.1,y-r*.85]]);
+    default:{const a=r*1.2,b=r*.45;return P([[x-b,y-a],[x+b,y-a],[x+b,y-b],[x+a,y-b],[x+a,y+b],[x+b,y+b],[x+b,y+a],[x-b,y+a],[x-b,y+b],[x-a,y+b],[x-a,y-b],[x-b,y-b]]);}
+  }
+}
+function niceTicks(lo,hi,cnt){
+  cnt=cnt||5;
+  if(!(hi-lo>1e-9)){lo-=1;hi+=1;}
+  const s0=(hi-lo)/cnt,mag=Math.pow(10,Math.floor(Math.log10(s0))),nm=s0/mag;
+  const step=(nm<1.5?1:nm<3?2:nm<7?5:10)*mag;
+  const ticks=[];
+  for(let v=Math.floor(lo/step)*step;v<=hi+step*0.5;v+=step)ticks.push(+v.toFixed(10));
+  return {ticks,lo:ticks[0],hi:ticks[ticks.length-1]};
+}
+const tfmt=v=>Math.abs(v)>=1000?v.toFixed(0):(+v.toFixed(2)).toString();
+function axes(W,H,ml,mr,mt,mb,xT,yT,xTitle,yTitle,sx,sy,grid){
+  let s='';
+  const pw=W-ml-mr,ph=H-mt-mb;
+  xT.forEach(v=>{
+    const x=sx(v);
+    if(grid)s+=`<line x1="${x}" y1="${mt}" x2="${x}" y2="${mt+ph}" stroke="#eef2f7"/>`;
+    s+=`<line x1="${x}" y1="${mt+ph}" x2="${x}" y2="${mt+ph+4}" stroke="#94a3b8"/><text x="${x}" y="${mt+ph+17}" text-anchor="middle" class="ax">${tfmt(v)}</text>`;
+  });
+  yT.forEach(v=>{
+    const y=sy(v);
+    if(grid)s+=`<line x1="${ml}" y1="${y}" x2="${ml+pw}" y2="${y}" stroke="#eef2f7"/>`;
+    s+=`<line x1="${ml-4}" y1="${y}" x2="${ml}" y2="${y}" stroke="#94a3b8"/><text x="${ml-8}" y="${y+4}" text-anchor="end" class="ax">${tfmt(v)}</text>`;
+  });
+  s+=`<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" fill="none" stroke="#cbd5e1"/>`;
+  s+=`<text x="${ml+pw/2}" y="${H-8}" text-anchor="middle" class="axt">${esc(xTitle)}</text>`;
+  s+=`<text transform="translate(14 ${mt+ph/2}) rotate(-90)" text-anchor="middle" class="axt">${esc(yTitle)}</text>`;
+  return s;
+}
+function svgPos(svg,e){
+  const b=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal;
+  return {x:(e.clientX-b.left)*vb.width/b.width,y:(e.clientY-b.top)*vb.height/b.height};
+}
+function errColor(t){ /* 0 → green, .5 → amber, 1 → red */
+  const a=[22,163,74],m=[245,158,11],b=[220,38,38];
+  const lerp=(p,q,k)=>p.map((v,i)=>Math.round(v+(q[i]-v)*k));
+  const c=t<.5?lerp(a,m,t*2):lerp(m,b,(t-.5)*2);
+  return `rgb(${c[0]},${c[1]},${c[2]})`;
+}
+
+/* =====================================================================
+   PART 8 · Right panel: visualizations
+   ===================================================================== */
+function setMode(v){if(S.task==='reg')S.mode.reg=v;else S.mode.cls=v;renderViz();}
+wireSeg('mode',setMode);
+
+function renderViz(){
+  const reg=S.task==='reg';
+  const modes=reg?[['points','Data points'],['compare','Prediction comparison']]:[['points','Data points'],['cm','Confusion matrix'],['roc','ROC-AUC']];
+  const cur=reg?S.mode.reg:S.mode.cls;
+  $('#mode').innerHTML=modes.map(m=>`<button data-v="${m[0]}" class="${m[0]===cur?'on':''}">${m[1]}</button>`).join('');
+  hover=null;hideTip();
+  $('#vizOpts').innerHTML='';$('#legend').innerHTML='';$('#caption').innerHTML='';
+  $('#chart').className='chart';
+  if(reg){cur==='points'?vizRegPoints():vizRegCompare();}
+  else if(cur==='points')vizClsPoints();
+  else if(cur==='cm')vizCM();
+  else vizROC();
+}
+const chartEl=$('#chart');
+chartEl.addEventListener('mousemove',e=>{if(hover)hover(e);});
+chartEl.addEventListener('mouseleave',()=>{hideTip();const hv=$('#rocHover');if(hv)hv.setAttribute('r',0);});
+chartEl.addEventListener('click',e=>{
+  const pt=e.target.closest('.pt');
+  if(pt)selectSample(+pt.dataset.i,true);
+});
+
+/* ---- legends ---- */
+function clsLegend(){
+  const nm=names(),Kc=K();
+  const cnt=new Array(Kc).fill(0);S.rows.forEach(r=>cnt[r.t]++);
+  const fill=nm.map((c,i)=>`<span class="lg"><span class="sw" style="background:${PAL[i]}"></span>${esc(c)} <span style="color:#94a3b8">(${cnt[i]})</span></span>`).join('');
+  const shp=nm.map((c,i)=>`<span class="lg"><svg width="16" height="16" viewBox="0 0 16 16">${marker(i,8,8,4.2,'fill="#475569"')}</svg>${esc(c)}</span>`).join('');
+  $('#legend').innerHTML=`<div class="grp"><span class="gt">Fill = true label</span>${fill}</div><div class="grp"><span class="gt">Shape = predicted</span>${shp}</div><div class="grp"><span class="lg"><svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="4" fill="#cbd5e1"/><circle cx="9" cy="9" r="7" fill="none" stroke="${RED}" stroke-width="2"/></svg>Red ring = misclassified</span></div>`;
+}
+
+/* ---- classification: data points ---- */
+function vizClsPoints(){
+  $('#vizOpts').innerHTML=`<label class="chk"><input type="checkbox" id="dimOk" ${S.dimCorrect?'checked':''}> Dim correct predictions (focus on errors)</label>`;
+  $('#dimOk').onchange=e=>{S.dimCorrect=e.target.checked;vizClsPoints();};
+  clsLegend();
+  const W=620,H=540,ml=50,mr=14,mt=14,mb=46,pw=W-ml-mr,ph=H-mt-mb;
+  const sx=x=>ml+x/10*pw,sy=y=>mt+ph-y/10*ph;
+  const n=S.rows.length,r=n>1200?3.2:n>400?4:5;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Scatter plot of X versus Y">`;
+  const ticks=[0,2,4,6,8,10];
+  s+=axes(W,H,ml,mr,mt,mb,ticks,ticks,'Feature X','Feature Y',sx,sy,true);
+  const draw=(i,bad)=>{
+    const p=S.rows[i],x=sx(p.x),y=sy(p.y);
+    const op=bad?1:(S.dimCorrect?0.16:0.82);
+    let g=`<g class="pt" data-i="${i}">`;
+    g+=marker(p.p,x,y,r,`fill="${PAL[p.t]}" fill-opacity="${op}" stroke="#fff" stroke-width="0.8"`);
+    if(bad)g+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r+4}" fill="none" stroke="${RED}" stroke-width="2.2"/>`;
+    return g+'</g>';
+  };
+  for(let i=0;i<n;i++)if(S.rows[i].t===S.rows[i].p)s+=draw(i,false);
+  for(let i=0;i<n;i++)if(S.rows[i].t!==S.rows[i].p)s+=draw(i,true);
+  if(S.sel!==null&&S.rows[S.sel]){const p=S.rows[S.sel];s+=`<circle cx="${sx(p.x)}" cy="${sy(p.y)}" r="${r+9}" fill="none" stroke="#0f172a" stroke-width="2" stroke-dasharray="4 3" pointer-events="none"/>`;}
+  s+='</svg>';
+  chartEl.innerHTML=s;
+  const nm=names();
+  hover=e=>{
+    const g=e.target.closest('.pt');
+    if(!g){hideTip();return;}
+    const p=S.rows[+g.dataset.i],ok=p.t===p.p;
+    const sc=S.task==='binary'?`score P(Pos) = <span class="m">${p.s.toFixed(3)}</span>`:`confidence = <span class="m">${p.s[p.p].toFixed(3)}</span>`;
+    showTip(`<b>Sample #${+g.dataset.i+1}</b><br>X = <span class="m">${p.x.toFixed(2)}</span>, Y = <span class="m">${p.y.toFixed(2)}</span><br>True <b>${nm[p.t]}</b> · Predicted <b>${nm[p.p]}</b> <span class="${ok?'g':'r'}">${ok?'✓ correct':'✗ wrong'}</span><br>${sc}`,e.clientX,e.clientY);
+  };
+  const wrong=S.rows.filter(p=>p.t!==p.p).length;
+  $('#caption').innerHTML=`<b>${wrong}</b> of ${n} points are misclassified. Colour shows the <b>true</b> class, shape the <b>predicted</b> class, so a point whose colour and shape disagree is an error. Click a point to find it in the table.`;
+}
+
+/* ---- confusion matrix ---- */
+function vizCM(){
+  const {cm,K:Kc,N}=D,nm=names(),bin=Kc===2;
+  const rowS=cm.map(r=>r.reduce((a,b)=>a+b,0));
+  const colS=Array.from({length:Kc},(_,j)=>cm.reduce((a,r)=>a+r[j],0));
+  $('#vizOpts').innerHTML=`<span class="lbl" style="display:inline">Cell values</span><div class="seg sm" id="cmn"><button data-v="count">Counts</button><button data-v="row">% of actual (row)</button><button data-v="col">% of predicted (column)</button></div>`;
+  setSeg('cmn',S.cmNorm);
+  $('#cmn').onclick=e=>{const b=e.target.closest('button');if(b){S.cmNorm=b.dataset.v;vizCM();}};
+  $('#legend').innerHTML=`<div class="grp"><span class="lg"><span class="sw" style="background:rgba(22,163,74,.5)"></span>Correct (diagonal)</span><span class="lg"><span class="sw" style="background:rgba(220,38,38,.5)"></span>Errors (off-diagonal)</span><span class="lg" style="color:#64748b">Darker = larger share. Click a cell to list its samples.</span></div>`;
+  const val=(i,j)=>S.cmNorm==='count'?cm[i][j]:S.cmNorm==='row'?div(cm[i][j],rowS[i]):div(cm[i][j],colS[j]);
+  let mx=0;
+  for(let i=0;i<Kc;i++)for(let j=0;j<Kc;j++){const v=val(i,j);if(isNum(v))mx=Math.max(mx,v);}
+  const tags=[['TN','FP'],['FN','TP']];
+  let h=`<div class="cmwrap"><div class="cm-ptitle">Predicted label →</div><div class="cm-body"><div class="cm-atitle">Actual (true) label →</div>`;
+  h+=`<div class="cm-grid" style="grid-template-columns:auto repeat(${Kc},minmax(112px,1fr)) auto">`;
+  h+=`<div class="cm-h"></div>`;
+  for(let j=0;j<Kc;j++)h+=`<div class="cm-h"><span class="dot" style="background:${PAL[j]}"></span>${esc(nm[j])}</div>`;
+  h+=`<div class="cm-h sum" data-tip="Number of samples whose true label is this row (support)">Σ actual</div>`;
+  for(let i=0;i<Kc;i++){
+    h+=`<div class="cm-h row"><span class="dot" style="background:${PAL[i]}"></span>${esc(nm[i])}</div>`;
+    for(let j=0;j<Kc;j++){
+      const v=val(i,j),diag=i===j,a=!isNum(v)||v===0?0:0.1+0.72*Math.pow(v/(mx||1),0.75);
+      const bg=a===0?'#f8fafc':diag?`rgba(22,163,74,${a})`:`rgba(220,38,38,${a})`;
+      const pctRow=isNum(div(cm[i][j],rowS[i]))?(100*cm[i][j]/rowS[i]).toFixed(1)+'%':'—';
+      const pctCol=isNum(div(cm[i][j],colS[j]))?(100*cm[i][j]/colS[j]).toFixed(1)+'%':'—';
+      let main,sub;
+      if(S.cmNorm==='count'){main=cm[i][j];sub=pctRow+' of actual';}
+      else{main=isNum(v)?(100*v).toFixed(1)+'%':'—';sub=cm[i][j]+' samples';}
+      const act=S.filter&&S.filter.type==='cell'&&S.filter.t===i&&S.filter.p===j;
+      const tip=`Actual ${nm[i]}, predicted ${nm[j]}\n${cm[i][j]} samples\n${pctRow} of actual ${nm[i]} · ${pctCol} of predicted ${nm[j]}`;
+      h+=`<div class="cm-c ${diag?'diag':'off'}${act?' act':''}" data-i="${i}" data-j="${j}" style="background:${bg}" data-tip="${esc(tip)}">${bin?`<span class="tg">${tags[i][j]}</span>`:''}<span class="v">${main}</span><span class="s">${sub}</span></div>`;
+    }
+    h+=`<div class="cm-h sum">${rowS[i]}</div>`;
+  }
+  h+=`<div class="cm-h sum" data-tip="Number of samples the model predicted as this class">Σ predicted</div>`;
+  for(let j=0;j<Kc;j++)h+=`<div class="cm-h sum">${colS[j]}</div>`;
+  h+=`<div class="cm-h sum">${N}</div></div></div></div>`;
+  chartEl.className='chart';
+  chartEl.innerHTML=h;
+  $$('.cm-c',chartEl).forEach(c=>c.onclick=()=>{
+    const i=+c.dataset.i,j=+c.dataset.j;
+    const same=S.filter&&S.filter.type==='cell'&&S.filter.t===i&&S.filter.p===j;
+    S.filter=same?null:{type:'cell',t:i,p:j};S.page=0;renderTable();vizCM();
+  });
+  $('#caption').innerHTML=bin
+    ?`Rows are what the samples really are, columns what the model said. <b>TP</b> = Pos predicted Pos, <b>FN</b> = Pos missed, <b>FP</b> = false alarm, <b>TN</b> = Neg predicted Neg.`
+    :`Rows are the true class, columns the predicted class. A perfect classifier would put every sample on the diagonal. For One-vs-Rest metrics, class <i>c</i>’s TP is its diagonal cell, FN the rest of its row, FP the rest of its column.`;
+}
+
+/* ---- ROC ---- */
+function vizROC(){
+  const Kc=D.K,nm=names();
+  const W=600,H=560,ml=56,mr=16,mt=16,mb=50,pw=W-ml-mr,ph=H-mt-mb;
+  const sx=v=>ml+v*pw,sy=v=>mt+ph-v*ph;
+  /* collect curves */
+  const curves=[];
+  if(Kc===2){
+    if(D.roc)curves.push({key:'pos',label:'ROC curve',color:'#2563eb',pts:D.roc.pts,auc:D.roc.auc,thr:true,op:{fpr:D.bin.fpr,tpr:D.bin.recall}});
+  }else{
+    D.curves.forEach((cv,c)=>{if(cv)curves.push({key:'c'+c,label:'Class '+nm[c],color:PAL[c],pts:cv.pts,auc:cv.auc,thr:true,op:{fpr:D.per[c].fpr,tpr:D.per[c].recall}});});
+    if(D.macroRoc)curves.push({key:'macro',label:'Macro-average',color:'#0f172a',pts:D.macroRoc.pts,auc:D.avg.macro.auc,thick:true});
+    if(D.microRoc)curves.push({key:'micro',label:'Micro-average',color:'#64748b',pts:D.microRoc.pts,auc:D.microRoc.auc,thick:true,dash:true});
+  }
+  $('#legend').innerHTML='';
+  if(!curves.length){
+    chartEl.innerHTML=`<div class="noroc"><b>ROC curve is undefined</b><br>It needs at least one positive and one negative true sample. Right now T contains only one class — edit a few true labels to bring the other one back.</div>`;
+    $('#caption').innerHTML='';hover=null;return;
+  }
+  const shown=curves.filter(c=>!S.rocHide[c.key]);
+  const lg=document.createElement('div');lg.className='grp';
+  lg.innerHTML=(Kc===2?'':`<span class="gt">Click to show / hide</span>`)+curves.map(c=>`<button class="lg${S.rocHide[c.key]?' off':''}" data-k="${c.key}"><svg width="22" height="10"><line x1="1" y1="5" x2="21" y2="5" stroke="${c.color}" stroke-width="${c.thick?3:2.2}" ${c.dash?'stroke-dasharray="4 3"':''}/></svg>${esc(c.label)} · AUC ${f3(c.auc)}</button>`).join('')+`<span class="lg"><svg width="22" height="10"><line x1="1" y1="5" x2="21" y2="5" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3"/></svg>Random baseline · AUC 0.5</span>`;
+  $('#legend').appendChild(lg);
+  $$('button.lg',lg).forEach(b=>b.onclick=()=>{S.rocHide[b.dataset.k]=!S.rocHide[b.dataset.k];vizROC();});
+  const tk=[0,0.2,0.4,0.6,0.8,1];
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="ROC curve">`;
+  s+=axes(W,H,ml,mr,mt,mb,tk,tk,'False Positive Rate  (1 − Specificity)','True Positive Rate  (Recall)',sx,sy,true);
+  s+=`<line x1="${sx(0)}" y1="${sy(0)}" x2="${sx(1)}" y2="${sy(1)}" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6 5"/>`;
+  s+=`<text transform="translate(${sx(0.62)} ${sy(0.62)-8}) rotate(${-Math.atan2(ph,pw)*180/Math.PI})" text-anchor="middle" class="ax" fill="#94a3b8">random classifier</text>`;
+  if(Kc===2&&shown.length){
+    const c=shown[0];
+    s+=`<polygon points="${[[0,0]].concat(c.pts.map(p=>[p.fpr,p.tpr])).concat([[1,0]]).map(p=>sx(p[0]).toFixed(1)+','+sy(p[1]).toFixed(1)).join(' ')}" fill="#2563eb" fill-opacity=".1"/>`;
+    s+=`<text x="${sx(0.97)}" y="${sy(0.1)}" text-anchor="end" style="font-size:20px;font-weight:700;fill:#1d4ed8">AUC = ${c.auc.toFixed(3)}</text>`;
+  }
+  shown.forEach(c=>{
+    const d=c.pts.map((p,i)=>(i?'L':'M')+sx(p.fpr).toFixed(1)+' '+sy(p.tpr).toFixed(1)).join(' ');
+    s+=`<path d="${d}" fill="none" stroke="${c.color}" stroke-width="${c.thick?3.2:2.4}" ${c.dash?'stroke-dasharray="7 5"':''} stroke-linejoin="round"/>`;
+  });
+  shown.forEach(c=>{
+    if(!c.op||!isNum(c.op.fpr)||!isNum(c.op.tpr))return;
+    s+=`<circle cx="${sx(c.op.fpr)}" cy="${sy(c.op.tpr)}" r="6.5" fill="#fff" stroke="${c.color}" stroke-width="3"/><circle cx="${sx(c.op.fpr)}" cy="${sy(c.op.tpr)}" r="2" fill="${c.color}"/>`;
+  });
+  s+=`<circle id="rocHover" r="0" fill="#0f172a" pointer-events="none"/></svg>`;
+  chartEl.innerHTML=s;
+  const svg=$('svg',chartEl),hv=$('#rocHover');
+  hover=e=>{
+    const p=svgPos(svg,e);let best=null,bd=1e9;
+    shown.forEach(c=>c.pts.forEach(q=>{const d=Math.hypot(sx(q.fpr)-p.x,sy(q.tpr)-p.y);if(d<bd){bd=d;best={c,q};}}));
+    if(!best||bd>26){hv.setAttribute('r',0);hideTip();return;}
+    hv.setAttribute('cx',sx(best.q.fpr));hv.setAttribute('cy',sy(best.q.tpr));hv.setAttribute('r',5);
+    const q=best.q;
+    showTip(`<b>${esc(best.c.label)}</b><br>FPR = <span class="m">${q.fpr.toFixed(3)}</span> · TPR = <span class="m">${q.tpr.toFixed(3)}</span>${best.c.thr?`<br>score threshold ≥ <span class="m">${q.thr===Infinity?'∞ (nothing positive)':q.thr.toFixed(4)}</span>`:''}`,e.clientX,e.clientY);
+  };
+  $('#caption').innerHTML=(Kc===2
+    ?`Every point on the curve is one possible score threshold. <b>AUC ${D.roc.auc.toFixed(3)}</b> is the probability that a random Positive gets a higher score than a random Negative (0.5 = guessing, 1 = perfect, below 0.5 = labels inverted). The ringed dot marks where the model’s <b>current predictions</b> sit (FPR ${f3(D.bin.fpr)}, TPR ${f3(D.bin.recall)}).`
+    :`One curve per class, each treating that class as positive and all others as negative (One-vs-Rest). The <b>macro</b> curve averages the per-class curves; the <b>micro</b> curve pools every (sample, class) decision. Ringed dots show each class’s current predictions.`)
+    +(curves.length<(Kc===2?1:Kc)?' Classes without both positive and negative samples have no curve.':'');
+}
+
+/* ---- regression: data points ---- */
+function vizRegPoints(){
+  const rows=S.rows,n=rows.length;
+  $('#vizOpts').innerHTML=`<span class="lbl" style="display:inline">X-axis feature</span><div class="seg sm" id="xf"><button data-v="x">X</button><button data-v="y">Y</button></div><label class="chk"><input type="checkbox" id="rl" ${S.resLines?'checked':''}> Show residual lines</label>`;
+  setSeg('xf',S.xfeat);
+  $('#xf').onclick=e=>{const b=e.target.closest('button');if(b){S.xfeat=b.dataset.v;vizRegPoints();}};
+  $('#rl').onchange=e=>{S.resLines=e.target.checked;vizRegPoints();};
+  $('#legend').innerHTML=`<div class="grp"><span class="lg"><svg width="16" height="16"><circle cx="8" cy="8" r="5" fill="${'#2563eb'}"/></svg>Actual (T)</span><span class="lg"><svg width="16" height="16">${marker(3,8,8,4.5,'fill="#fff" stroke="#ea580c" stroke-width="2"')}</svg>Predicted (P)</span><span class="lg"><svg width="22" height="10"><line x1="1" y1="5" x2="21" y2="5" stroke="#dc2626" stroke-width="2"/></svg>Residual (error)</span></div>`;
+  const W=640,H=520,ml=58,mr=14,mt=14,mb=46,pw=W-ml-mr,ph=H-mt-mb;
+  let lo=Infinity,hi=-Infinity;rows.forEach(r=>{lo=Math.min(lo,r.t,r.p);hi=Math.max(hi,r.t,r.p);});
+  const yt=niceTicks(lo,hi,6),xt=[0,2,4,6,8,10];
+  const sx=v=>ml+v/10*pw,sy=v=>mt+ph-(v-yt.lo)/(yt.hi-yt.lo)*ph;
+  const fx=r=>S.xfeat==='x'?r.x:r.y;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Actual and predicted values">`;
+  s+=axes(W,H,ml,mr,mt,mb,xt,yt.ticks,'Feature '+S.xfeat.toUpperCase(),'Target value',sx,sy,true);
+  const rad=n>1000?2.6:n>300?3.2:4;
+  if(S.resLines){
+    let l='';
+    rows.forEach(r=>{l+=`<line x1="${sx(fx(r)).toFixed(1)}" y1="${sy(r.t).toFixed(1)}" x2="${sx(fx(r)).toFixed(1)}" y2="${sy(r.p).toFixed(1)}"/>`;});
+    s+=`<g stroke="#dc2626" stroke-opacity=".5" stroke-width="1.3">${l}</g>`;
+  }
+  rows.forEach((r,i)=>{
+    const x=sx(fx(r));
+    s+=`<g class="pt" data-i="${i}">${marker(3,x,sy(r.p),rad*1.25,'fill="#fff" fill-opacity=".9" stroke="#ea580c" stroke-width="1.6"')}<circle cx="${x.toFixed(1)}" cy="${sy(r.t).toFixed(1)}" r="${rad}" fill="#2563eb" fill-opacity=".8" stroke="#fff" stroke-width=".7"/></g>`;
+  });
+  if(S.sel!==null&&rows[S.sel]){const r=rows[S.sel];s+=`<g pointer-events="none" fill="none" stroke="#0f172a" stroke-width="2" stroke-dasharray="4 3"><circle cx="${sx(fx(r))}" cy="${sy(r.t)}" r="${rad+6}"/><circle cx="${sx(fx(r))}" cy="${sy(r.p)}" r="${rad+6}"/></g>`;}
+  s+='</svg>';
+  chartEl.innerHTML=s;
+  hover=e=>{
+    const g=e.target.closest('.pt');if(!g){hideTip();return;}
+    const i=+g.dataset.i,r=rows[i],er=r.t-r.p;
+    showTip(`<b>Sample #${i+1}</b><br>X = <span class="m">${r.x.toFixed(2)}</span>, Y = <span class="m">${r.y.toFixed(2)}</span><br>Actual T = <span class="m">${r.t}</span><br>Predicted P = <span class="m">${r.p}</span><br>Residual T − P = <span class="m ${Math.abs(er)>D.rmse?'r':''}">${er.toFixed(2)}</span>`,e.clientX,e.clientY);
+  };
+  $('#caption').innerHTML=`Blue dots are the <b>actual</b> targets, orange diamonds the <b>predictions</b>, and each red line is that sample’s <b>residual</b> (T − P). Shorter red lines mean a better fit. Switch the x-axis between the two features to see how the target depends on each.`;
+}
+
+/* ---- regression: prediction comparison ---- */
+function vizRegCompare(){
+  const rows=S.rows,n=rows.length;
+  $('#legend').innerHTML=`<div class="grp"><span class="gt">Error size</span><span class="lg"><svg width="90" height="12"><defs><linearGradient id="eg"><stop offset="0" stop-color="${errColor(0)}"/><stop offset=".5" stop-color="${errColor(.5)}"/><stop offset="1" stop-color="${errColor(1)}"/></linearGradient></defs><rect width="90" height="12" rx="3" fill="url(#eg)"/></svg>small → large |T − P|</span></div><div class="grp"><span class="lg"><span class="sw" style="background:#2563eb"></span>Actual</span><span class="lg"><span class="sw" style="background:#ea580c"></span>Predicted</span><span class="lg"><svg width="22" height="10"><line x1="1" y1="5" x2="21" y2="5" stroke="#0f172a" stroke-width="2" stroke-dasharray="4 3"/></svg>Perfect prediction (P = T)</span></div>`;
+  /* chart A: actual vs predicted */
+  let lo=Infinity,hi=-Infinity;rows.forEach(r=>{lo=Math.min(lo,r.t,r.p);hi=Math.max(hi,r.t,r.p);});
+  const at=niceTicks(lo,hi,6);
+  const W=520,H=500,ml=58,mr=14,mt=14,mb=46,pw=W-ml-mr,ph=H-mt-mb;
+  const sx=v=>ml+(v-at.lo)/(at.hi-at.lo)*pw,sy=v=>mt+ph-(v-at.lo)/(at.hi-at.lo)*ph;
+  const maxE=Math.max(1e-12,D.maxAbs);
+  const page=new Set(visibleIdx().slice(S.page*PAGE,(S.page+1)*PAGE));
+  let A=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Actual versus predicted">`;
+  A+=axes(W,H,ml,mr,mt,mb,at.ticks,at.ticks,'Actual value (T)','Predicted value (P)',sx,sy,true);
+  A+=`<line x1="${sx(at.lo)}" y1="${sy(at.lo)}" x2="${sx(at.hi)}" y2="${sy(at.hi)}" stroke="#0f172a" stroke-width="1.6" stroke-dasharray="6 5"/>`;
+  const rad=n>1000?2.6:n>300?3.2:4;
+  let seg='',dots='';
+  rows.forEach((r,i)=>{
+    const c=errColor(Math.min(1,Math.abs(r.t-r.p)/maxE)),x=sx(r.t);
+    seg+=`<line x1="${x.toFixed(1)}" y1="${sy(r.p).toFixed(1)}" x2="${x.toFixed(1)}" y2="${sy(r.t).toFixed(1)}" stroke="${c}"/>`;
+    dots+=`<g class="pt" data-i="${i}"><circle cx="${x.toFixed(1)}" cy="${sy(r.p).toFixed(1)}" r="${rad}" fill="${c}" stroke="${page.has(i)?'#0f172a':'#fff'}" stroke-width="${page.has(i)?1.8:.7}"/></g>`;
+  });
+  A+=`<g stroke-opacity=".55" stroke-width="1.3">${seg}</g>${dots}`;
+  if(S.sel!==null&&rows[S.sel])A+=`<circle cx="${sx(rows[S.sel].t)}" cy="${sy(rows[S.sel].p)}" r="${rad+7}" fill="none" stroke="#0f172a" stroke-width="2" stroke-dasharray="4 3" pointer-events="none"/>`;
+  A+=`<text x="${ml+10}" y="${mt+18}" class="ax">above the line: over-predicted</text><text x="${ml+pw-10}" y="${mt+ph-10}" text-anchor="end" class="ax">below: under-predicted</text></svg>`;
+  /* chart B: grouped bars for the current table page */
+  const pr=Array.from(page);
+  const BW=520,BH=500,bl=52,br=12,bt=24,bb=64,bpw=BW-bl-br,bph=BH-bt-bb;
+  let blo=0,bhi=0;pr.forEach(i=>{const r=rows[i];blo=Math.min(blo,r.t,r.p);bhi=Math.max(bhi,r.t,r.p);});
+  const bt2=niceTicks(blo,bhi,5);
+  const by=v=>bt+bph-(v-bt2.lo)/(bt2.hi-bt2.lo)*bph;
+  let B=`<svg viewBox="0 0 ${BW} ${BH}" role="img" aria-label="Actual versus predicted values for the current table page">`;
+  bt2.ticks.forEach(v=>{B+=`<line x1="${bl}" y1="${by(v)}" x2="${bl+bpw}" y2="${by(v)}" stroke="${v===0?'#94a3b8':'#eef2f7'}"/><text x="${bl-8}" y="${by(v)+4}" text-anchor="end" class="ax">${tfmt(v)}</text>`;});
+  const gw=bpw/Math.max(1,pr.length),bw=Math.min(24,gw*.34);
+  pr.forEach((i,k)=>{
+    const r=rows[i],cx=bl+gw*(k+.5),e=r.t-r.p;
+    if(S.sel===i)B+=`<rect x="${cx-gw/2+2}" y="${bt}" width="${gw-4}" height="${bph}" fill="#eff6ff"/>`;
+    const bar=(x,v,c)=>`<rect x="${x}" y="${Math.min(by(v),by(0))}" width="${bw}" height="${Math.max(1,Math.abs(by(v)-by(0)))}" fill="${c}" rx="2"/>`;
+    B+=bar(cx-bw-1,r.t,'#2563eb')+bar(cx+1,r.p,'#ea580c');
+    const top=Math.min(by(r.t),by(r.p)),bot=Math.max(by(r.t),by(r.p));
+    B+=`<rect x="${cx-bw-1}" y="${top}" width="${bw*2+2}" height="${Math.max(0.5,bot-top)}" fill="${RED}" fill-opacity=".18" stroke="${RED}" stroke-dasharray="3 2"/>`;
+    B+=`<text x="${cx}" y="${top-5}" text-anchor="middle" style="font:700 11px var(--mono);fill:${RED}">${e>0?'+':''}${e.toFixed(1)}</text>`;
+    B+=`<text x="${cx}" y="${bt+bph+16}" text-anchor="middle" class="ax">#${i+1}</text>`;
+  });
+  B+=`<line x1="${bl}" y1="${bt}" x2="${bl}" y2="${bt+bph}" stroke="#cbd5e1"/>`;
+  B+=`<text x="${bl+bpw/2}" y="${BH-26}" text-anchor="middle" class="axt">Samples on this table page</text><text x="${bl+bpw/2}" y="${BH-9}" text-anchor="middle" class="ax">red box and number = residual T − P</text>`;
+  B+=`<text transform="translate(13 ${bt+bph/2}) rotate(-90)" text-anchor="middle" class="axt">Value</text></svg>`;
+  chartEl.className='chart wide';
+  chartEl.innerHTML=`<div class="charts2"><div><p class="ctitle">Actual vs predicted (all ${n} samples)</p>${A}</div><div><p class="ctitle">Side by side: the ${pr.length} samples on the current table page</p>${B}</div></div>`;
+  hover=e=>{
+    const g=e.target.closest('.pt');if(!g){hideTip();return;}
+    const i=+g.dataset.i,r=rows[i],er=r.t-r.p;
+    showTip(`<b>Sample #${i+1}</b><br>Actual T = <span class="m">${r.t}</span><br>Predicted P = <span class="m">${r.p}</span><br>Residual = <span class="m ${Math.abs(er)>D.rmse?'r':''}">${er.toFixed(2)}</span> (${er>0?'under-predicted':er<0?'over-predicted':'exact'})`,e.clientX,e.clientY);
+  };
+  $('#caption').innerHTML=`Points on the dashed diagonal are perfect predictions; the further a point sits from it, the larger its residual (colour goes green → red). The bar chart follows the <b>table page</b>, so use the pager to inspect other samples.`;
+}
+
+/* =====================================================================
+   PART 9 · Right panel: metrics
+   ===================================================================== */
+const TIPS={
+  accuracy:['Accuracy','(TP + TN) / N','Share of all predictions that are correct. Misleading on imbalanced data: always guessing the majority class can still score high.'],
+  precision:['Precision','TP / (TP + FP)','Of everything the model flagged as positive, how much really is positive? Low precision = many false alarms.'],
+  recall:['Recall (Sensitivity)','TP / (TP + FN)','Of all real positives, how many did the model find? Low recall = many missed positives.'],
+  specificity:['Specificity','TN / (TN + FP)','Of all real negatives, how many were correctly left alone? Equals 1 − FPR.'],
+  f1:['F1-score','2TP / (2TP + FP + FN)','Harmonic mean of precision and recall. It is low whenever either one is low.'],
+  fpr:['False Positive Rate','FP / (FP + TN)','Share of real negatives wrongly flagged positive (1 − specificity). The x-axis of the ROC curve.'],
+  fnr:['False Negative Rate','FN / (FN + TP)','Share of real positives the model missed (1 − recall).'],
+  auc:['ROC-AUC','area under ROC curve','Chance that a random positive receives a higher score than a random negative. Threshold-free: 0.5 = guessing, 1 = perfect.'],
+  bacc:['Balanced accuracy','(Recall + Specificity) / 2','Accuracy that gives both classes equal weight, so a majority-class guesser scores only 0.5.'],
+  mse:['Mean Squared Error (MSE)','Σ(T − P)² / n','Average squared error. Squaring punishes large mistakes heavily; units are the target’s units squared.'],
+  mae:['Mean Absolute Error (MAE)','Σ|T − P| / n','Average size of the errors in the target’s own units. Every error counts in proportion to its size.'],
+  rmse:['Root Mean Squared Error (RMSE)','√MSE','Typical error in the target’s units, but dominated by the largest errors. Always ≥ MAE.'],
+  r2:['R² score (coefficient of determination)','1 − SSE / SST','Fraction of the target’s variance explained by the predictions. 1 = perfect, 0 = no better than always predicting the mean, negative = worse than that.']
+};
+function card(key,val,opts){
+  opts=opts||{};
+  const t=TIPS[key],na=!isNum(val);
+  const bar=opts.noBar?'':`<div class="mc-bar"><i style="width:${na?0:clamp(val,0,1)*100}%"></i></div>`;
+  const tip=t[0]+'\n'+t[1]+'\n\n'+t[2]+(na&&opts.naWhy?'\n\nUndefined here: '+opts.naWhy:'');
+  return `<div class="mc${opts.low?' low':''}" data-tip="${esc(tip)}"><div class="mc-top"><span class="mc-name">${t[0]}</span><span class="mc-dir">${opts.dir||(opts.low?'lower is better':'higher is better')}</span></div><div class="mc-val${na?' na':''}">${isNum(val)?(opts.fmt?opts.fmt(val):val.toFixed(3)):'—'}</div>${bar}<div class="mc-f">${opts.sub||t[1]}</div></div>`;
+}
+const frac=(a,b)=>b===0?`${a} / 0 → undefined`:`${a} / ${b}`;
+function metricsBinary(){
+  const o=D.bin,nm=names();
+  const why={
+    precision:'the model predicted no positives (TP + FP = 0).',
+    recall:'T contains no positive samples (TP + FN = 0).',
+    specificity:'T contains no negative samples (TN + FP = 0).',
+    fpr:'T contains no negative samples (FP + TN = 0).',
+    fnr:'T contains no positive samples (FN + TP = 0).',
+    f1:'there are no positives in T and none predicted.',
+    auc:'ROC needs both a positive and a negative true sample.'
+  };
+  $('#counts').innerHTML=`<span class="cc good"><i>TP</i>${o.tp}</span><span class="cc bad"><i>FP</i>${o.fp}</span><span class="cc bad"><i>FN</i>${o.fn}</span><span class="cc good"><i>TN</i>${o.tn}</span><span class="cc"><i>N</i>${D.N}</span><span class="cc"><i>POSITIVES</i>${o.support} (${(100*o.support/D.N).toFixed(0)} %)</span>`;
+  $('#cards').innerHTML=[
+    card('accuracy',D.accuracy,{sub:`(${o.tp}+${o.tn}) / ${D.N}`}),
+    card('precision',o.precision,{sub:frac(o.tp,o.tp+o.fp),naWhy:why.precision}),
+    card('recall',o.recall,{sub:frac(o.tp,o.tp+o.fn),naWhy:why.recall}),
+    card('specificity',o.specificity,{sub:frac(o.tn,o.tn+o.fp),naWhy:why.specificity}),
+    card('f1',o.f1,{sub:frac(2*o.tp,2*o.tp+o.fp+o.fn),naWhy:why.f1}),
+    card('fpr',o.fpr,{low:true,sub:frac(o.fp,o.fp+o.tn),naWhy:why.fpr}),
+    card('fnr',o.fnr,{low:true,sub:frac(o.fn,o.fn+o.tp),naWhy:why.fnr}),
+    card('auc',o.auc,{sub:'area under the ROC curve',naWhy:why.auc}),
+    card('bacc',o.bacc,{sub:isNum(o.bacc)?`(${f3(o.recall)}+${f3(o.specificity)}) / 2`:'needs both classes',naWhy:'one of the two classes is missing from T.'})
+  ].join('');
+  $('#ptable').hidden=true;
+  $('#avgNote').hidden=true;
+  $('#foot').innerHTML=`Binary metrics treat <b>Pos</b> as the positive class. Ratios with a zero denominator (0 / 0) are shown as “—” instead of a made-up number.`;
+}
+function metricsMulti(){
+  const m=S.avg,a=D.avg[m],per=D.per,nm=names(),Kc=D.K;
+  const desc={
+    macro:'<b>Macro</b> averaging: compute each class One-vs-Rest, then take the plain mean, so every class counts equally (good for spotting weak minority classes).',
+    micro:'<b>Micro</b> averaging: pool TP / FP / FN / TN over all classes first, then compute the metric, so big classes dominate. For single-label problems micro precision = recall = F1 = accuracy.',
+    weighted:'<b>Weighted</b> averaging: per-class One-vs-Rest metrics averaged with weights equal to each class’s support (number of true samples).'
+  }[m];
+  $('#avgNote').hidden=false;$('#avgNote').innerHTML=desc;
+  const tp=per.reduce((s,o)=>s+o.tp,0);
+  $('#counts').innerHTML=`<span class="cc"><i>N</i>${D.N}</span><span class="cc"><i>CLASSES</i>${Kc}</span><span class="cc good"><i>CORRECT</i>${D.correct}</span><span class="cc bad"><i>WRONG</i>${D.N-D.correct}</span>`;
+  const sub=(k,txt)=>m==='micro'?txt:`${m} mean over ${a._n} class${a._n===1?'':'es'}`;
+  const s=a._sum||{};
+  $('#cards').innerHTML=[
+    card('accuracy',D.accuracy,{dir:'overall',sub:`Σ diagonal / N = ${D.correct} / ${D.N}`}),
+    card('precision',a.precision,{dir:m,sub:sub('p',`ΣTP / Σ(TP+FP) = ${frac(s.tp,s.tp+s.fp)}`)}),
+    card('recall',a.recall,{dir:m,sub:sub('r',`ΣTP / Σ(TP+FN) = ${frac(s.tp,s.tp+s.fn)}`)}),
+    card('specificity',a.specificity,{dir:m,sub:sub('s',`ΣTN / Σ(TN+FP) = ${frac(s.tn,s.tn+s.fp)}`)}),
+    card('f1',a.f1,{dir:m,sub:sub('f',`2ΣTP / (2ΣTP+ΣFP+ΣFN) = ${frac(2*s.tp,2*s.tp+s.fp+s.fn)}`)}),
+    card('fpr',a.fpr,{low:true,dir:m+' · lower is better',sub:sub('x',`ΣFP / Σ(FP+TN) = ${frac(s.fp,s.fp+s.tn)}`)}),
+    card('fnr',a.fnr,{low:true,dir:m+' · lower is better',sub:sub('y',`ΣFN / Σ(FN+TP) = ${frac(s.fn,s.fn+s.tp)}`)}),
+    card('auc',a.auc,{dir:m+' OvR',sub:m==='micro'?'AUC of the pooled ROC curve':`${m} mean of per-class OvR AUC`})
+  ].join('');
+  /* per-class table */
+  const c=(v,fmt)=>isNum(v)?(fmt?fmt(v):v.toFixed(3)):'—';
+  let h=`<table><thead><tr><th>Class</th><th data-tip="True samples of this class">Support</th><th data-tip="Samples predicted as this class">Pred.</th><th>TP</th><th>FP</th><th>FN</th><th>TN</th><th>Precision</th><th>Recall</th><th>Specif.</th><th>F1</th><th>FPR</th><th>FNR</th><th>AUC</th></tr></thead><tbody>`;
+  per.forEach((o,i)=>{
+    h+=`<tr><td><span class="dot" style="background:${PAL[i]};margin-right:6px"></span><b>${nm[i]}</b> vs rest</td><td>${o.support}</td><td>${o.predicted}</td><td>${o.tp}</td><td>${o.fp}</td><td>${o.fn}</td><td>${o.tn}</td>`;
+    ['precision','recall','specificity','f1','fpr','fnr','auc'].forEach(k=>{h+=`<td class="${isNum(o[k])?'':'na'}">${c(o[k])}</td>`;});
+    h+='</tr>';
+  });
+  ['macro','micro','weighted'].forEach((mm,ix)=>{
+    const q=D.avg[mm];
+    h+=`<tr class="avg${mm===m?' on':''}${ix===0?' sep':''}"><td>${mm[0].toUpperCase()+mm.slice(1)} avg</td><td colspan="6" style="text-align:right;font-weight:500;color:#64748b">${mm==='micro'?'pooled counts':q._n+' classes'}</td>`;
+    ['precision','recall','specificity','f1','fpr','fnr','auc'].forEach(k=>{h+=`<td class="${isNum(q[k])?'':'na'}">${c(q[k])}</td>`;});
+    h+='</tr>';
+  });
+  h+='</tbody></table>';
+  $('#ptable').hidden=false;$('#ptable').innerHTML=h;
+  $('#foot').innerHTML=`Each class is scored One-vs-Rest. “—” marks an undefined ratio (0 / 0). In the macro and weighted averages, an undefined precision, recall or F1 counts as 0 (scikit-learn’s <i>zero_division=0</i> convention) and classes that appear neither in T nor in P are left out.`;
+}
+function metricsReg(){
+  const R=D;
+  $('#counts').innerHTML=`<span class="cc"><i>n</i>${R.n}</span><span class="cc"><i>SSE</i>${fN(R.sse)}</span><span class="cc"><i>SST</i>${fN(R.sst)}</span><span class="cc"><i>MEAN(T)</i>${fN(R.mean)}</span><span class="cc"><i>MAX |ERR|</i>${fN(R.maxAbs)}</span>`;
+  $('#cards').innerHTML=[
+    card('mse',R.mse,{noBar:true,low:true,dir:'lower is better',fmt:fN,sub:`Σ(T−P)² / n = ${fN(R.sse)} / ${R.n}`}),
+    card('mae',R.mae,{noBar:true,low:true,dir:'lower is better',fmt:fN,sub:`Σ|T−P| / n = ${fN(R.sae)} / ${R.n}`}),
+    card('rmse',R.rmse,{noBar:true,low:true,dir:'lower is better',fmt:fN,sub:`√${fN(R.mse)}`}),
+    card('r2',R.r2,{fmt:v=>v.toFixed(3),sub:R.constant?'SST = 0 → undefined':`1 − ${fN(R.sse)} / ${fN(R.sst)}`,naWhy:'every true value T is identical, so the variance (SST) is 0 and there is nothing to explain.'})
+  ].join('');
+  $('#ptable').hidden=true;$('#avgNote').hidden=true;
+  $('#foot').innerHTML=`MSE is in squared units of the target; MAE and RMSE are in the target’s own units. R² can be negative when the predictions are worse than simply predicting the mean of T.`;
+}
+function insights(){
+  const out=[],add=(k,t)=>out.push(`<div class="ins ${k}">${t}</div>`);
+  if(S.task==='reg'){
+    const R=D;
+    if(R.constant)add('warn',`<b>Constant target.</b> Every T is ${fN(R.mean)}, so SST = 0 and <b>R² is undefined</b>. MSE, MAE and RMSE still work.`);
+    else if(R.r2<0)add('warn',`<b>Negative R².</b> These predictions are worse than just predicting the mean of T (${fN(R.mean)}) for every sample.`);
+    if(R.mae>0&&R.rmse/R.mae>1.6)add('warn',`<b>RMSE (${fN(R.rmse)}) is much larger than MAE (${fN(R.mae)}).</b> A few large errors dominate, because squaring punishes them. Try toggling “Add outliers”.`);
+    if(R.mse===0)add('info','<b>Perfect predictions.</b> Every residual is 0, so MSE = MAE = RMSE = 0.');
+    if(Math.abs(R.meanRes)>0.4*R.mae&&R.mae>0)add('info',`The mean residual is ${R.meanRes>0?'+':''}${fN(R.meanRes)}: the model ${R.meanRes>0?'under':'over'}-predicts on average (a systematic bias).`);
+  }else if(D.K===2){
+    const o=D.bin,N=D.N;
+    if(o.support===0)add('warn','<b>No positive samples in T.</b> Recall, FNR, F1 (when nothing is predicted positive) and ROC-AUC are undefined (0 / 0).');
+    if(o.support===N)add('warn','<b>No negative samples in T.</b> Specificity, FPR and ROC-AUC are undefined (0 / 0).');
+    if(o.support>0&&o.predicted===0)add('warn','<b>The model predicts no positives.</b> Precision is undefined (0 / 0) and recall is 0.');
+    if(o.support>0&&o.support<N){
+      const prev=o.support/N;
+      if((prev<=0.2||prev>=0.8)&&isNum(o.bacc)&&D.accuracy-o.bacc>=0.08)add('warn',`<b>Accuracy paradox.</b> Accuracy is ${(100*D.accuracy).toFixed(0)} % but balanced accuracy is only ${(100*o.bacc).toFixed(0)} %: the ${prev<=0.2?'Positive':'Negative'} class is rare (${(100*Math.min(prev,1-prev)).toFixed(0)} %), so predicting the majority class looks accurate while missing the minority.`);
+      if(isNum(o.auc)&&o.auc<0.5)add('warn',`<b>AUC below 0.5.</b> The scores rank the classes backwards, so the model does worse than random guessing.`);
+      if(isNum(o.precision)&&isNum(o.recall)&&Math.abs(o.precision-o.recall)>0.2)add('info',`<b>Precision and recall disagree</b> (${f3(o.precision)} vs ${f3(o.recall)}). Drag the <i>decision threshold</i> slider: a lower threshold raises recall and usually lowers precision.`);
+    }
+    if(!out.length)add('info','<b>Tip:</b> change a few T or P values (or drag the decision threshold) and watch the confusion-matrix counts, rates and the ringed operating point on the ROC curve move together.');
+  }else{
+    const empty=D.per.filter(o=>o.support===0).map(o=>names()[o.c]);
+    if(empty.length)add('warn',`<b>Class${empty.length>1?'es':''} ${empty.join(', ')} ${empty.length>1?'have':'has'} no true samples.</b> Recall, FNR and AUC are undefined for ${empty.length>1?'them':'it'}${empty.some(c=>D.per[names().indexOf(c)].predicted>0)?'; any predictions of it count as false positives':''}.`);
+    const never=D.per.filter(o=>o.support>0&&o.predicted===0).map(o=>names()[o.c]);
+    if(never.length)add('warn',`<b>The model never predicts ${never.join(', ')}.</b> Precision is undefined (0 / 0) and recall is 0 for ${never.length>1?'those classes':'that class'}.`);
+    const big=D.per.reduce((b,o)=>o.support>b.support?o:b,D.per[0]);
+    if(big.support/D.N>=0.5)add('info',`<b>Class ${names()[big.c]} is ${(100*big.support/D.N).toFixed(0)} % of the data.</b> Micro and weighted averages follow it; the macro average gives every class the same say, so compare them.`);
+    if(S.avg==='micro')add('info','<b>Micro = accuracy.</b> With exactly one label per sample, every wrong prediction is one FP for one class and one FN for another, so micro precision, recall and F1 all equal accuracy.');
+  }
+  $('#insights').innerHTML=out.join('');
+}
+function renderMetrics(){
+  $('#cards').classList.toggle('reg',S.task==='reg');
+  if(S.task==='reg')metricsReg();else if(S.task==='binary')metricsBinary();else metricsMulti();
+  insights();
+  const st=$('#tblStat');
+  if(S.task==='reg')st.innerHTML=`RMSE ${fN(D.rmse)}`;
+  else st.innerHTML=`errors <b>${D.N-D.correct}</b> / ${D.N}`;
+}
+
+/* =====================================================================
+   PART 10 · Orchestration
+   ===================================================================== */
+function compute(){D=S.task==='reg'?computeReg(S.rows):computeCls(S.rows,K());}
+function refresh(){compute();renderViz();renderMetrics();}
+function updateAll(){compute();syncCfg();renderTable();renderViz();renderMetrics();}
+$('#avg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.avg=b.dataset.v;setSeg('avg',S.avg);renderMetrics();});
+
+syncCfg();
+regen();
+
+/* hook for headless tests */
+window.__evm={S,generate,computeCls,computeReg,confusion,ovrCounts,ratesOf,averageRates,rocCurve,macroCurve,regen,updateAll,refresh,applyEdit,setPred,visibleIdx,getD:()=>D,niceTicks};
+})();
+</script>
+</body>
+</html>
