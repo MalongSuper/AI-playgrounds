@@ -254,8 +254,12 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:
         <input id="maxSteps" type="number" min="1" max="20000" step="1" value="200"></div>
       <div class="row"><label for="alpha" id="alphaLbl">Learning rate α</label>
         <input id="alpha" type="range" min="0.01" max="1" step="0.01" value="0.5"><span class="val" id="alphaVal">0.50</span></div>
-      <div class="row" id="epsRow"><label for="eps">Epsilon ε</label>
-        <input id="eps" type="range" min="0" max="1" step="0.01" value="0.1"><span class="val" id="epsVal">0.10</span></div>
+      <div class="row" id="epsRow"><label for="eps" id="epsLbl">Epsilon ε</label>
+        <input id="eps" type="range" min="0" max="1" step="0.01" value="1"><span class="val" id="epsVal">1.00</span></div>
+      <div id="epsDecayBox">
+        <label class="opt"><input type="checkbox" id="epsDecay" checked> <span>Decay ε after every episode <small>(ε ← max(0.01, ε × 0.995))</small></span></label>
+        <p class="note" id="epsNote" style="margin-top:0"></p>
+      </div>
       <div class="row"><label for="gamma">Discount γ</label>
         <input id="gamma" type="range" min="0" max="1" step="0.01" value="0.9"><span class="val" id="gammaVal">0.90</span></div>
       <div id="pgRows">
@@ -381,6 +385,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:
         <span><i style="background:#2e9b4a"></i>Reached destination</span>
         <span><i style="background:#e53935"></i>Hit step limit</span>
         <span><i style="background:#1d2433"></i>Average of last 20</span>
+        <span id="epsLegend"><i style="background:#d97706"></i>ε (right axis)</span>
       </div>
     </div>
 
@@ -439,6 +444,8 @@ const SPEEDS = [ // delay between ticks (ms), max steps per tick, hold at episod
   { delay: 16,   batch: 4,   hold: 90 },   { delay: 16,  batch: 15, hold: 30 },
   { delay: 16,   batch: 60,  hold: 0 },    { delay: 16,  batch: 5000, hold: 0 },
 ];
+const EPS_DECAY = 0.995;     // ε ← max(EPS_MIN, ε × EPS_DECAY) after every episode
+const EPS_MIN   = 0.01;
 const BASELINE_RATE = 0.5;   // step size of the REINFORCE baseline b(s)
 // The learning-rate slider means different things per agent, so each keeps its own range and value.
 const ALPHA = {
@@ -552,7 +559,8 @@ function makeRng(seed) {                 // mulberry32, so a run can be replayed
 
 class Trainer {
   constructor(p, seed) {
-    this.p = p;                      // {algo, episodes, maxSteps, alpha, eps, gamma, allowBump}
+    this.p = p;                      // {algo, episodes, maxSteps, alpha, eps, epsDecay, gamma, allowBump}
+    this.eps = p.eps;                // current ε: starts at p.eps and decays once per episode
     this.seed = seed;
     this.rng = makeRng(seed);
     const N = S.n * S.n;
@@ -627,7 +635,7 @@ class Trainer {
   choose(s) {
     if (this.p.algo === 'pg') return this.sample(s);
     if (this.p.algo === 'td') return { a: this.pick(Env.actions(s, this.p.allowBump)), kind: 'random' };
-    if (this.rng() < this.p.eps) return { a: this.pick(Env.actions(s, this.p.allowBump)), kind: 'explore' };
+    if (this.rng() < this.eps) return { a: this.pick(Env.actions(s, this.p.allowBump)), kind: 'explore' };
     return { a: this.pick(this.maxActions(s).ties), kind: 'exploit' };
   }
   /** Environment reset only: learned values are left untouched. */
@@ -679,7 +687,10 @@ class Trainer {
     const tr = { episode: this.episode, t: this.t, s, a, kind, r, s2, bumped: out.bumped, goal: out.goal,
                  timeout, terminal, boot, nextA, old, value, prob, update };
     if (terminal) {
-      this.history.push({ reward: this.R, steps: this.t, success: out.goal });
+      this.history.push({ reward: this.R, steps: this.t, success: out.goal, eps: this.eps });
+      // Decay applies once per finished episode, so the next episode (and SARSA's first action) uses the new ε.
+      // The floor never raises a start value that is already below it.
+      if (this.p.epsDecay) this.eps = Math.max(Math.min(EPS_MIN, this.p.eps), this.eps * EPS_DECAY);
       this.totalReward += this.R;
       this.best = Math.max(this.best, this.R);
       if (out.goal) this.successes++;
@@ -993,7 +1004,9 @@ function renderStats() {
   $('#stExploit').textContent = tr ? tr.exploited.toLocaleString('en-US') : '–';
   $('#stExploreLbl').textContent = { td: 'Random-policy actions', pg: 'Other-action samples' }[S.algo] || 'Exploration actions';
   $('#stExploitLbl').textContent = S.algo === 'pg' ? 'Top-action samples' : 'Exploitation actions';
-  $('#epBadge').textContent = 'Episode ' + (tr ? tr.episode : 0) + ' / ' + max;
+  const epsOn = S.algo === 'q' || S.algo === 'sarsa';
+  $('#epBadge').textContent = 'Episode ' + (tr ? tr.episode : 0) + ' / ' + max +
+    (epsOn ? ' · ε ' + (tr ? tr.eps : +$('#eps').value).toFixed(3) : '');
 }
 function renderDecision() {
   const t = UI.last, top = $('#decTop'), f = $('#formula'), chips = $('#chips');
@@ -1040,7 +1053,8 @@ function drawChart() {
   c.scale(dpr, dpr);
   c.font = '11px system-ui, sans-serif';
   const hist = UI.trainer ? UI.trainer.history : [];
-  const L = 44, R = 8, T = 8, B = 20, pw = w - L - R, ph = h - T - B;
+  const showEps = UI.trainer && (UI.trainer.p.algo === 'q' || UI.trainer.p.algo === 'sarsa');
+  const L = 44, R = showEps ? 30 : 8, T = 8, B = 20, pw = w - L - R, ph = h - T - B;
   if (!hist.length) {
     c.fillStyle = '#667085'; c.textAlign = 'center';
     c.fillText('The curve builds up as episodes finish.', w / 2, h / 2);
@@ -1058,6 +1072,13 @@ function drawChart() {
   }
   c.textAlign = 'left'; c.fillText('1', L, h - 5);
   c.textAlign = 'right'; c.fillText('episode ' + total, w - R, h - 5);
+  if (showEps) {                       // ε used in each episode, on its own 0–1 axis at the right
+    c.strokeStyle = '#d97706'; c.lineWidth = 1.5; c.setLineDash([5, 3]); c.beginPath();
+    hist.forEach((e, i) => { const y = T + (1 - e.eps) * ph; i ? c.lineTo(X(i), y) : c.moveTo(X(i), y); });
+    c.stroke(); c.setLineDash([]); c.lineWidth = 1;
+    c.fillStyle = '#b45309'; c.textAlign = 'left';
+    c.fillText('ε 1', w - R + 4, T + 4); c.fillText('0', w - R + 4, T + ph + 4);
+  }
   hist.forEach((e, i) => {
     c.fillStyle = e.success ? 'rgba(46,155,74,.55)' : 'rgba(229,57,53,.6)';
     c.fillRect(X(i) - 1.25, Y(e.reward) - 1.25, 2.5, 2.5);
@@ -1085,7 +1106,8 @@ function reliableFrom(hist) {
 function recordRun(tr) {
   const p = tr.p, r = tr.route(), late = tr.history.slice(-50);
   const settings = 'α ' + p.alpha + ' · γ ' + p.gamma +
-    (p.algo === 'pg' ? ' · η ' + p.entropy + (p.baseline ? ' · baseline' : '') : ' · ε ' + p.eps);
+    (p.algo === 'pg' ? ' · η ' + p.entropy + (p.baseline ? ' · baseline' : '')
+      : ' · ε ' + p.eps + (p.epsDecay ? ' → ' + +tr.eps.toFixed(3) : ' (fixed)'));
   runs.set(p.algo, {
     settings,
     history: tr.history,
@@ -1233,6 +1255,7 @@ function readParams() {
     maxSteps: num('#maxSteps', 1, 20000, S.n === 9 ? 200 : 800),
     alpha: +$('#alpha').value,
     eps: +$('#eps').value,
+    epsDecay: $('#epsDecay').checked,
     gamma: +$('#gamma').value,
     allowBump: $('#allowBump').checked,
     entropy: +$('#entropy').value,
@@ -1369,6 +1392,7 @@ function finishTraining() {
   } else {
     setMsg('Training complete, but there is no greedy route to the destination yet: ' + r.why + '. ' + how +
       (best < 0 ? 'The maze is unsolvable.' : tr.p.algo === 'td' ? 'This is common for TD(0): it only evaluates a random walk. Try γ = 1 with α ≈ 0.1 on a 9 × 9 maze.'
+        : tr.p.algo === 'sarsa' && tr.p.eps >= 0.5 ? 'SARSA is on-policy, so the many −5 wall bumps of the early random phase linger in its values. Try a starting ε of 0.3, γ = 0.99, or untick wall bumps.'
         : tr.p.algo === 'pg' ? 'Policy Search struggles when the destination is far away. Try γ = 0.99, α = 0.002, entropy bonus 3, or untick wall bumps.' : 'Reset and try more episodes or a higher step limit.'), 'warn');
     showBanner('Training complete · no route yet', 'bad');
   }
@@ -1555,6 +1579,16 @@ $('#alpha').addEventListener('input', (e) => {
   ALPHA[S.algo].value = +e.target.value;
   $('#alphaVal').textContent = (+e.target.value).toFixed(ALPHA[S.algo].digits);
 });
+const epsNote = () => {
+  const e0 = +$('#eps').value;
+  $('#epsNote').textContent = $('#epsDecay').checked
+    ? 'ε starts at ' + e0.toFixed(2) + (e0 >= 1 ? ' (every move random)' : '') + ' and shrinks after each episode, so the agent explores first and exploits later. At × ' + EPS_DECAY +
+      ' it is about ' + Math.max(EPS_MIN, e0 * Math.pow(EPS_DECAY, 500)).toFixed(2) + ' after 500 episodes and reaches the 0.01 floor near episode ' +
+      (e0 > EPS_MIN ? Math.ceil(Math.log(EPS_MIN / e0) / Math.log(EPS_DECAY)) : 0) + '.'
+    : 'ε stays at ' + e0.toFixed(2) + ' for the whole run.';
+};
+$('#eps').addEventListener('input', () => { epsNote(); renderStats(); });
+$('#epsDecay').addEventListener('change', epsNote);
 $('#entropy').addEventListener('input', (e) => { $('#entropyVal').textContent = (+e.target.value).toFixed(1); });
 $('#cmpClear').addEventListener('click', clearCompare);
 $('#episodes').addEventListener('input', renderStats);
@@ -1588,6 +1622,9 @@ function syncAlgoUI() {
   const noEps = S.algo === 'td' || S.algo === 'pg', cfg = ALPHA[S.algo], slider = $('#alpha');
   $('#eps').disabled = noEps;
   $('#epsRow').style.opacity = noEps ? 0.45 : 1;
+  $('#epsDecayBox').hidden = noEps;
+  $('#epsLegend').hidden = noEps;
+  $('#epsLbl').textContent = 'Epsilon ε (start)';
   $('#pgRows').hidden = S.algo !== 'pg';
   $('#alphaLbl').textContent = S.algo === 'pg' ? 'Policy step α' : 'Learning rate α';
   slider.min = cfg.min; slider.max = cfg.max; slider.step = cfg.step; slider.value = cfg.value;
@@ -1599,6 +1636,7 @@ $('#rewardRows').innerHTML = [['Reach destination', REWARDS.goal], ['Normal move
   ['Hit wall or obstacle', REWARDS.wall], ['Exceed step limit (extra)', REWARDS.timeout]]
   .map(([k, v]) => '<tr><td>' + k + '</td><td class="num">' + signed(v) + '</td></tr>').join('');
 syncAlgoUI();
+epsNote();
 syncSpeed();
 $('#modeNote').textContent = MODE_NOTE[S.mode];
 setSize(9);
