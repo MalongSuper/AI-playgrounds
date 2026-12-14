@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interactive Probability Playground</title>
+<style>
+:root{--ink:#172033;--mut:#64748b;--line:#e2e8f0;--blue:#2563eb;--orange:#ea580c;--purple:#7c3aed;--green:#16a34a;--red:#dc2626;--soft:#f8fafc}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{max-width:1320px;margin:0 auto;padding:18px 18px 4px}
+h1{margin:0;font-size:25px}
+header p{margin:2px 0 0;color:var(--mut)}
+nav{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}
+#tabs{max-width:1320px;margin:0 auto;padding:8px 18px;display:flex;gap:6px;overflow-x:auto}
+#tabs button{white-space:nowrap}
+button{font:inherit;cursor:pointer;border:1px solid #cbd5e1;background:#fff;color:var(--ink);border-radius:8px;padding:6px 12px}
+button:hover{border-color:var(--blue);color:var(--blue)}
+button.on,button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+main{max-width:1320px;margin:0 auto;padding:14px 18px 60px}
+section.tab{display:none}
+section.tab.on{display:block}
+h2{margin:0;font-size:20px}
+.intro{margin:4px 0 12px;color:#334155;max-width:950px}
+.grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:940px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px;background:#fff}
+.card h3{margin:0 0 6px;font-size:15px}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 18px;background:var(--soft)}
+.ctl label{display:block;font-size:13px;color:#475569;font-weight:600}
+.ctl .row{display:flex;gap:8px;align-items:center}
+.ctl input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
+.ctl input[type=number]{width:82px;font:inherit;padding:3px 6px;border:1px solid #cbd5e1;border-radius:6px}
+.ctl select{font:inherit;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;max-width:100%}
+.wide{grid-column:1/-1}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+svg{display:block;width:100%;height:auto;font-family:inherit}
+.note{font-size:13px;color:var(--mut);margin:6px 0}
+.badge{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:1px 9px;vertical-align:middle;letter-spacing:.03em}
+.th{background:#dbeafe;color:#1d4ed8}
+.ex{background:#ffedd5;color:#c2410c}
+.stepper{position:sticky;top:53px;z-index:3;border:1px solid #bfdbfe;background:#eff6ff}
+@media(max-width:940px){.stepper{position:static}}
+.stepper .t{font-weight:700}
+.stepper .d{font-size:14px;min-height:42px}
+.step{transition:box-shadow .25s,border-color .25s,opacity .25s}
+.step.active{border-color:var(--blue);box-shadow:0 0 0 3px #bfdbfe}
+.step.dim{opacity:.55}
+.eq{margin:5px 0;overflow-x:auto;white-space:nowrap;padding:2px 0}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 5px}
+.frac>span:last-child{padding:0 5px}
+.res{font-weight:700;color:var(--blue)}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:right}
+th:first-child,td:first-child{text-align:left}
+tr.hl td{background:#eff6ff;font-weight:700}
+.scroll{overflow-x:auto}
+.big{font-size:21px;font-weight:800;color:var(--blue)}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:13.5px}
+dt{font-weight:700}dd{margin:0;color:#475569}
+</style>
+</head>
+<body>
+<header>
+  <h1>Interactive Probability Playground</h1>
+  <p>Change an input, watch the experiment, and follow the calculation step by step. <span class="badge th">THEORETICAL</span> comes from the formula; <span class="badge ex">SIMULATED</span> comes from random trials and varies from run to run.</p>
+</header>
+<nav><div id="tabs"></div></nav>
+<main id="main"></main>
+
+<script>
+"use strict";
+/* ===================== helpers ===================== */
+const NS = "http://www.w3.org/2000/svg";
+const $ = (s, r = document) => r.querySelector(s);
+function h(tag, attrs = {}, parent) {
+  const e = document.createElement(tag);
+  for (const k in attrs) k === "html" ? e.innerHTML = attrs[k] : e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function S(tag, attrs = {}, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+function P(x) {                      // probability as a decimal
+  if (x === null || !isFinite(x)) return "undefined";
+  if (x <= 0) return "0";
+  if (x >= 1 - 1e-12) return "1";
+  if (x < 1e-4) return x.toExponential(3);
+  if (x > 0.99995) return "&gt;0.9999";
+  return x.toFixed(4);
+}
+const Pt = x => P(x).replace("&gt;", ">");   // for SVG text
+function pc(x) {
+  if (x === null || !isFinite(x)) return "n/a";
+  if (x > 0 && x < 0.00005) return "<0.01%";
+  if (x < 1 && x > 0.99995) return ">99.99%";
+  return (x * 100).toFixed(2) + "%";
+}
+const res = x => `<span class="res">${P(x)}</span> (${pc(x).replace("<", "&lt;").replace(">", "&gt;")})`;
+const frac = (a, b) => `<span class="frac"><span>${a}</span><span>${b}</span></span>`;
+const eq = s => `<div class="eq">${s}</div>`;
+const card = (step, title, body) => `<div class="card step" data-s="${step}"><h3>${title}</h3>${body}</div>`;
+const plain = (title, body) => `<div class="card"><h3>${title}</h3>${body}</div>`;
+const TH = '<span class="badge th">THEORETICAL</span>', EX = '<span class="badge ex">SIMULATED</span>';
+
+/* log-factorials */
+const LF = [0];
+function lf(n) { for (let i = LF.length; i <= n; i++) LF[i] = LF[i - 1] + Math.log(i); return LF[n]; }
+const logC = (n, k) => lf(n) - lf(k) - lf(n - k);
+function C(n, k) { if (k < 0 || k > n) return 0; let r = 1; for (let i = 1; i <= Math.min(k, n - k); i++) r = r * (n - i + 1) / i; return Math.round(r); }
+function bigNum(logv) {             // exp(logv) shown even when it overflows
+  const l10 = logv / Math.LN10;
+  if (l10 < 7) return Math.round(Math.exp(logv)).toLocaleString("en-US");
+  const e = Math.floor(l10); return (10 ** (l10 - e)).toFixed(3) + "×10<sup>" + e + "</sup>";
+}
+function tiny(logv) {
+  const l10 = logv / Math.LN10;
+  if (!isFinite(l10)) return "0";
+  if (l10 > -4) return Math.exp(logv).toPrecision(4);
+  const e = Math.floor(l10); return (10 ** (l10 - e)).toFixed(3) + "×10<sup>" + e + "</sup>";
+}
+function binPmf(n, p, k) {
+  if (k < 0 || k > n) return 0;
+  if (p <= 0) return k === 0 ? 1 : 0;
+  if (p >= 1) return k === n ? 1 : 0;
+  return Math.exp(logC(n, k) + k * Math.log(p) + (n - k) * Math.log1p(-p));
+}
+function poiPmf(mu, k) {
+  if (k < 0) return 0;
+  if (mu <= 0) return k === 0 ? 1 : 0;
+  return Math.exp(-mu + k * Math.log(mu) - lf(k));
+}
+function sum(f, a, b) { let s = 0; for (let i = a; i <= b; i++) s += f(i); return Math.min(1, s); }
+function Phi(x) {                    // standard normal CDF (West, 2005)
+  const a = Math.abs(x); let c = 0;
+  if (a <= 37) {
+    const e = Math.exp(-a * a / 2);
+    if (a < 7.07106781186547) {
+      let n = 3.52624965998911e-2 * a + 0.700383064443688;
+      for (const t of [6.37396220353165, 33.912866078383, 112.079291497871, 221.213596169931, 220.206867912376]) n = n * a + t;
+      let d = 8.83883476483184e-2 * a + 1.75566716318264;
+      for (const t of [16.064177579207, 86.7807322029461, 296.564248779674, 637.333633378831, 793.826512519948, 440.413735824752]) d = d * a + t;
+      c = e * n / d;
+    } else {
+      let b = a + 0.65; for (const t of [4, 3, 2, 1]) b = a + t / b;
+      c = e / b / 2.506628274631;
+    }
+  }
+  return x > 0 ? 1 - c : c;
+}
+const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+
+/* ===================== tab framework ===================== */
+const TABS = [];
+function makeTab(title, heading, intro) {
+  const idx = TABS.length;
+  const btn = h("button", { html: (idx + 1) + ". " + title }, $("#tabs"));
+  const sec = h("section", { class: "tab" }, $("#main"));
+  h("h2", { html: heading }, sec);
+  h("p", { class: "intro", html: intro }, sec);
+  const grid = h("div", { class: "grid" }, sec);
+  const left = h("div", {}, grid), right = h("div", {}, grid);
+  const T = {
+    btn, sec, left, gen: 0, playing: false, step: 0, steps: [], onStep: () => {},
+    controls: h("div", { class: "card controls" }, left),
+    stage: h("div", { class: "card" }, left)
+  };
+  const sp = h("div", { class: "card stepper" }, right);
+  const spT = h("div", { class: "t" }, sp), spD = h("div", { class: "d" }, sp);
+  const bar = h("div", { class: "btns" }, sp);
+  const bPrev = h("button", { html: "◀ Previous" }, bar);
+  const bPlay = h("button", { class: "primary", html: "▶ Play steps" }, bar);
+  const bNext = h("button", { html: "Next ▶" }, bar);
+  const bAll = h("button", { html: "Show all" }, bar);
+  T.math = h("div", {}, right);
+  let timer = null;
+  T.paintStep = () => {
+    const s = T.step, info = T.steps[s - 1];
+    spT.innerHTML = s ? `Step ${s} of ${T.steps.length}: ${info[0]}` : "Step-by-step calculation";
+    spD.innerHTML = s ? info[1] : "Press <b>Play steps</b> to build the answer one idea at a time.";
+    T.math.querySelectorAll(".step").forEach(c => {
+      const on = +c.dataset.s === s;
+      c.classList.toggle("active", on); c.classList.toggle("dim", s > 0 && !on);
+    });
+    bPrev.disabled = s === 0; bNext.disabled = s === T.steps.length;
+    bPlay.innerHTML = T.playing ? "❚❚ Pause" : "▶ Play steps";
+  };
+  T.goStep = s => { T.step = clamp(s, 0, T.steps.length); T.paintStep(); T.onStep(T.step); };
+  T.pause = () => { clearInterval(timer); T.playing = false; T.paintStep(); };
+  bPrev.onclick = () => { T.pause(); T.goStep(T.step - 1); };
+  bNext.onclick = () => { T.pause(); T.goStep(T.step + 1); };
+  bAll.onclick = () => { T.pause(); T.goStep(0); };
+  bPlay.onclick = () => {
+    if (T.playing) return T.pause();
+    T.playing = true;
+    T.goStep(T.step >= T.steps.length ? 1 : T.step + 1);
+    timer = setInterval(() => { if (T.step >= T.steps.length) T.pause(); else T.goStep(T.step + 1); }, 2600);
+  };
+  T.stop = () => { T.gen++; };
+  T.setMath = html => { T.math.innerHTML = html; T.paintStep(); };
+  btn.onclick = () => show(idx);
+  TABS.push(T);
+  return T;
+}
+function show(i) {
+  TABS.forEach((T, j) => {
+    if (j !== i) { T.pause(); T.stop(); if (T.cleanup) T.cleanup(); }
+    T.sec.classList.toggle("on", i === j);
+    T.btn.classList.toggle("on", i === j);
+  });
+}
+/* animation: resolves false if the tab was reset meanwhile */
+function tween(T, ms, fn) {
+  const gen = T.gen;
+  return new Promise(done => {
+    const t0 = performance.now();
+    (function frame(now) {
+      if (gen !== T.gen) return done(false);
+      const u = clamp(((now || t0) - t0) / ms, 0, 1);
+      fn(u);
+      u < 1 ? requestAnimationFrame(frame) : done(true);
+    })(t0);
+  });
+}
+function slider(parent, label, min, max, step, value, cb) {
+  const d = h("div", { class: "ctl" }, parent);
+  h("label", { html: label }, d);
+  const row = h("div", { class: "row" }, d);
+  const r = h("input", { type: "range", min, max, step, "aria-label": label.replace(/<[^>]+>/g, "") }, row);
+  const n = h("input", { type: "number", min, max, step, "aria-label": label.replace(/<[^>]+>/g, "") + " value" }, row);
+  r.value = n.value = value;
+  const api = {
+    get: () => +r.value,
+    set(v) { r.value = v; n.value = r.value; },
+    setMax(m) { r.max = n.max = m; if (+n.value > m) n.value = m; r.value = n.value; }
+  };
+  r.oninput = () => { n.value = r.value; cb(+r.value); };
+  n.onchange = () => { api.set(n.value === "" ? value : clamp(+n.value, +n.min, +n.max)); cb(api.get()); };
+  return api;
+}
+function select(parent, label, options, value, cb) {
+  const d = h("div", { class: "ctl" }, parent);
+  h("label", { html: label }, d);
+  const s = h("select", { "aria-label": label }, d);
+  const fill = (opts, v) => { s.innerHTML = opts.map(o => `<option value="${o[0]}">${o[1]}</option>`).join(""); s.value = v; };
+  fill(options, value);
+  s.onchange = () => cb(s.value);
+  return { el: s, fill };
+}
+function buttons(parent, list) {
+  const bar = h("div", { class: "btns" }, parent);
+  return list.map(([text, fn, cls]) => { const b = h("button", { html: text, class: cls || "" }, bar); b.onclick = fn; return b; });
+}
+function svgBox(parent, w, ht, label) { return S("svg", { viewBox: `0 0 ${w} ${ht}`, role: "img", "aria-label": label }, parent); }
+const txt = (p, x, y, s, a = {}) => S("text", Object.assign({ x, y, "font-size": 13, fill: "#172033", "text-anchor": "middle" }, a), p, s);
+
+/* probability bar chart shared by binomial and Poisson */
+function pmfChart(svg, o) {
+  svg.textContent = "";
+  const W = 640, H = 270, L = 52, R = 10, Tp = 34, B = 42;
+  const { from, to, pmf, hl, emp, obs, xlab } = o;
+  const n = to - from + 1, bw = (W - L - R) / n;
+  let top = 0;
+  for (let k = from; k <= to; k++) top = Math.max(top, pmf(k), emp ? (emp(k) || 0) : 0);
+  top = (top || 1) * 1.12;
+  const y = v => H - B - v / top * (H - B - Tp);
+  for (let i = 0; i <= 4; i++) {
+    const v = top * i / 4;
+    S("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "#e2e8f0" }, svg);
+    txt(svg, L - 5, y(v) + 4, v.toFixed(top < 0.05 ? 3 : 2), { "text-anchor": "end", "font-size": 11, fill: "#64748b" });
+  }
+  const every = Math.max(1, Math.ceil(n / 16));
+  for (let k = from; k <= to; k++) {
+    const x = L + (k - from) * bw, v = pmf(k);
+    const bar = S("rect", { x: x + bw * .08, y: y(v), width: Math.max(.6, bw * .84), height: H - B - y(v), fill: hl(k) ? "#2563eb" : "#cbd5e1" }, svg);
+    S("title", {}, bar, `k = ${k}: P = ${Pt(v)}`);
+    if (emp) S("circle", { cx: x + bw / 2, cy: y(emp(k) || 0), r: clamp(bw * .25, 1.6, 4), fill: "#ea580c" }, svg);
+    if ((k - from) % every === 0) txt(svg, x + bw / 2, H - B + 15, k, { "font-size": 11 });
+  }
+  if (obs !== null && obs !== undefined && obs >= from && obs <= to) {
+    const x = L + (obs - from + .5) * bw;
+    S("line", { x1: x, x2: x, y1: Tp - 4, y2: H - B, stroke: "#ea580c", "stroke-width": 2, "stroke-dasharray": "5 4" }, svg);
+    txt(svg, clamp(x, 100, W - 100), Tp - 9, "latest run: " + obs, { fill: "#c2410c", "font-weight": 700 });
+  }
+  txt(svg, (L + W) / 2, H - 6, xlab, { fill: "#64748b" });
+  txt(svg, 12, 13, "Probability", { "text-anchor": "start", "font-size": 11, fill: "#64748b" });
+  S("rect", { x: W - 232, y: 4, width: 11, height: 11, fill: "#2563eb" }, svg);
+  txt(svg, W - 216, 14, "selected", { "text-anchor": "start", "font-size": 11 });
+  S("rect", { x: W - 158, y: 4, width: 11, height: 11, fill: "#cbd5e1" }, svg);
+  txt(svg, W - 142, 14, "other", { "text-anchor": "start", "font-size": 11 });
+  if (emp) { S("circle", { cx: W - 94, cy: 10, r: 4, fill: "#ea580c" }, svg); txt(svg, W - 85, 14, "simulated", { "text-anchor": "start", "font-size": 11 }); }
+}
+
+/* ===================== 1. VENN: two shooters ===================== */
+(function () {
+  const T = makeTab("Two Shooters", "Venn Diagram: Two Shooters",
+    "Shooter A and Shooter B each fire one shot at the same target. Event <b>A</b> = “A hits”, event <b>B</b> = “B hits”. We assume the two shots are <b>independent</b>: one result does not change the other.");
+  let pA = .7, pB = .5, ev = "u", count = { both: 0, a: 0, b: 0, none: 0 }, busy = false;
+  slider(T.controls, "Shooter A accuracy, P(A)", 0, 1, .01, pA, v => { pA = v; reset(); });
+  slider(T.controls, "Shooter B accuracy, P(B)", 0, 1, .01, pB, v => { pB = v; reset(); });
+  const EVENTS = {
+    A: ["A", ["a", "both"], "A hits"], B: ["B", ["b", "both"], "B hits"],
+    i: ["A ∩ B", ["both"], "both hit"], u: ["A ∪ B", ["a", "b", "both"], "at least one hits"],
+    Ac: ["A′", ["b", "none"], "A misses"], Bc: ["B′", ["a", "none"], "B misses"],
+    ic: ["(A ∩ B)′", ["a", "b", "none"], "not both hit"], uc: ["(A ∪ B)′", ["none"], "both miss"],
+    oa: ["A only", ["a"], "A hits, B misses"], ob: ["B only", ["b"], "B hits, A misses"],
+    one: ["exactly one", ["a", "b"], "one hits, the other misses"]
+  };
+  const probs = () => ({ both: pA * pB, a: pA * (1 - pB), b: (1 - pA) * pB, none: (1 - pA) * (1 - pB) });
+  const prob = key => EVENTS[key][1].reduce((s, r) => s + probs()[r], 0);
+  const picks = h("div", { class: "btns" }, T.stage);
+  const pickBtns = {};
+  for (const k in EVENTS) {
+    pickBtns[k] = h("button", { html: EVENTS[k][0], title: EVENTS[k][2] }, picks);
+    pickBtns[k].onclick = () => { ev = k; draw(); };
+  }
+  const svg = svgBox(T.stage, 640, 430, "Two shooters, a target and a Venn diagram");
+  const [b1, b100] = buttons(T.stage, [["Fire one shot each", () => fire(), "primary"], ["Fire 1,000 rounds", () => many(1000)], ["Clear results", () => reset()]]);
+  const simBox = h("div", { class: "scroll" }, T.stage);
+  const area = h("div", { class: "card" }, T.left);
+  h("h3", { html: "Area model: why we multiply" }, area);
+  const svg2 = svgBox(area, 640, 300, "Unit square area model");
+  h("p", { class: "note", html: "The square has area 1 (all possibilities). Its width splits into A hits / A misses, its height into B hits / B misses. Each rectangle’s area = width × height, which is the multiplication rule for independent events." }, area);
+
+  let regions, labels, dots, shots;
+  const C1 = [260, 270], C2 = [380, 270], r = 105, dy = Math.sqrt(r * r - 3600);
+  const p1 = `320 ${270 - dy}`, p2 = `320 ${270 + dy}`, A = `A ${r} ${r} 0`;
+  const PATHS = {
+    none: `M70 140H570V400H70Z M${p1} ${A} 1 0 ${p2} ${A} 1 0 ${p1}Z`,
+    a: `M${p1} ${A} 1 0 ${p2} ${A} 0 1 ${p1}Z`,
+    b: `M${p1} ${A} 1 1 ${p2} ${A} 0 0 ${p1}Z`,
+    both: `M${p1} ${A} 0 1 ${p2} ${A} 0 1 ${p1}Z`
+  };
+  function scene() {
+    svg.textContent = "";
+    [["A", 38, "#2563eb"], ["B", 98, "#ea580c"]].forEach(([n, y, c]) => {
+      S("circle", { cx: 40, cy: y - 13, r: 9, fill: c }, svg);
+      S("path", { d: `M28 ${y + 20}q0 -23 12 -23q12 0 12 23z`, fill: c }, svg);
+      S("path", { d: `M46 ${y}h34v6h-25v8h-7v-8z`, fill: "#334155" }, svg);
+      txt(svg, 108, y + 22, "Shooter " + n, { fill: c, "font-weight": 700 });
+    });
+    [52, 38, 25, 12].forEach((rr, i) => S("circle", { cx: 565, cy: 68, r: rr, fill: i % 2 ? "#fff" : "#dc2626", stroke: "#dc2626" }, svg));
+    shots = S("g", {}, svg);
+    regions = {};
+    for (const k in PATHS) regions[k] = S("path", { d: PATHS[k], "fill-rule": "evenodd", stroke: "none" }, svg);
+    S("rect", { x: 70, y: 140, width: 500, height: 260, fill: "none", stroke: "#334155" }, svg);
+    S("circle", { cx: C1[0], cy: C1[1], r, fill: "none", stroke: "#2563eb", "stroke-width": 3 }, svg);
+    S("circle", { cx: C2[0], cy: C2[1], r, fill: "none", stroke: "#ea580c", "stroke-width": 3 }, svg);
+    txt(svg, 190, 162, "A: A hits", { fill: "#2563eb", "font-weight": 700, "font-size": 15 });
+    txt(svg, 450, 162, "B: B hits", { fill: "#ea580c", "font-weight": 700, "font-size": 15 });
+    dots = S("g", {}, svg);
+    labels = {};
+    [["a", 213, 270, "A only"], ["both", 320, 270, "A ∩ B"], ["b", 427, 270, "B only"], ["none", 515, 370, "neither"]].forEach(([k, x, y, n]) => {
+      const st = { stroke: "#fff", "stroke-width": 4, "paint-order": "stroke" };
+      txt(svg, x, y - 6, n, st);
+      labels[k] = txt(svg, x, y + 14, "", Object.assign({ "font-weight": 800, "font-size": 16 }, st));
+    });
+    txt(svg, 320, 420, "Circle sizes are not to scale; the numbers give the probabilities.", { "font-size": 12, fill: "#64748b" });
+  }
+  function draw() {
+    const q = probs(), on = EVENTS[ev][1];
+    for (const k in regions) { regions[k].setAttribute("fill", on.includes(k) ? "#93c5fd" : "#f8fafc"); labels[k].textContent = Pt(q[k]); }
+    for (const k in pickBtns) pickBtns[k].classList.toggle("on", k === ev);
+    svg2.textContent = "";
+    const X = 190, Y = 40, L = 240, w = pA * L, ht = pB * L;
+    [["both", X, Y, w, ht, "both hit"], ["b", X + w, Y, L - w, ht, "B only"], ["a", X, Y + ht, w, L - ht, "A only"], ["none", X + w, Y + ht, L - w, L - ht, "neither"]]
+      .forEach(([k, x, y, ww, hh, name]) => {
+        S("rect", { x, y, width: ww, height: hh, fill: on.includes(k) ? "#93c5fd" : "#f1f5f9", stroke: "#334155" }, svg2);
+        if (ww > 52 && hh > 34) { txt(svg2, x + ww / 2, y + hh / 2 - 2, name, { "font-size": 12 }); txt(svg2, x + ww / 2, y + hh / 2 + 14, Pt(q[k]), { "font-weight": 800 }); }
+      });
+    txt(svg2, X + w / 2, 20, "A hits " + pA.toFixed(2), { fill: "#2563eb", "font-weight": 700, "text-anchor": pA < .25 ? "end" : "middle" });
+    txt(svg2, X + w + (L - w) / 2, 34, "A misses " + (1 - pA).toFixed(2), { "text-anchor": pA > .75 ? "start" : "middle", fill: "#64748b" });
+    txt(svg2, X - 8, Y + ht / 2 + 4, "B hits " + pB.toFixed(2), { "text-anchor": "end", fill: "#ea580c", "font-weight": 700 });
+    txt(svg2, X - 8, Y + ht + (L - ht) / 2 + 14, "B misses " + (1 - pB).toFixed(2), { "text-anchor": "end", fill: "#64748b" });
+    math(); table();
+  }
+  function table() {
+    const n = count.both + count.a + count.b + count.none;
+    simBox.innerHTML = `<table><tr><th>Event</th><th>${TH}</th><th>${EX} (${n.toLocaleString()} rounds)</th></tr>` +
+      Object.keys(EVENTS).map(k => `<tr class="${k === ev ? "hl" : ""}"><td>${EVENTS[k][0]} <span class="note">${EVENTS[k][2]}</span></td><td>${P(prob(k))}</td><td>${n ? P(EVENTS[k][1].reduce((s, q) => s + count[q], 0) / n) : "—"}</td></tr>`).join("") + "</table>";
+  }
+  function math() {
+    const f = x => x.toFixed(2);
+    T.setMath(
+      card(1, "Individual events", eq(`P(A) = <b>${f(pA)}</b> &nbsp; P(A′) = 1 − ${f(pA)} = <b>${f(1 - pA)}</b>`) + eq(`P(B) = <b>${f(pB)}</b> &nbsp; P(B′) = 1 − ${f(pB)} = <b>${f(1 - pB)}</b>`)) +
+      card(2, "Intersection: both hit (independence)", eq(`P(A ∩ B) = P(A) × P(B)`) + eq(`= ${f(pA)} × ${f(pB)} = ${res(pA * pB)}`)) +
+      card(3, "Union: at least one hits", eq(`P(A ∪ B) = P(A) + P(B) − P(A ∩ B)`) + eq(`= ${f(pA)} + ${f(pB)} − ${P(pA * pB)} = ${res(prob("u"))}`) + `<div class="note">The overlap is inside both A and B, so subtract it once to avoid counting it twice.</div>`) +
+      card(4, "Complements", eq(`P((A ∪ B)′) = P(A′) × P(B′) = ${f(1 - pA)} × ${f(1 - pB)} = ${res(prob("uc"))}`) + eq(`P((A ∩ B)′) = 1 − P(A ∩ B) = ${res(prob("ic"))}`)) +
+      card(5, "Only one shooter hits", eq(`P(A only) = P(A) × P(B′) = ${res(prob("oa"))}`) + eq(`P(B only) = P(A′) × P(B) = ${res(prob("ob"))}`) + eq(`P(exactly one) = sum = ${res(prob("one"))}`)) +
+      plain("Selected event " + TH, `<div>${EVENTS[ev][0]}: ${EVENTS[ev][2]}</div><div class="big">${P(prob(ev))} = ${pc(prob(ev))}</div>`)
+    );
+  }
+  function addDot(k) {
+    if (dots.childElementCount >= 350) return null;
+    const d1 = (x, y) => Math.hypot(x - C1[0], y - C1[1]), d2 = (x, y) => Math.hypot(x - C2[0], y - C2[1]);
+    for (let i = 0; i < 400; i++) {
+      const x = 76 + Math.random() * 488, y = 174 + Math.random() * 220, a = d1(x, y) < r - 5, b = d2(x, y) < r - 5,
+        oa = d1(x, y) > r + 5, ob = d2(x, y) > r + 5;
+      if ({ both: a && b, a: a && ob, b: b && oa, none: oa && ob }[k])
+        return S("circle", { cx: x, cy: y, r: 3.2, fill: "#172033", opacity: .5 }, dots);
+    }
+    return null;
+  }
+  const outcome = (a, b) => a && b ? "both" : a ? "a" : b ? "b" : "none";
+  async function fire() {
+    if (busy) return; busy = true; b1.disabled = b100.disabled = true;
+    const gen = T.gen, a = Math.random() < pA, b = Math.random() < pB;
+    shots.textContent = "";
+    const bul = [[38, "#2563eb", a], [98, "#ea580c", b]].map(([y, c, hit], i) => {
+      const ex = hit ? 555 + i * 20 : 620, ey = hit ? 60 + i * 16 : (i ? 126 : 8);
+      return { e: S("circle", { r: 6, fill: c }, shots), x0: 84, y0: y + 3, ex, ey, hit };
+    });
+    const ok = await tween(T, 600, u => bul.forEach(s => { s.e.setAttribute("cx", s.x0 + (s.ex - s.x0) * u); s.e.setAttribute("cy", s.y0 + (s.ey - s.y0) * u); }));
+    busy = false; b1.disabled = b100.disabled = false;
+    if (!ok || gen !== T.gen) return;
+    txt(shots, 320, 68, `A ${a ? "HIT ✓" : "missed ✗"}  |  B ${b ? "HIT ✓" : "missed ✗"}`, { "font-size": 17, "font-weight": 700 });
+    const k = outcome(a, b); count[k]++;
+    const d = addDot(k); if (d) { d.setAttribute("r", 7); d.setAttribute("opacity", 1); d.setAttribute("fill", "#dc2626"); }
+    txt(shots, 320, 92, "the red dot marks this round’s region", { fill: "#64748b", "font-size": 12 });
+    table();
+  }
+  async function many(n) {
+    if (busy) return; busy = true; b1.disabled = b100.disabled = true;
+    shots.textContent = "";
+    let done = 0;
+    await tween(T, 1200, u => {
+      const goal = Math.floor(u * n);
+      for (; done < goal; done++) { const k = outcome(Math.random() < pA, Math.random() < pB); count[k]++; if (done % 4 === 0) addDot(k); }
+      table();
+    });
+    busy = false; b1.disabled = b100.disabled = false;
+  }
+  function reset() { T.stop(); count = { both: 0, a: 0, b: 0, none: 0 }; scene(); draw(); }
+  T.steps = [["Start with each shooter", "A circle holds every outcome where that shooter hits. Everything outside it is the complement."],
+    ["Find the overlap", "Both must hit. Take the fraction of rounds where A hits, then the fraction of those where B also hits."],
+    ["Combine with the union", "Add both circles, then remove the overlap that was counted twice."],
+    ["Flip to the complement", "“Not (at least one)” means both miss: the area outside both circles."],
+    ["Split the union", "A-only, B-only and both are disjoint pieces that together make A ∪ B."]];
+  T.onStep = s => { if (s) { ev = ["A", "i", "u", "uc", "one"][s - 1]; draw(); } };
+  reset();
+})();
+
+/* ===================== 2. CONDITIONAL: lottery tickets ===================== */
+(function () {
+  const T = makeTab("Lottery Tickets", "Conditional Probability: Lottery Tickets",
+    "A box holds Red, Blue and Gold tickets, each equally likely to be picked. Draw several tickets and define two events. <b>P(A|B)</b> asks: <i>among only the outcomes where B happened</i>, what fraction also have A?");
+  const COL = ["Red", "Blue", "Gold"], HEX = ["#dc2626", "#2563eb", "#d4a017"];
+  let qty = [5, 3, 2], n = 3, repl = 0, evA = { t: 0, c: 0 }, evB = { t: 0, c: 2 }, sim = fresh(), busy = false, focus = "";
+  function fresh() { return { n: 0, a: 0, b: 0, ab: 0 }; }
+  const total = () => qty[0] + qty[1] + qty[2];
+  const sliders = COL.map((c, i) => slider(T.controls, c + " tickets", 0, 30, 1, qty[i], v => {
+    qty[i] = v;
+    if (total() < 1) { qty[i] = 1; sliders[i].set(1); }
+    reset();
+  }));
+  const sN = slider(T.controls, "Number of draws", 1, 10, 1, n, v => { n = v; reset(); });
+  select(T.controls, "Drawing method", [[0, "Without replacement"], [1, "With replacement"]], 0, v => { repl = +v; reset(); });
+  const evCtl = [["Event A", evA], ["Event B", evB]].map(([name, e]) => {
+    const type = select(T.controls, name + ": type", [[0, "At least one of colour"]], 0, v => { e.t = +v; reset(); });
+    select(T.controls, name + ": colour", COL.map((c, i) => [i, c]), e.c, v => { e.c = +v; reset(); });
+    return type;
+  });
+  const svg = svgBox(T.stage, 640, 330, "Ticket box and drawn tickets");
+  const [bd, bm] = buttons(T.stage, [["Draw tickets", () => drawOnce(), "primary"], ["Repeat 10,000 times", () => many()], ["Clear results", () => reset()]]);
+  const simBox = h("div", { class: "scroll" }, T.stage);
+  const mos = h("div", { class: "card" }, T.left);
+  h("h3", { html: "Conditioning = zooming in " + TH }, mos);
+  const svg2 = svgBox(mos, 640, 230, "Joint outcomes and conditional zoom");
+
+  const name = e => e.t === 0 ? `at least one ${COL[e.c]}` : `draw #${e.t} is ${COL[e.c]}`;
+  const holds = (e, seq) => e.t === 0 ? seq.includes(e.c) : seq[e.t - 1] === e.c;
+  /* P(no ticket of the given colours in all n draws) */
+  function pNone(colours) {
+    const N = total(), bad = [...new Set(colours)].reduce((s, c) => s + qty[c], 0);
+    if (repl) return Math.pow((N - bad) / N, n);
+    let p = 1; for (let i = 0; i < n; i++) p *= Math.max(0, N - bad - i) / (N - i);
+    return p;
+  }
+  const pOne = e => e.t ? qty[e.c] / total() : 1 - pNone([e.c]);
+  function pBoth(a, b) {
+    const N = total();
+    if (!a.t && !b.t) return a.c === b.c ? pOne(a) : 1 - pNone([a.c]) - pNone([b.c]) + pNone([a.c, b.c]);
+    if (a.t && b.t) {
+      if (a.t === b.t) return a.c === b.c ? qty[a.c] / N : 0;
+      return repl ? qty[a.c] / N * qty[b.c] / N : qty[a.c] / N * Math.max(0, qty[b.c] - (a.c === b.c ? 1 : 0)) / (N - 1);
+    }
+    const pos = a.t ? a : b, any = a.t ? b : a, px = qty[pos.c] / N;
+    if (pos.c === any.c || px === 0) return px;
+    let none = 1;   // no "any" colour in the other n-1 draws, given the fixed draw
+    if (repl) none = Math.pow((N - qty[any.c]) / N, n - 1);
+    else for (let i = 0; i < n - 1; i++) none *= Math.max(0, N - 1 - qty[any.c] - i) / (N - 1 - i);
+    return px * (1 - none);
+  }
+  function values() {
+    const a = pOne(evA), b = pOne(evB), ab = clamp(pBoth(evA, evB), 0, 1);
+    return { a, b, ab, agb: b > 1e-12 ? ab / b : null, bga: a > 1e-12 ? ab / a : null };
+  }
+  window.lottery = { set(o) { ({ qty, n, repl } = o); Object.assign(evA, o.A); Object.assign(evB, o.B); }, values, holds };
+
+  function why(e, label) {
+    const N = total(), X = qty[e.c];
+    if (e.t) return eq(`P(${label}) = ${frac(COL[e.c] + " tickets", "all tickets")} = ${frac(X, N)} = ${res(X / N)}`) +
+      `<div class="note">Any particular draw position is equally likely to receive any ticket, so the position number does not change this.</div>`;
+    const none = pNone([e.c]);
+    const form = repl ? `(${frac(N - X, N)})<sup>${n}</sup>` : (N - X >= n ? frac(`C(${N - X}, ${n})`, `C(${N}, ${n})`) : "0");
+    return eq(`P(${label}) = 1 − P(no ${COL[e.c]} in ${n} draws)`) + eq(`= 1 − ${form} = 1 − ${P(none)} = ${res(1 - none)}`);
+  }
+  function jointWhy(v) {
+    const a = evA, b = evB, N = total();
+    let s;
+    if (!a.t && !b.t) s = a.c === b.c ? "A and B are the same event, so P(A ∩ B) = P(A)." :
+      `P(A ∩ B) = 1 − P(no ${COL[a.c]}) − P(no ${COL[b.c]}) + P(neither colour)<br>= 1 − ${P(pNone([a.c]))} − ${P(pNone([b.c]))} + ${P(pNone([a.c, b.c]))}`;
+    else if (a.t && b.t) s = a.t === b.t ? (a.c === b.c ? "A and B are the same event." : "One draw cannot be two colours, so A and B are mutually exclusive.") :
+      `P(A ∩ B) = ${frac(qty[a.c], N)} × ` + (repl ? frac(qty[b.c], N) : frac(Math.max(0, qty[b.c] - (a.c === b.c ? 1 : 0)), N - 1)) +
+      `<br><span class="note">Second factor = chance of the second ticket given the first one.</span>`;
+    else {
+      const pos = a.t ? a : b, any = a.t ? b : a;
+      s = pos.c === any.c ? `Draw #${pos.t} being ${COL[pos.c]} already guarantees at least one ${COL[pos.c]}.` :
+        `P(A ∩ B) = P(draw #${pos.t} is ${COL[pos.c]}) × [1 − P(no ${COL[any.c]} in the other ${n - 1} draws)]`;
+    }
+    return eq(s) + eq(`P(A ∩ B) = ${res(v.ab)}`);
+  }
+  function math() {
+    const v = values(), indep = Math.abs(v.ab - v.a * v.b) < 1e-10;
+    const cond = (lab, num, den, r) => r === null ? eq(`${lab} is <b>undefined</b> because the condition has probability 0.`) : eq(`${lab} = ${frac(P(num), P(den))} = ${res(r)}`);
+    T.setMath(
+      plain("Events", `<dl><dt>A</dt><dd>${name(evA)}</dd><dt>B</dt><dd>${name(evB)}</dd><dt>Box</dt><dd>${qty[0]} Red, ${qty[1]} Blue, ${qty[2]} Gold (N = ${total()}); ${n} draw(s) ${repl ? "with" : "without"} replacement</dd></dl>`) +
+      card(1, "P(A)", why(evA, "A")) + card(2, "P(B)", why(evB, "B")) + card(3, "Intersection P(A ∩ B)", jointWhy(v)) +
+      card(4, "P(A | B): A given B", eq(`P(A|B) = ${frac("P(A ∩ B)", "P(B)")}`) + cond("P(A|B)", v.ab, v.b, v.agb)) +
+      card(5, "P(B | A): B given A", eq(`P(B|A) = ${frac("P(A ∩ B)", "P(A)")}`) + cond("P(B|A)", v.ab, v.a, v.bga) + `<div class="note">Same numerator, different denominator: P(A|B) and P(B|A) usually differ.</div>`) +
+      card(6, "Complements and independence",
+        eq(`P(A′) = 1 − P(A) = ${res(1 - v.a)}`) + eq(`P(B′) = 1 − P(B) = ${res(1 - v.b)}`) +
+        eq(`P(A′|B) = 1 − P(A|B) = ${v.agb === null ? "undefined" : res(1 - v.agb)}`) +
+        eq(`P(B′|A) = 1 − P(B|A) = ${v.bga === null ? "undefined" : res(1 - v.bga)}`) +
+        eq(`P(A) × P(B) = ${P(v.a * v.b)} ${indep ? "=" : "≠"} P(A ∩ B) = ${P(v.ab)}`) +
+        `<div><b>${indep ? "A and B are independent: knowing one tells you nothing about the other." : "A and B are dependent: knowing one changes the probability of the other."}</b></div>`)
+    );
+    drawMosaic(v); table(v);
+  }
+  function table(v) {
+    const s = sim, q = (x, y) => y ? P(x / y) : "—";
+    simBox.innerHTML = `<table><tr><th>Quantity</th><th>${TH}</th><th>${EX} (${s.n.toLocaleString()} experiments)</th></tr>` +
+      [["P(A)", v.a, q(s.a, s.n)], ["P(B)", v.b, q(s.b, s.n)], ["P(A ∩ B)", v.ab, q(s.ab, s.n)], ["P(A|B)", v.agb, q(s.ab, s.b)], ["P(B|A)", v.bga, q(s.ab, s.a)]]
+        .map(r => `<tr><td>${r[0]}</td><td>${P(r[1])}</td><td>${r[2]}</td></tr>`).join("") + "</table>";
+  }
+  function drawMosaic(v) {
+    svg2.textContent = "";
+    const parts = [["A only", Math.max(0, v.a - v.ab), "#5eead4", "a"], ["A ∩ B", v.ab, "#2563eb", "ab"], ["B only", Math.max(0, v.b - v.ab), "#c4b5fd", "b"], ["neither", Math.max(0, 1 - v.a - v.b + v.ab), "#e2e8f0", "n"]];
+    const bar = (y, list, denom, title) => {
+      txt(svg2, 20, y - 8, title, { "text-anchor": "start", "font-weight": 700 });
+      let x = 20;
+      list.forEach(p => {
+        const w = denom > 0 ? p[1] / denom * 600 : 0;
+        S("rect", { x, y, width: w, height: 34, fill: p[2], stroke: "#fff" }, svg2);
+        if (w > 66) txt(svg2, x + w / 2, y + 22, `${p[0]} ${(p[1] / denom).toFixed(3)}`, { "font-size": 12, fill: p[3] === "ab" ? "#fff" : "#172033" });
+        x += w;
+      });
+    };
+    bar(28, parts, 1, "All outcomes (width 1)");
+    if (focus !== "A") bar(100, [parts[1], parts[2]], v.b, v.b > 0 ? `Keep only B (width ${Pt(v.b)}) and stretch it to 1: blue part = P(A|B) = ${Pt(v.agb)}` : "B is impossible");
+    if (focus !== "B") bar(focus === "A" ? 100 : 172, [parts[1], parts[0]], v.a, v.a > 0 ? `Keep only A (width ${Pt(v.a)}) and stretch it to 1: blue part = P(B|A) = ${Pt(v.bga)}` : "A is impossible");
+    [["#5eead4", "A only"], ["#2563eb", "A ∩ B"], ["#c4b5fd", "B only"], ["#e2e8f0", "neither"]].forEach((l, i) => {
+      S("rect", { x: 20 + i * 100, y: 214, width: 12, height: 12, fill: l[0] }, svg2);
+      txt(svg2, 37 + i * 100, 225, l[1], { "text-anchor": "start", "font-size": 12 });
+    });
+  }
+  /* box layout: one small tile per ticket */
+  let tiles = [], slots;
+  const slotPos = i => [372 + (i % 5) * 52, 70 + Math.floor(i / 5) * 118];
+  function ticket(g, c, w, ht) {
+    S("rect", { width: w, height: ht, rx: 3, fill: HEX[c], stroke: "#fff" }, g);
+    txt(g, w / 2, ht / 2 + 4, COL[c][0], { fill: "#fff", "font-weight": 800, "font-size": 11 });
+  }
+  function scene() {
+    svg.textContent = ""; tiles = [];
+    txt(svg, 160, 24, `Ticket box (${total()} tickets)`, { "font-weight": 700, "font-size": 15 });
+    S("rect", { x: 14, y: 36, width: 292, height: 278, rx: 14, fill: "#f8fafc", stroke: "#64748b", "stroke-width": 2 }, svg);
+    const all = []; qty.forEach((q, c) => { for (let i = 0; i < q; i++) all.push(c); });
+    all.forEach((c, i) => {
+      const x = 24 + (i % 9) * 31, y = 46 + Math.floor(i / 9) * 26;
+      const g = S("g", { transform: `translate(${x},${y})` }, svg);
+      ticket(g, c, 27, 21); tiles.push({ c, x, y, g });
+    });
+    txt(svg, 489, 24, "Drawn tickets, in order", { "font-weight": 700, "font-size": 15 });
+    for (let i = 0; i < n; i++) {
+      const [x, y] = slotPos(i);
+      S("rect", { x, y, width: 44, height: 56, rx: 5, fill: "none", stroke: "#cbd5e1", "stroke-dasharray": "4 3" }, svg);
+      txt(svg, x + 22, y - 6, "#" + (i + 1), { fill: "#64748b" });
+    }
+    slots = S("g", {}, svg);
+  }
+  function sample() {
+    const pool = []; qty.forEach((q, c) => { for (let i = 0; i < q; i++) pool.push(c); });
+    const seq = [], idx = [], avail = pool.map((_, i) => i);
+    for (let i = 0; i < n; i++) {
+      const j = Math.floor(Math.random() * avail.length), t = avail[j];
+      if (!repl) avail.splice(j, 1);
+      idx.push(t); seq.push(pool[t]);
+    }
+    return { seq, idx };
+  }
+  function record(seq) {
+    const a = holds(evA, seq), b = holds(evB, seq);
+    sim.n++; if (a) sim.a++; if (b) sim.b++; if (a && b) sim.ab++;
+    return [a, b];
+  }
+  async function drawOnce() {
+    if (busy) return;
+    if (!repl && n > total()) return;
+    busy = true; bd.disabled = bm.disabled = true;
+    scene();
+    const { seq, idx } = sample();
+    let ok = true;
+    for (let i = 0; i < n && ok; i++) {
+      const t = tiles[idx[i]], [sx, sy] = slotPos(i), g = S("g", {}, slots);
+      ticket(g, seq[i], 44, 56);
+      if (!repl) t.g.setAttribute("opacity", .15);
+      ok = await tween(T, n > 5 ? 260 : 480, u => g.setAttribute("transform", `translate(${t.x + (sx - t.x) * u},${t.y + (sy - t.y) * u - Math.sin(u * Math.PI) * 30}) scale(${.6 + .4 * u})`));
+    }
+    busy = false; bd.disabled = bm.disabled = false;
+    if (!ok) return;
+    const [a, b] = record(seq);
+    for (let i = 0; i < n; i++) {
+      const [x, y] = slotPos(i);
+      const hitA = a && (evA.t ? evA.t === i + 1 : seq[i] === evA.c), hitB = b && (evB.t ? evB.t === i + 1 : seq[i] === evB.c);
+      if (hitA) S("rect", { x: x - 4, y: y - 4, width: 52, height: 64, rx: 7, fill: "none", stroke: "#0d9488", "stroke-width": 3 }, slots);
+      if (hitB) { S("rect", { x: x, y: y + 62, width: 44, height: 7, rx: 3, fill: "#7c3aed" }, slots); }
+    }
+    txt(slots, 489, 262, `A ${a ? "occurred ✓" : "did not occur ✗"}`, { fill: "#0f766e", "font-weight": 700, "font-size": 15 });
+    txt(slots, 489, 284, `B ${b ? "occurred ✓" : "did not occur ✗"}`, { fill: "#7c3aed", "font-weight": 700, "font-size": 15 });
+    txt(slots, 489, 308, a && b ? "A ∩ B: both!" : "not in A ∩ B", { "font-weight": 800 });
+    txt(slots, 489, 326, "teal ring = supports A, purple bar = supports B", { fill: "#64748b", "font-size": 10 });
+    table(values());
+  }
+  async function many() {
+    if (busy || (!repl && n > total())) return;
+    busy = true; bd.disabled = bm.disabled = true;
+    let done = 0; const v = values();
+    await tween(T, 1200, u => { for (const goal = Math.floor(u * 10000); done < goal; done++) record(sample().seq); table(v); });
+    busy = false; bd.disabled = bm.disabled = false;
+  }
+  function reset() {
+    T.stop();
+    const max = repl ? 10 : Math.min(10, total());
+    sN.setMax(max); n = Math.min(n, max); sN.set(n);
+    [evA, evB].forEach((e, i) => {
+      if (e.t > n) e.t = n;
+      evCtl[i].fill([[0, "At least one of colour"]].concat(Array.from({ length: n }, (_, k) => [k + 1, `Draw #${k + 1} is colour`])), e.t);
+    });
+    sim = fresh(); scene(); math();
+  }
+  T.steps = [["Probability of A", "Count how likely A is with no other information."], ["Probability of B", "Do the same for B."],
+    ["The intersection", "How often do A and B happen in the same experiment?"],
+    ["Condition on B", "B is now known. Discard every outcome outside B, then ask what share of the rest is in A."],
+    ["Condition on A", "Swap the roles: now A is the reduced sample space."],
+    ["Complements and independence", "If P(A ∩ B) equals P(A) × P(B), the events are independent."]];
+  T.onStep = s => { focus = s === 4 ? "B" : s === 5 ? "A" : ""; drawMosaic(values()); };
+  reset();
+})();
+
+/* ===================== 3. BAYES: machines ===================== */
+(function () {
+  const T = makeTab("Factory Machines", "Bayes’ Theorem: Manufacturing Machines",
+    "A product is picked at random from the factory’s output and inspected. Knowing only whether it is defective, which machine most likely made it? Bayes’ theorem turns the <b>prior</b> (share of production) into a <b>posterior</b> (share after seeing the evidence).");
+  const COL = ["#2563eb", "#ea580c", "#7c3aed", "#0d9488"];
+  let m = 3, rate = [500, 300, 200, 100], def = [2, 3, 5, 4], evd = 1, q = 0, counts, busy = false;
+  select(T.controls, "Number of machines", [[2, "2"], [3, "3"], [4, "4"]], 3, v => { m = +v; if (q >= m) q = 0; rebuild(); });
+  select(T.controls, "Observed evidence", [[1, "The product is DEFECTIVE"], [0, "The product is GOOD"]], 1, v => { evd = +v; draw(); });
+  const qSel = select(T.controls, "Question: did it come from…", [], 0, v => { q = +v; draw(); });
+  const mc = h("div", { class: "wide controls", style: "display:grid" }, T.controls);
+  const svg = svgBox(T.stage, 640, 400, "Probability tree from machines to inspection result");
+  const [b1, bm] = buttons(T.stage, [["Pick one product", () => pick(), "primary"], ["Inspect 10,000 products", () => many()], ["Clear results", () => clear()]]);
+  const simBox = h("div", { class: "scroll" }, T.stage);
+  const pc2 = h("div", { class: "card" }, T.left);
+  h("h3", { html: "Belief update: prior → posterior " + TH }, pc2);
+  const svg2 = svgBox(pc2, 640, 220, "Prior and posterior bars");
+
+  const priors = () => { const s = rate.slice(0, m).reduce((a, b) => a + b, 0); return rate.slice(0, m).map(r => s ? r / s : 0); };
+  const like = i => evd ? def[i] / 100 : 1 - def[i] / 100;
+  function calc() {
+    const pr = priors(), joint = pr.map((p, i) => p * like(i)), pe = joint.reduce((a, b) => a + b, 0);
+    return { pr, joint, pe, post: joint.map(j => pe > 0 ? j / pe : null) };
+  }
+  const leafY = (i, d) => { const band = 360 / m; return 28 + band * i + band * (d ? .25 : .75); };
+  const rootXY = [46, 208];
+  const nodeXY = i => [235, 28 + 360 / m * (i + .5)];
+  let moving;
+  function draw() {
+    const c = calc(), s = T.step;
+    svg.textContent = "";
+    [["Factory", 46], ["Machine  P(Mᵢ)", 235], ["Inspection  P(E|Mᵢ)", 420], ["Joint  P(Mᵢ ∩ E)", 572]].forEach(t => txt(svg, t[1], 14, t[0], { "font-weight": 700, fill: "#64748b" }));
+    for (let i = 0; i < m; i++) {
+      const [x, y] = nodeXY(i);
+      S("line", { x1: rootXY[0] + 20, y1: rootXY[1], x2: x - 46, y2: y, stroke: COL[i], "stroke-width": s === 1 ? 6 : 1.5 + c.pr[i] * 6 }, svg);
+      txt(svg, x - 80, (rootXY[1] + y * 3) / 4 - 5, pc(c.pr[i]), { "font-weight": 700, fill: COL[i], stroke: "#fff", "stroke-width": 4, "paint-order": "stroke" });
+      for (const d of [1, 0]) {
+        const ly = leafY(i, d), on = d === evd, lk = d ? def[i] / 100 : 1 - def[i] / 100;
+        S("line", { x1: x + 46, y1: y, x2: 402, y2: ly, stroke: on ? COL[i] : "#cbd5e1", "stroke-width": on ? (s === 2 || s === 4 ? 5 : 2.5) : 1.2 }, svg);
+        txt(svg, 338, (y + ly * 3) / 4 + (d ? -4 : 12), pc(lk), { fill: on ? "#172033" : "#94a3b8", "font-size": 12 });
+        S("rect", { x: 402, y: ly - 11, width: 72, height: 22, rx: 6, fill: d ? "#fee2e2" : "#dcfce7", opacity: on ? 1 : .4, stroke: on && i === q && (s === 0 || s === 5) ? COL[i] : "none", "stroke-width": 3 }, svg);
+        txt(svg, 438, ly + 4, d ? "defective" : "good", { "font-size": 12, opacity: on ? 1 : .5 });
+        const jv = c.pr[i] * lk;
+        txt(svg, 572, ly + 4, Pt(jv), { fill: on ? "#172033" : "#94a3b8", "font-weight": on && (s === 3 || s === 4) ? 800 : 400 });
+        if (on && (s === 3 || s === 4)) S("rect", { x: 535, y: ly - 11, width: 75, height: 22, rx: 6, fill: "none", stroke: s === 4 ? "#dc2626" : COL[i], "stroke-width": 2 }, svg);
+      }
+      S("rect", { x: x - 46, y: y - 24, width: 92, height: 48, rx: 8, fill: "#fff", stroke: COL[i], "stroke-width": i === q ? 4 : 2 }, svg);
+      S("path", { d: `M${x - 34} ${y + 10}v-14l9 6v-6l9 6v-12h6v20z`, fill: COL[i] }, svg);
+      txt(svg, x + 16, y + 5, "M" + (i + 1), { "font-weight": 800, "font-size": 16 });
+    }
+    S("circle", { cx: rootXY[0], cy: rootXY[1], r: 22, fill: "#334155" }, svg);
+    txt(svg, rootXY[0], rootXY[1] + 4, "start", { fill: "#fff", "font-size": 12 });
+    if (s === 4) txt(svg, 572, 396, "Σ = " + Pt(c.pe), { fill: "#dc2626", "font-weight": 800, "font-size": 15 });
+    moving = S("g", {}, svg);
+    drawBars(c); math(c); table(c); qSel.el.value = q;
+  }
+  function drawBars(c) {
+    svg2.textContent = "";
+    const bw = 600 / m;
+    for (let i = 0; i < m; i++) {
+      const cx = 20 + bw * i + bw / 2;
+      [[c.pr[i], "#cbd5e1", -46, "prior"], [c.post[i] || 0, COL[i], 4, "posterior"]].forEach(([v, col, dx, lab]) => {
+        S("rect", { x: cx + dx, y: 175 - v * 140, width: 42, height: v * 140, fill: col }, svg2);
+        txt(svg2, cx + dx + 21, 170 - v * 140, pc(v), { "font-size": 12, "font-weight": 700 });
+        txt(svg2, cx + dx + 21, 190, lab, { "font-size": 11, fill: "#64748b" });
+      });
+      txt(svg2, cx, 210, "Machine " + (i + 1), { "font-weight": i === q ? 800 : 400, fill: COL[i] });
+    }
+    S("line", { x1: 20, x2: 620, y1: 175, y2: 175, stroke: "#64748b" }, svg2);
+  }
+  function math(c) {
+    const ev = evd ? "D" : "G", E = evd ? "defective" : "good", total = rate.slice(0, m).reduce((a, b) => a + b, 0);
+    const rows = (f) => Array.from({ length: m }, (_, i) => f(i)).join("");
+    T.setMath(
+      plain("Variables", `<dl><dt>Mᵢ</dt><dd>the product came from machine i</dd><dt>${ev}</dt><dd>evidence: the product is ${E}</dd><dt>Assumption</dt><dd>every product is equally likely to be picked; the rates and defect probabilities are known and stable</dd></dl>`) +
+      card(1, "Priors P(Mᵢ): share of production", total ? rows(i => eq(`P(M${i + 1}) = ${frac(rate[i], total)} = <b>${P(c.pr[i])}</b>`)) : "<b>All production rates are 0, so there is no product to pick.</b>") +
+      card(2, `Likelihoods P(${ev} | Mᵢ)`, rows(i => eq(`P(${ev}|M${i + 1}) = ${evd ? "" : `1 − ${(def[i] / 100).toFixed(3)} = `}<b>${like(i).toFixed(3)}</b>`))) +
+      card(3, `Joint P(Mᵢ ∩ ${ev}) = P(Mᵢ) × P(${ev}|Mᵢ)`, rows(i => eq(`M${i + 1}: ${P(c.pr[i])} × ${like(i).toFixed(3)} = <b>${P(c.joint[i])}</b>`))) +
+      card(4, `Total probability of the evidence P(${ev})`, eq(`P(${ev}) = Σ P(Mᵢ) P(${ev}|Mᵢ)`) + eq(`= ${c.joint.map(P).join(" + ")}`) + eq(`= ${res(c.pe)}`)) +
+      card(5, "Posterior: Bayes’ theorem", c.pe > 0 ?
+        eq(`P(M${q + 1}|${ev}) = ${frac(`P(${ev}|M${q + 1}) · P(M${q + 1})`, `P(${ev})`)}`) +
+        eq(`= ${frac(`${like(q).toFixed(3)} × ${P(c.pr[q])}`, P(c.pe))} = ${res(c.post[q])}`) +
+        `<table><tr><th>Machine</th><th>Prior</th><th>Posterior</th></tr>${rows(i => `<tr class="${i === q ? "hl" : ""}"><td>M${i + 1}</td><td>${pc(c.pr[i])}</td><td>${pc(c.post[i])}</td></tr>`)}</table>` :
+        eq(`P(${ev}) = 0: this evidence can never be observed, so the posterior is undefined.`)) +
+      (c.pe > 0 ? plain("In whole numbers", `<div>Out of 10,000 products, about <b>${Math.round(c.pe * 10000).toLocaleString()}</b> are ${E}. About <b>${Math.round(c.joint[q] * 10000).toLocaleString()}</b> of those come from M${q + 1}, so the share is about <b>${pc(c.post[q])}</b>.</div>`) : "")
+    );
+  }
+  function table(c) {
+    const tot = counts.reduce((a, x) => a + x[0] + x[1], 0), te = counts.reduce((a, x) => a + x[evd], 0);
+    simBox.innerHTML = `<table><tr><th>${EX} ${tot.toLocaleString()} products</th><th>Good</th><th>Defective</th><th>Simulated posterior</th><th>${TH}</th></tr>` +
+      counts.slice(0, m).map((x, i) => `<tr class="${i === q ? "hl" : ""}"><td>M${i + 1}</td><td>${x[0].toLocaleString()}</td><td>${x[1].toLocaleString()}</td><td>${te ? P(x[evd] / te) : "—"}</td><td>${P(c.post[i])}</td></tr>`).join("") + "</table>";
+  }
+  function sample(pr) {
+    let u = Math.random(), i = 0;
+    while (i < m - 1 && u >= pr[i]) u -= pr[i++];
+    const d = Math.random() < def[i] / 100 ? 1 : 0;
+    counts[i][d]++; return [i, d];
+  }
+  async function pick() {
+    const pr = priors();
+    if (busy || !pr.some(x => x > 0)) return;
+    busy = true; b1.disabled = bm.disabled = true;
+    const [i, d] = sample(pr), [nx, ny] = nodeXY(i), ly = leafY(i, d);
+    moving.textContent = "";
+    const box = S("rect", { width: 16, height: 16, rx: 3, fill: "#f59e0b", stroke: "#172033" }, moving);
+    const path = [rootXY, [nx, ny], [402, ly], [500, ly]];
+    let ok = true;
+    for (let s = 0; s < 3 && ok; s++) {
+      ok = await tween(T, 480, u => { box.setAttribute("x", path[s][0] + (path[s + 1][0] - path[s][0]) * u - 8); box.setAttribute("y", path[s][1] + (path[s + 1][1] - path[s][1]) * u - 8); });
+      if (ok && s === 1) box.setAttribute("fill", d ? "#dc2626" : "#16a34a");
+    }
+    busy = false; b1.disabled = bm.disabled = false;
+    if (!ok) return;
+    txt(moving, 200, 396, `Picked product: made by M${i + 1}, ${d ? "DEFECTIVE" : "GOOD"}`, { "font-weight": 800, "font-size": 14 });
+    table(calc());
+  }
+  async function many() {
+    const pr = priors();
+    if (busy || !pr.some(x => x > 0)) return;
+    busy = true; b1.disabled = bm.disabled = true;
+    let done = 0; const c = calc();
+    await tween(T, 1200, u => { for (const goal = Math.floor(u * 10000); done < goal; done++) sample(pr); table(c); });
+    busy = false; b1.disabled = bm.disabled = false;
+  }
+  function clear() { T.stop(); counts = [[0, 0], [0, 0], [0, 0], [0, 0]]; draw(); }
+  function rebuild() {
+    mc.innerHTML = "";
+    for (let i = 0; i < m; i++) {
+      slider(mc, `<span style="color:${COL[i]}">M${i + 1}</span> production rate (units/hour)`, 0, 1000, 10, rate[i], v => { rate[i] = v; clear(); });
+      slider(mc, `<span style="color:${COL[i]}">M${i + 1}</span> defect probability (%)`, 0, 100, .5, def[i], v => { def[i] = v; clear(); });
+    }
+    qSel.fill(Array.from({ length: m }, (_, i) => [i, "Machine " + (i + 1)]), q);
+    clear();
+  }
+  T.steps = [["Priors", "Before inspecting, a machine’s chance equals its share of production."], ["Likelihoods", "For each machine, how probable is the observed evidence?"],
+    ["Multiply along branches", "Each full path through the tree has probability prior × likelihood."],
+    ["Add the matching leaves", "All paths that end in the observed evidence together give its total probability."],
+    ["Normalise", "Keep only those paths. The selected machine’s share of them is the posterior."]];
+  T.onStep = () => draw();
+  rebuild();
+})();
+
+/* ===================== 4. BERNOULLI: coins ===================== */
+(function () {
+  const T = makeTab("Coin Tossing", "Bernoulli Distribution: Coin Tossing",
+    "One toss is a <b>Bernoulli trial</b>: it has two outcomes, success (1) or failure (0). Choose which face counts as success. Repeating independent tosses lets you ask how often it appears.");
+  let p = .5, n = 50, k = 25, face = "H", toss = [], shown = 0, busy = false;
+  slider(T.controls, "P(Heads) for this coin", 0, 1, .01, p, v => { p = v; reset(); });
+  slider(T.controls, "Number of tosses n", 1, 1000, 1, n, v => { n = v; sk.setMax(n); k = sk.get(); reset(); });
+  select(T.controls, "Success outcome", [["H", "Heads"], ["T", "Tails"]], "H", v => { face = v; draw(); });
+  const sk = slider(T.controls, "Occurrences to investigate k", 0, 50, 1, k, v => { k = v; draw(); });
+  const svg = svgBox(T.stage, 640, 150, "Coin");
+  buttons(T.stage, [["Toss once", () => once(), "primary"], ["Toss all n", () => all()], ["Clear tosses", () => reset()]]);
+  const sum1 = h("div", {}, T.stage);
+  const grid = svgBox(T.stage, 640, 100, "Individual toss outcomes");
+  const lc = h("div", { class: "card" }, T.left);
+  h("h3", { html: "Running proportion of successes: law of large numbers " + EX }, lc);
+  const line = svgBox(lc, 640, 210, "Running proportion chart");
+  const ps = () => face === "H" ? p : 1 - p;
+  const word = f => f === "H" ? "Heads" : "Tails";
+  let coin, coinT, coinL;
+  function scene() {
+    svg.textContent = "";
+    coin = S("g", { transform: "translate(320,70)" }, svg);
+    S("circle", { r: 55, fill: "#fbbf24", stroke: "#b45309", "stroke-width": 6 }, coin);
+    S("circle", { r: 42, fill: "none", stroke: "#b45309", "stroke-dasharray": "3 4" }, coin);
+    coinT = txt(coin, 0, 15, "?", { "font-size": 44, "font-weight": 800, fill: "#78350f" });
+    coinL = txt(svg, 320, 144, "Toss the coin", { "font-weight": 700, "font-size": 15 });
+  }
+  function setCoin(f) { coinT.textContent = f; coinL.textContent = `${word(f)}: ${f === face ? "success (X = 1)" : "failure (X = 0)"}`; }
+  function drawData() {
+    const got = toss.filter(t => t === face).length;
+    sum1.innerHTML = `${EX} Toss <b>${toss.length}</b> of ${n}: <b style="color:#16a34a">${got}</b> ${word(face)}, ${toss.length - got} ${word(face === "H" ? "T" : "H")}. Proportion of ${word(face)} = <b>${toss.length ? P(got / toss.length) : "—"}</b> (theory ${P(ps())})`;
+    grid.textContent = "";
+    const cols = n <= 50 ? 10 : n <= 200 ? 20 : 40, cw = 640 / Math.max(cols, 16), rows = Math.ceil(n / cols), x0 = (640 - cols * cw) / 2;
+    grid.setAttribute("viewBox", `0 0 640 ${rows * cw + 4}`);
+    let seen = 0, frag = document.createDocumentFragment();
+    for (let i = 0; i < n; i++) {
+      const cx = x0 + (i % cols) * cw + cw / 2, cy = Math.floor(i / cols) * cw + cw / 2 + 2, t = toss[i], ok = t === face;
+      if (ok) seen++;
+      const c = S("circle", { cx, cy, r: cw * .4, fill: !t ? "#fff" : ok ? "#16a34a" : "#cbd5e1", stroke: !t ? "#cbd5e1" : "none" }, frag);
+      if (ok && seen <= k && (T.step === 2 || T.step === 3)) { c.setAttribute("stroke", "#172033"); c.setAttribute("stroke-width", 2.5); }
+      if (i === 0 && T.step === 1) { c.setAttribute("stroke", "#2563eb"); c.setAttribute("stroke-width", 4); }
+      S("title", {}, c, `toss ${i + 1}: ${t ? word(t) : "not yet"}`);
+      if (t && cw >= 30) txt(frag, cx, cy + 5, t, { fill: ok ? "#fff" : "#172033", "font-weight": 700 });
+    }
+    grid.appendChild(frag);
+    line.textContent = "";
+    const x = i => 46 + (i - 1) / Math.max(1, n - 1) * 582, y = v => 176 - v * 160;
+    [0, .25, .5, .75, 1].forEach(v => {
+      S("line", { x1: 46, x2: 628, y1: y(v), y2: y(v), stroke: "#e2e8f0" }, line);
+      txt(line, 40, y(v) + 4, v, { "text-anchor": "end", "font-size": 11 });
+    });
+    S("line", { x1: 46, x2: 628, y1: y(ps()), y2: y(ps()), stroke: "#2563eb", "stroke-width": 2, "stroke-dasharray": "6 4" }, line);
+    let c = 0;
+    const pts = toss.map((t, i) => { if (t === face) c++; return `${x(i + 1)},${y(c / (i + 1))}`; });
+    if (pts.length > 1) S("polyline", { points: pts.join(" "), fill: "none", stroke: "#ea580c", "stroke-width": 2 }, line);
+    else if (pts.length) S("circle", { cx: x(1), cy: y(c), r: 4, fill: "#ea580c" }, line);
+    txt(line, 337, 200, `toss number (1 to ${n})   |   blue dashed = theoretical p, orange = simulated`, { "font-size": 12, fill: "#64748b" });
+  }
+  function math() {
+    const s = ps(), f = 1 - s, pmf = i => binPmf(n, s, i), ex = pmf(k), atMost = sum(pmf, 0, k), atLeast = sum(pmf, k, n);
+    const got = toss.filter(t => t === face).length;
+    const logSeq = (k ? k * Math.log(s) : 0) + (n - k ? (n - k) * Math.log(f) : 0);
+    T.setMath(
+      plain("Variables", `<dl><dt>X</dt><dd>1 if a toss shows ${word(face)}, else 0</dd><dt>p</dt><dd>P(success) = ${s.toFixed(2)}</dd><dt>n, k</dt><dd>${n} tosses, investigating ${k} occurrence(s)</dd><dt>Assumption</dt><dd>tosses are independent and p never changes</dd></dl>`) +
+      card(1, "A single Bernoulli trial " + TH, eq(`P(X = x) = p<sup>x</sup> (1 − p)<sup>1−x</sup>, x ∈ {0, 1}`) + eq(`P(success) = P(X = 1) = p = ${res(s)}`) + eq(`P(failure) = P(X = 0) = 1 − p = ${res(f)}`) + eq(`E[X] = p = ${s.toFixed(4)} &nbsp; Var(X) = p(1 − p) = ${(s * f).toFixed(4)}`)) +
+      card(2, `One particular order with ${k} successes`, eq(`p<sup>k</sup> (1 − p)<sup>n−k</sup> = ${s.toFixed(2)}<sup>${k}</sup> × ${f.toFixed(2)}<sup>${n - k}</sup> = <b>${tiny(logSeq)}</b>`) + `<div class="note">For example, the first ${k} tosses succeed and the other ${n - k} fail.</div>`) +
+      card(3, "How many orders have exactly k successes?", eq(`C(n, k) = C(${n}, ${k}) = <b>${bigNum(logC(n, k))}</b>`)) +
+      card(4, "Exactly k occurrences in n tosses " + TH, eq(`P(K = ${k}) = C(n, k) p<sup>k</sup> (1 − p)<sup>n−k</sup> = ${res(ex)}`) + eq(`P(K ≤ ${k}) = ${res(atMost)}`) + eq(`P(K ≥ ${k}) = ${res(atLeast)}`) + `<div class="note">K, the count over n Bernoulli trials, follows a binomial distribution (next tab).</div>`) +
+      plain("Your experiment " + EX, toss.length < n ? `<div>Finish all ${n} tosses to compare.</div>` : `<div>You observed <b>${got}</b> ${word(face)}. ${got === k ? "That matches k." : `That differs from k = ${k}.`} One run cannot measure P(K = ${k}); it is a single yes/no sample of that event.</div>`)
+    );
+  }
+  function draw() { drawData(); math(); if (shown) setCoin(toss[shown - 1]); }
+  const flip = () => Math.random() < p ? "H" : "T";
+  async function once() {
+    if (busy) return;
+    if (toss.length >= n) { toss = []; shown = 0; }
+    busy = true;
+    const f = flip();
+    const ok = await tween(T, 450, u => {
+      coin.setAttribute("transform", `translate(320,${70 - Math.sin(u * Math.PI) * 14}) scale(1,${Math.max(.08, Math.abs(Math.cos(u * Math.PI * 4)))})`);
+      coinT.textContent = Math.floor(u * 8) % 2 ? "T" : "H";
+    });
+    busy = false;
+    if (!ok) return;
+    toss.push(f); shown = toss.length; draw();
+  }
+  async function all() {
+    if (busy) return;
+    busy = true; toss = []; shown = 0;
+    const res_ = Array.from({ length: n }, flip);
+    const ok = await tween(T, clamp(n * 30, 700, 3000), u => {
+      const m = Math.floor(u * n);
+      if (m > toss.length) { toss = res_.slice(0, m); shown = m; setCoin(toss[m - 1]); drawData(); }
+    });
+    busy = false;
+    if (ok) { toss = res_; shown = n; draw(); }
+  }
+  function reset() { T.stop(); busy = false; toss = []; shown = 0; scene(); draw(); }
+  T.steps = [["One trial", "A single toss: success with probability p, failure with 1 − p."], ["One exact sequence", "Independent tosses multiply. k successes and n − k failures in one fixed order."],
+    ["Count the orders", "The k successes can sit in many different positions."], ["Put it together", "Every order has the same probability, so multiply it by the number of orders."]];
+  T.onStep = () => drawData();
+  reset();
+})();
+
+/* ===================== 5. BINOMIAL: dice ===================== */
+(function () {
+  const T = makeTab("Dice Rolling", "Binomial Distribution: Dice Rolling",
+    "Roll a fair six-sided die n times. Success means the target face appears. X = the number of successes, so X ~ Binomial(n, p = 1/6).");
+  let n = 50, face = 6, k = 8, mode = "eq", rolls = [], hist = null, busy = false;
+  const p = 1 / 6;
+  slider(T.controls, "Number of rolls n", 1, 1000, 1, n, v => { n = v; sk.setMax(n); k = sk.get(); reset(); });
+  select(T.controls, "Target face", [1, 2, 3, 4, 5, 6].map(i => [i, i]), 6, v => { face = +v; draw(); });
+  const sk = slider(T.controls, "Number of successes k", 0, 50, 1, k, v => { k = v; draw(); });
+  select(T.controls, "Probability type", [["eq", "Exactly k"], ["le", "At most k"], ["ge", "At least k"]], "eq", v => { mode = v; draw(); });
+  const svg = svgBox(T.stage, 640, 120, "Die");
+  buttons(T.stage, [["Roll once", () => once(), "primary"], ["Roll all n", () => all()], ["Repeat experiment 2,000×", () => repeat()], ["Clear", () => reset()]]);
+  const info = h("div", {}, T.stage);
+  const grid = svgBox(T.stage, 640, 100, "Individual roll outcomes");
+  const cc = h("div", { class: "card" }, T.left);
+  h("h3", { html: "Distribution of X " + TH }, cc);
+  const chart = svgBox(cc, 640, 270, "Binomial probability chart");
+  h("p", { class: "note", html: "Each bar is the probability of one possible total. Orange dots (after “Repeat experiment”) show how often each total actually came up." }, cc);
+  const PIPS = [[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
+  function die(g, x, y, s, v, hit) {
+    S("rect", { x, y, width: s, height: s, rx: s * .18, fill: hit ? "#2563eb" : "#fff", stroke: hit ? "#1d4ed8" : "#94a3b8", "stroke-width": Math.max(.6, s / 40) }, g);
+    if (v) PIPS[v - 1].forEach(i => S("circle", { cx: x + s * (.25 + .25 * (i % 3)), cy: y + s * (.25 + .25 * Math.floor(i / 3)), r: s * .085, fill: hit ? "#fff" : "#172033" }, g));
+  }
+  function big(v, ang = 0) {
+    svg.textContent = "";
+    const g = S("g", { transform: `rotate(${ang} 320 52)` }, svg);
+    die(g, 282, 14, 76, v, v === face);
+    txt(svg, 320, 112, v ? (v === face ? `Rolled ${v}: success` : `Rolled ${v}: not a ${face}`) : "Roll the die", { "font-weight": 700, "font-size": 15 });
+  }
+  const got = () => rolls.filter(v => v === face).length;
+  const roll = () => 1 + Math.floor(Math.random() * 6);
+  function drawData() {
+    const c = got();
+    info.innerHTML = `${EX} Roll <b>${rolls.length}</b> of ${n}: face ${face} appeared <b style="color:#2563eb">${c}</b> time(s). Relative frequency <b>${rolls.length ? P(c / rolls.length) : "—"}</b> (theory 1/6 = 0.1667)`;
+    grid.textContent = "";
+    const cols = n <= 50 ? 10 : n <= 200 ? 20 : 40, cw = 640 / Math.max(cols, 16), x0 = (640 - cols * cw) / 2;
+    grid.setAttribute("viewBox", `0 0 640 ${Math.ceil(n / cols) * cw + 4}`);
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < n; i++) die(frag, x0 + (i % cols) * cw + cw * .08, Math.floor(i / cols) * cw + 2 + cw * .08, cw * .84, rolls[i], rolls[i] === face);
+    grid.appendChild(frag);
+  }
+  const selected = i => mode === "eq" ? i === k : mode === "le" ? i <= k : i >= k;
+  function drawChart() {
+    const mu = n * p, sd = Math.sqrt(n * p * (1 - p)), obs = rolls.length === n ? got() : null;
+    let from = Math.max(0, Math.floor(mu - 4.5 * sd)), to = Math.min(n, Math.ceil(mu + 4.5 * sd));
+    from = Math.min(from, k, obs ?? from); to = Math.max(to, k, obs ?? to);
+    pmfChart(chart, { from, to, pmf: i => binPmf(n, p, i), hl: selected, obs, xlab: "X = number of successes", emp: hist ? i => (hist[i] || 0) / 2000 : null });
+  }
+  function math() {
+    const pmf = i => binPmf(n, p, i), mu = n * p, v = n * p * (1 - p);
+    const ans = mode === "eq" ? pmf(k) : mode === "le" ? sum(pmf, 0, k) : sum(pmf, k, n);
+    const sym = { eq: "=", le: "≤", ge: "≥" }[mode];
+    const [a, b] = mode === "le" ? [0, k] : [k, n];
+    const terms = b - a <= 3 ? Array.from({ length: b - a + 1 }, (_, i) => P(pmf(a + i))) : [P(pmf(a)), P(pmf(a + 1)), P(pmf(a + 2)), "…", P(pmf(b))];
+    const emp = hist ? Object.keys(hist).reduce((s, i) => s + (selected(+i) ? hist[i] : 0), 0) / 2000 : null;
+    T.setMath(
+      plain("Binomial conditions", `<dl><dt>Fixed n</dt><dd>${n} rolls</dd><dt>Two outcomes</dt><dd>face ${face} (success) or any other face</dd><dt>Constant p</dt><dd>1/6 (fair die)</dd><dt>Independent</dt><dd>one roll does not affect another</dd></dl>`) +
+      card(1, "Probability of one success", eq(`p = P(roll = ${face}) = ${frac(1, 6)} = ${res(p)}`) + eq(`1 − p = ${frac(5, 6)}`)) +
+      card(2, `One order with exactly ${k} successes`, eq(`(1/6)<sup>${k}</sup> × (5/6)<sup>${n - k}</sup> = <b>${tiny(k * Math.log(p) + (n - k) * Math.log(1 - p))}</b>`)) +
+      card(3, "Number of possible orders", eq(`C(${n}, ${k}) = ${frac("n!", "k! (n − k)!")} = <b>${bigNum(logC(n, k))}</b>`)) +
+      card(4, `Result: P(X ${sym} ${k}) ` + TH, eq(`P(X = i) = C(n, i) p<sup>i</sup> (1 − p)<sup>n−i</sup>`) + (mode === "eq" ? "" : eq(`P(X ${sym} ${k}) = Σ P(X = i), i = ${a}…${b}`) + eq(`= ${terms.join(" + ")}`)) + `<div class="big">${P(ans)} = ${pc(ans)}</div>`) +
+      card(5, "Centre and spread", eq(`E[X] = np = ${n} × 1/6 = <b>${mu.toFixed(3)}</b>`) + eq(`Var(X) = np(1 − p) = <b>${v.toFixed(3)}</b>, σ = <b>${Math.sqrt(v).toFixed(3)}</b>`)) +
+      plain("Compare with simulation " + EX, hist ? `<div>In 2,000 repeated experiments of ${n} rolls each, X ${sym} ${k} happened with relative frequency <b>${P(emp)}</b> (theory ${P(ans)}).</div>` : `<div>Press <b>Repeat experiment 2,000×</b> to estimate P(X ${sym} ${k}) by simulation.</div>`)
+    );
+  }
+  function draw() { big(rolls[rolls.length - 1] || 0); drawData(); drawChart(); math(); }
+  async function once() {
+    if (busy) return;
+    if (rolls.length >= n) rolls = [];
+    busy = true;
+    const v = roll();
+    const ok = await tween(T, 420, u => big(u < 1 ? roll() : v, u * 360));
+    busy = false;
+    if (!ok) return;
+    rolls.push(v); draw();
+  }
+  async function all() {
+    if (busy) return;
+    busy = true; rolls = [];
+    const out = Array.from({ length: n }, roll);
+    const ok = await tween(T, clamp(n * 30, 700, 3000), u => {
+      const m = Math.floor(u * n);
+      if (m > rolls.length) { rolls = out.slice(0, m); big(rolls[m - 1], u * 1080); drawData(); }
+    });
+    busy = false;
+    if (ok) { rolls = out; draw(); }
+  }
+  async function repeat() {
+    if (busy) return;
+    busy = true; hist = {};
+    let done = 0;
+    await tween(T, 1200, u => {
+      for (const goal = Math.floor(u * 2000); done < goal; done++) {
+        let c = 0; for (let i = 0; i < n; i++) if (Math.random() < p) c++;
+        hist[c] = (hist[c] || 0) + 1;
+      }
+    });
+    busy = false;
+    if (done === 2000) draw(); else hist = null;
+  }
+  function reset() { T.stop(); busy = false; rolls = []; hist = null; draw(); }
+  T.steps = [["Success probability", "A fair die gives each face the same chance."], ["One arrangement", "Multiply the chances for one specific order of successes and failures."],
+    ["All arrangements", "C(n, k) counts which rolls can be the successes."], ["Read the distribution", "The blue bars are the outcomes included in your question. Add their heights."],
+    ["Expected value", "On average np successes, typically within a couple of σ."]];
+  T.onStep = () => {};
+  reset();
+})();
+
+/* ===================== 6. POISSON: gas station ===================== */
+(function () {
+  const T = makeTab("Gas Station", "Poisson Distribution: Gas Station Traffic",
+    "Cars arrive at random, independently, at a steady average rate λ. X = the number of arrivals in an observation window of length t. Then X ~ Poisson(μ = λt).");
+  let rate = 12, mins = 30, k = 6, mode = "eq", arrivals = null, hist = null, busy = false;
+  slider(T.controls, "Arrival rate λ (cars per hour)", 1, 100, 1, rate, v => { rate = v; reset(); });
+  slider(T.controls, "Observation interval t (minutes)", 1, 240, 1, mins, v => { mins = v; reset(); });
+  slider(T.controls, "Number of cars k", 0, 500, 1, k, v => { k = v; draw(); });
+  select(T.controls, "Probability type", [["eq", "Exactly k"], ["lt", "Fewer than k"], ["gt", "More than k"]], "eq", v => { mode = v; draw(); });
+  const svg = svgBox(T.stage, 640, 260, "Gas station with arriving cars");
+  buttons(T.stage, [["Watch one interval", () => watch(), "primary"], ["Simulate 5,000 intervals", () => many()], ["Clear", () => reset()]]);
+  const info = h("div", {}, T.stage);
+  const cc = h("div", { class: "card" }, T.left);
+  h("h3", { html: "Poisson distribution " + TH }, cc);
+  const chart = svgBox(cc, 640, 270, "Poisson probability chart");
+  const mu = () => rate * mins / 60;
+  let cars, clockT, countT, ticks;
+  function scene() {
+    svg.textContent = "";
+    S("rect", { x: 0, y: 0, width: 640, height: 195, fill: "#f0f9ff" }, svg);
+    S("rect", { x: 200, y: 40, width: 260, height: 18, fill: "#dc2626" }, svg);
+    txt(svg, 330, 53, "GAS STATION", { fill: "#fff", "font-weight": 800 });
+    [220, 434].forEach(x => S("rect", { x, y: 58, width: 7, height: 82, fill: "#64748b" }, svg));
+    [280, 370].forEach(x => {
+      S("rect", { x, y: 92, width: 24, height: 48, rx: 3, fill: "#2563eb" }, svg);
+      S("rect", { x: x + 4, y: 98, width: 16, height: 12, fill: "#fff" }, svg);
+      S("path", { d: `M${x + 24} 105q14 0 10 28`, fill: "none", stroke: "#172033", "stroke-width": 2 }, svg);
+    });
+    S("rect", { x: 0, y: 140, width: 640, height: 55, fill: "#475569" }, svg);
+    S("line", { x1: 0, x2: 640, y1: 168, y2: 168, stroke: "#fde68a", "stroke-dasharray": "18 14", "stroke-width": 2 }, svg);
+    cars = S("g", {}, svg);
+    clockT = txt(svg, 14, 24, `clock 0.0 / ${mins} min`, { "text-anchor": "start", "font-weight": 700 });
+    countT = txt(svg, 626, 24, "cars arrived: 0", { "text-anchor": "end", "font-weight": 800, "font-size": 17 });
+    S("line", { x1: 30, x2: 610, y1: 228, y2: 228, stroke: "#64748b", "stroke-width": 2 }, svg);
+    txt(svg, 30, 250, "0 min", { "font-size": 11 }); txt(svg, 610, 250, mins + " min", { "font-size": 11 });
+    txt(svg, 320, 215, "arrival timeline", { "font-size": 11, fill: "#64748b" });
+    ticks = S("g", {}, svg);
+  }
+  /* exact Poisson process: exponential gaps between arrivals */
+  function process() {
+    const out = []; let t = 0;
+    for (;;) { t += -Math.log(1 - Math.random()) / (rate / 60); if (t > mins) return out; out.push(t); }
+  }
+  function car(i) {
+    const g = S("g", {}, null), c = ["#f59e0b", "#16a34a", "#7c3aed", "#ea580c", "#0ea5e9"][i % 5];
+    S("path", { d: "M2 16h60v-10h-10l-9 -13h-25l-8 13h-8z", fill: c, stroke: "#172033" }, g);
+    S("path", { d: "M21 -3h10v9h-16zM35 -3h6l6 9h-12z", fill: "#e0f2fe" }, g);
+    [16, 48].forEach(x => S("circle", { cx: x, cy: 17, r: 6, fill: "#172033", stroke: "#fff" }, g));
+    return g;
+  }
+  async function watch() {
+    if (busy) return;
+    busy = true; scene(); arrivals = null;
+    const times = process(), dur = 9000, travel = 2200;
+    let next = 0; const live = [];
+    info.innerHTML = `${EX} Watching one interval (time is compressed)…`;
+    const ok = await tween(T, dur + travel, u => {
+      const ms = u * (dur + travel), now = Math.min(mins, ms / dur * mins);
+      while (next < times.length && times[next] <= now) {
+        if (live.length < 40) { const g = car(next); cars.appendChild(g); live.push({ g, born: times[next] / mins * dur }); }
+        const x = 30 + times[next] / mins * 580;
+        S("line", { x1: x, x2: x, y1: 221, y2: 235, stroke: "#ea580c", "stroke-width": 2 }, ticks);
+        next++;
+      }
+      for (let i = live.length - 1; i >= 0; i--) {
+        const a = (ms - live[i].born) / travel;
+        if (a >= 1) { live[i].g.remove(); live.splice(i, 1); continue; }
+        const x = a < .4 ? -70 + a / .4 * 360 : a < .6 ? 290 : 290 + (a - .6) / .4 * 360;
+        const y = a < .25 ? 172 : a < .4 ? 172 - (a - .25) / .15 * 30 : a < .6 ? 142 : a < .75 ? 142 + (a - .6) / .15 * 30 : 172;
+        live[i].g.setAttribute("transform", `translate(${x},${y - 6})`);
+      }
+      clockT.textContent = `clock ${now.toFixed(1)} / ${mins} min`;
+      countT.textContent = "cars arrived: " + next;
+    });
+    busy = false;
+    if (ok) { arrivals = times.length; draw(true); }
+  }
+  async function many() {
+    if (busy) return;
+    busy = true; hist = {};
+    let done = 0; const m = mu();
+    /* sample counts by inverse CDF of the Poisson distribution */
+    const cdf = []; for (let i = 0, s = 0; i <= m + 12 * Math.sqrt(m) + 20; i++) { s += poiPmf(m, i); cdf.push(s); }
+    const draw1 = () => { const u = Math.random(); let a = 0, b = cdf.length - 1; while (a < b) { const c = (a + b) >> 1; cdf[c] < u ? a = c + 1 : b = c; } return a; };
+    await tween(T, 900, u => { for (const goal = Math.floor(u * 5000); done < goal; done++) { const x = draw1(); hist[x] = (hist[x] || 0) + 1; } });
+    busy = false;
+    if (done === 5000) draw(true); else hist = null;
+  }
+  const selected = i => mode === "eq" ? i === k : mode === "lt" ? i < k : i > k;
+  function prob() {
+    const m = mu(), f = i => poiPmf(m, i);
+    if (mode === "eq") return f(k);
+    if (mode === "lt") return sum(f, 0, k - 1);
+    return sum(f, k + 1, Math.ceil(Math.max(k + 1, m) + 40 * Math.sqrt(m) + 60));
+  }
+  function draw(keep) {
+    if (!keep) scene();
+    const m = mu(), sd = Math.sqrt(m);
+    let from = Math.max(0, Math.floor(m - 4.5 * sd)), to = Math.ceil(m + 4.5 * sd) + 1;
+    from = Math.min(from, k, arrivals ?? from); to = Math.max(to, k, arrivals ?? to);
+    pmfChart(chart, { from, to, pmf: i => poiPmf(m, i), hl: selected, obs: arrivals, xlab: "X = cars in the interval", emp: hist ? i => (hist[i] || 0) / 5000 : null });
+    info.innerHTML = arrivals === null ? "Press <b>Watch one interval</b> to see random arrivals." : `${EX} In this interval <b>${arrivals}</b> car(s) arrived; the long-run average is ${+m.toFixed(3)}.`;
+    math();
+  }
+  function math() {
+    const m = mu(), ans = prob(), sym = { eq: "=", lt: "<", gt: ">" }[mode], ms = +m.toFixed(4);
+    const logTerm = -m + (k ? k * Math.log(m) : 0) - lf(k);
+    let how;
+    if (mode === "eq") how = eq(`P(X = ${k}) = P(X = k)`);
+    else if (mode === "lt") how = k === 0 ? eq("No count is below 0, so the probability is 0.") : eq(`P(X &lt; ${k}) = Σ P(X = i), i = 0…${k - 1}`) + (k <= 4 ? eq("= " + Array.from({ length: k }, (_, i) => P(poiPmf(m, i))).join(" + ")) : "");
+    else how = eq(`P(X &gt; ${k}) = 1 − P(X ≤ ${k})`) + eq(`= 1 − ${P(sum(i => poiPmf(m, i), 0, k))}`);
+    const emp = hist ? Object.keys(hist).reduce((s, i) => s + (selected(+i) ? hist[i] : 0), 0) / 5000 : null;
+    T.setMath(
+      plain("Assumptions", `<dl><dt>Independent</dt><dd>one driver’s arrival does not trigger another</dd><dt>Steady rate</dt><dd>λ does not change during the window (no rush hour)</dd><dt>One at a time</dt><dd>cars do not arrive in exactly simultaneous groups</dd></dl>`) +
+      card(1, "Expected arrivals in the window", eq(`μ = λ × t = ${rate}/hour × ${frac(mins, 60)} hour = <b>${ms}</b> cars`)) +
+      card(2, `The single term at k = ${k}`, eq(`P(X = k) = ${frac("e<sup>−μ</sup> μ<sup>k</sup>", "k!")}`) + eq(`= ${frac(`e<sup>−${ms}</sup> × ${ms}<sup>${k}</sup>`, `${k}!`)} = <b>${tiny(logTerm)}</b>`)) +
+      card(3, `Result: P(X ${sym.replace("<", "&lt;").replace(">", "&gt;")} ${k}) ` + TH, how + `<div class="big">${P(ans)} = ${pc(ans).replace("<", "&lt;").replace(">", "&gt;")}</div>`) +
+      card(4, "Centre and spread", eq(`E[X] = μ = <b>${ms}</b>`) + eq(`Var(X) = μ = <b>${ms}</b>, σ = √μ = <b>${Math.sqrt(m).toFixed(3)}</b>`) + `<div class="note">For a Poisson variable the mean and the variance are equal.</div>`) +
+      plain("Compare with simulation " + EX, hist ? `<div>Over 5,000 simulated intervals, the relative frequency was <b>${P(emp)}</b> (theory ${P(ans)}).</div>` : "<div>Press <b>Simulate 5,000 intervals</b> to estimate this probability.</div>")
+    );
+  }
+  function reset() { T.stop(); busy = false; arrivals = null; hist = null; draw(); }
+  T.cleanup = () => { if (busy) reset(); };
+  T.steps = [["Scale the rate", "Convert the hourly rate into an average for your window."], ["One exact count", "The formula gives the probability of precisely k arrivals."],
+    ["Answer the question", "Add the terms in the selected range, or use the complement for “more than”."], ["Mean and spread", "Longer windows or busier stations shift the bars right and widen them."]];
+  reset();
+})();
+
+/* ===================== 7. NORMAL: BMI ===================== */
+(function () {
+  const T = makeTab("Athlete BMI", "Normal Distribution: Athletes’ BMI",
+    "Suppose BMI in a population of athletes is modelled as X ~ Normal(μ, σ²). Probability is <b>area under the curve</b>. A Z-score says how many standard deviations a value lies from the mean.");
+  let mu = 23.5, sig = 2.5, mode = "between", a = 21, b = 27, sample = [], busy = false;
+  slider(T.controls, "Mean BMI μ (kg/m²)", 16, 35, .1, mu, v => { mu = v; reset(); });
+  slider(T.controls, "Standard deviation σ", .5, 6, .1, sig, v => { sig = v; reset(); });
+  select(T.controls, "Region", [["below", "Below a value"], ["above", "Above a value"], ["between", "Between two values"]], mode, v => { mode = v; toggle(); draw(); });
+  const sa = slider(T.controls, "BMI value a", 8, 50, .1, a, v => { a = v; if (mode === "between" && a > b) { b = a; sb.set(b); } draw(); });
+  const sbWrap = h("div", {}, T.controls);
+  const sb = slider(sbWrap, "BMI value b", 8, 50, .1, b, v => { b = v; if (a > b) { a = b; sa.set(a); } draw(); });
+  function toggle() { sbWrap.style.display = mode === "between" ? "" : "none"; if (mode === "between" && a > b) { [a, b] = [b, a]; sa.set(a); sb.set(b); } }
+  const svg = svgBox(T.stage, 640, 340, "Normal curve with shaded probability area");
+  h("div", { class: "note", html: "Drag the handles on the axis to move a and b." }, T.stage);
+  buttons(T.stage, [["Measure 500 athletes", () => measure(500), "primary"], ["Add 5,000 athletes", () => measure(5000)], ["Clear", () => reset()]]);
+  const info = h("div", {}, T.stage);
+  const rule = h("div", { class: "card" }, T.left);
+  const x0 = () => mu - 4 * sig, x1 = () => mu + 4 * sig;
+  const X = v => 30 + (v - x0()) / (x1() - x0()) * 580;
+  const pdf = v => Math.exp(-.5 * ((v - mu) / sig) ** 2) / (sig * Math.sqrt(2 * Math.PI));
+  const Y = d => 250 - d * sig * Math.sqrt(2 * Math.PI) * 190;
+  const range = () => mode === "below" ? [-Infinity, a] : mode === "above" ? [a, Infinity] : [a, b];
+  function area(lo, hi) {
+    if (hi === Infinity) return Phi(-(lo - mu) / sig);
+    if (lo === -Infinity) return Phi((hi - mu) / sig);
+    const zl = (lo - mu) / sig, zh = (hi - mu) / sig;
+    return Math.max(0, zl > 0 ? Phi(-zl) - Phi(-zh) : Phi(zh) - Phi(zl));
+  }
+  let dragging = null;
+  function draw() {
+    svg.textContent = "";
+    const [lo, hi] = range(), s = T.step;
+    if (sample.length) {                         // histogram of simulated athletes
+      const w = sig / 3, bins = {};
+      sample.forEach(v => { const i = Math.floor((v - x0()) / w); if (i >= 0 && i < 24) bins[i] = (bins[i] || 0) + 1; });
+      for (const i in bins) {
+        const d = bins[i] / sample.length / w, l = x0() + i * w;
+        S("rect", { x: X(l) + 1, y: Math.max(20, Y(d)), width: X(l + w) - X(l) - 2, height: 250 - Math.max(20, Y(d)), fill: "#fdba74", opacity: .55 }, svg);
+      }
+    }
+    const curve = (from, to) => { const pts = []; for (let i = 0; i <= 200; i++) { const v = from + (to - from) * i / 200; pts.push(`${X(v)},${Y(pdf(v))}`); } return pts; };
+    const sl = clamp(lo, x0(), x1()), sh = clamp(hi, x0(), x1());
+    if (sh > sl) S("polygon", { points: [`${X(sl)},250`, ...curve(sl, sh), `${X(sh)},250`].join(" "), fill: "#2563eb", opacity: s && s < 2 ? .15 : .4 }, svg);
+    S("polyline", { points: curve(x0(), x1()).join(" "), fill: "none", stroke: "#1d4ed8", "stroke-width": 2.5 }, svg);
+    S("line", { x1: 30, x2: 610, y1: 250, y2: 250, stroke: "#334155" }, svg);
+    S("line", { x1: X(mu), x2: X(mu), y1: Y(pdf(mu)), y2: 250, stroke: "#64748b", "stroke-dasharray": "4 4" }, svg);
+    for (let z = -4; z <= 4; z++) {
+      const x = X(mu + z * sig);
+      S("line", { x1: x, x2: x, y1: 250, y2: 255, stroke: "#334155" }, svg);
+      txt(svg, x, 270, (mu + z * sig).toFixed(1), { "font-size": 12 });
+      txt(svg, x, 288, (z > 0 ? "+" : "") + z, { "font-size": 12, fill: s === 1 ? "#2563eb" : "#64748b", "font-weight": s === 1 ? 800 : 400 });
+    }
+    txt(svg, 4, 270, "BMI", { "text-anchor": "start", "font-size": 11 }); txt(svg, 10, 288, "Z", { "text-anchor": "start", "font-size": 11 });
+    const pr = area(lo, hi);
+    txt(svg, 320, 18, `${mode === "below" ? `P(X < ${a})` : mode === "above" ? `P(X > ${a})` : `P(${a} < X < ${b})`} = ${Pt(pr)}`, { "font-size": 18, "font-weight": 800, fill: "#1d4ed8" });
+    (mode === "between" ? [["a", a], ["b", b]] : [["a", a]]).forEach(([id, v]) => {
+      const x = X(clamp(v, x0(), x1())), z = (v - mu) / sig;
+      S("line", { x1: x, x2: x, y1: Y(pdf(v)) - 14, y2: 300, stroke: "#dc2626", "stroke-width": 2 }, svg);
+      const g = S("g", { style: "cursor:ew-resize;touch-action:none" }, svg);
+      S("circle", { cx: x, cy: 312, r: 13, fill: "#dc2626" }, g);
+      txt(g, x, 317, id, { fill: "#fff", "font-weight": 800 });
+      txt(svg, clamp(x, 45, 595), 338, `${v} (z = ${z.toFixed(2)})`, { "font-size": 12, fill: "#b91c1c" });
+      g.addEventListener("pointerdown", e => { dragging = id; e.preventDefault(); });
+    });
+    drawRule(); math(); table();
+  }
+  svg.style.touchAction = "pan-y";
+  addEventListener("pointermove", e => {
+    if (!dragging) return;
+    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    const x = pt.matrixTransform(svg.getScreenCTM().inverse()).x;
+    let v = Math.round(clamp(x0() + (x - 30) / 580 * (x1() - x0()), 8, 50) * 10) / 10;
+    if (dragging === "a") { if (mode === "between") v = Math.min(v, b); a = v; sa.set(v); }
+    else { v = Math.max(v, a); b = v; sb.set(v); }
+    draw();
+  });
+  addEventListener("pointerup", () => dragging = null);
+  addEventListener("pointercancel", () => dragging = null);
+  function drawRule() {
+    rule.innerHTML = `<h3>68–95–99.7 rule ${TH}</h3><table><tr><th>Within</th><th>BMI range</th><th>Area</th></tr>` +
+      [1, 2, 3].map(z => `<tr><td>μ ± ${z}σ</td><td>${(mu - z * sig).toFixed(1)} to ${(mu + z * sig).toFixed(1)}</td><td>${pc(Phi(z) - Phi(-z))}</td></tr>`).join("") +
+      `</table><p class="note">This is a model. Real BMI data are often somewhat skewed, and BMI alone does not measure an athlete’s body fat: muscle raises it too.</p>`;
+  }
+  function inside() { const [lo, hi] = range(); return sample.reduce((c, v) => c + (v > lo && v < hi ? 1 : 0), 0); }
+  function table() {
+    info.innerHTML = sample.length ? `${EX} <b>${inside().toLocaleString()}</b> of ${sample.length.toLocaleString()} athletes are in the region: proportion <b>${P(inside() / sample.length)}</b> (${TH.replace("THEORETICAL", "theory")} ${P(area(...range()))}). Orange bars show their BMI histogram.` : "Press <b>Measure 500 athletes</b> to draw a random sample from this model.";
+  }
+  function math() {
+    const za = (a - mu) / sig, zb = (b - mu) / sig, pr = area(...range());
+    const z = (v, val, id) => eq(`z<sub>${id}</sub> = ${frac("x − μ", "σ")} = ${frac(`${v} − ${mu}`, sig)} = <b>${val.toFixed(3)}</b>`);
+    const two = mode === "between";
+    const lookup = two ? eq(`Φ(z<sub>a</sub>) = Φ(${za.toFixed(3)}) = <b>${P(Phi(za))}</b>`) + eq(`Φ(z<sub>b</sub>) = Φ(${zb.toFixed(3)}) = <b>${P(Phi(zb))}</b>`) : eq(`Φ(${za.toFixed(3)}) = P(Z ≤ ${za.toFixed(3)}) = <b>${P(Phi(za))}</b>`);
+    const comb = mode === "below" ? eq(`P(X &lt; ${a}) = Φ(z<sub>a</sub>)`) : mode === "above" ? eq(`P(X &gt; ${a}) = 1 − Φ(z<sub>a</sub>)`) : eq(`P(${a} &lt; X &lt; ${b}) = Φ(z<sub>b</sub>) − Φ(z<sub>a</sub>)`);
+    T.setMath(
+      plain("Density", eq(`f(x) = ${frac("1", "σ√(2π)")} e<sup>−(x−μ)²/(2σ²)</sup>`) + `<div class="note">μ = ${mu} places the centre; σ = ${sig} sets the width. The total area is 1. The height f(x) is a density, not a probability, so P(X = one exact value) = 0.</div>`) +
+      card(1, "Standardise to Z-scores", z(a, za, "a") + (two ? z(b, zb, "b") : "")) +
+      card(2, "Area to the left (standard normal CDF Φ)", lookup) +
+      card(3, "Combine the areas", comb) +
+      card(4, "Result: the shaded area " + TH, `<div class="big">${P(pr)} = ${pc(pr).replace("<", "&lt;").replace(">", "&gt;")}</div><div>About <b>${Math.round(pr * 1000)}</b> in 1,000 athletes under this model.</div>`)
+    );
+  }
+  async function measure(n) {
+    if (busy) return;
+    busy = true;
+    if (sample.length > 50000) sample = [];
+    const add = Array.from({ length: n }, () => mu + sig * gauss()), base = sample.length;
+    let done = 0;
+    await tween(T, 1400, u => {
+      const goal = Math.floor(u * n);
+      if (goal > done) { sample.push(...add.slice(done, goal)); done = goal; draw(); }
+    });
+    busy = false;
+  }
+  function reset() { T.stop(); busy = false; sample = []; toggle(); draw(); }
+  T.steps = [["Z-scores", "Re-express each BMI as a distance from the mean in units of σ. See the lower axis."], ["Cumulative areas", "Φ(z) is the area under the standard curve to the left of z."],
+    ["Combine", "Use Φ, its complement, or a difference of two, depending on the region."], ["Shade", "The blue area is the probability."]];
+  T.onStep = () => draw();
+  reset();
+})();
+
+show(0);
+</script>
+</body>
+</html>
