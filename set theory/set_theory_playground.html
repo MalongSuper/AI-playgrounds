@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interactive Set Theory Playground</title>
+<style>
+:root{--ink:#172033;--mut:#64748b;--line:#e2e8f0;--blue:#2563eb;--soft:#f8fafc}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header,main,#tabs{max-width:1340px;margin:0 auto;padding-left:18px;padding-right:18px}
+header{padding-top:16px}
+h1{margin:0;font-size:25px}header p{margin:2px 0 6px;color:var(--mut)}
+nav{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}
+#tabs{display:flex;gap:6px;overflow-x:auto;padding-top:8px;padding-bottom:8px}
+button,select,input{font:inherit;color:var(--ink)}
+button{cursor:pointer;border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:5px 11px;white-space:nowrap}
+button:hover{border-color:var(--blue);color:var(--blue)}
+button.on,button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+input,select{border:1px solid #cbd5e1;border-radius:7px;padding:4px 7px;background:#fff;max-width:100%}
+input[type=number]{width:74px}
+main{padding-top:14px;padding-bottom:60px}
+section.tab{display:none}section.tab.on{display:block}
+h2{margin:0;font-size:20px}.intro{margin:4px 0 10px;color:#334155;max-width:960px}
+.row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:6px 0}
+.grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:940px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{border:1px solid var(--line);border-radius:12px;padding:11px 14px;margin-bottom:12px;background:#fff}
+.card h3{margin:0 0 6px;font-size:15px}
+.soft{background:var(--soft)}
+.editor{border-top:1px solid var(--line);padding-top:6px;margin-top:6px}
+.editor:first-child{border-top:0;margin-top:0;padding-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:4px;max-height:98px;overflow:auto}
+.chip{font-size:13px;padding:0 8px;border-radius:99px;background:#fff}
+.chip:after{content:" ×";color:var(--mut)}
+.err{color:#b91c1c;font-size:13px;min-height:0}
+.msg{min-height:44px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:8px 12px;margin:8px 0}
+svg{display:block;width:100%;height:auto;font-family:inherit;user-select:none}
+.scroll{overflow:auto;max-height:780px}
+.worker{transition:transform .65s ease,opacity .3s;animation:fadein .4s}
+.worker .suit{transition:fill .4s}
+.clickable{cursor:pointer}
+@keyframes fadein{from{opacity:0}}
+.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .6s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.note{font-size:13px;color:var(--mut);margin:5px 0}
+.big{font-size:19px;font-weight:800;color:var(--blue);overflow-wrap:anywhere}
+.math{overflow-wrap:anywhere}
+.yes{color:#15803d;font-weight:700}.no{color:#b91c1c;font-weight:700}
+.setv{max-height:130px;overflow:auto}
+table{border-collapse:collapse;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:2px 9px;text-align:center}
+.tw{overflow:auto;max-height:230px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin-top:6px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Interactive Set Theory Playground</h1>
+  <p>Every worker is one element. Change the sets, press Play or Next Step, and read the mathematics beside the picture.</p>
+</header>
+<nav><div id="tabs"></div></nav>
+<main id="main"></main>
+
+<script>
+"use strict";
+/* ================= helpers ================= */
+const NS = "http://www.w3.org/2000/svg";
+const MIN = 2, MAX = 50;
+const BLUE = "#2563eb", ORANGE = "#ea580c", PURPLE = "#7c3aed", GREEN = "#16a34a", RED = "#dc2626", GRAY = "#94a3b8", GOLD = "#ca8a04";
+const PAL = ["#2563eb", "#dc2626", "#16a34a", "#ea580c", "#7c3aed", "#0891b2", "#db2777", "#ca8a04", "#475569", "#65a30d"];
+const hue = v => PAL[((v % 10) + 10) % 10];
+function h(tag, attrs = {}, parent) {
+  const e = document.createElement(tag);
+  for (const k in attrs) k === "html" ? e.innerHTML = attrs[k] : e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function S(tag, attrs = {}, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const txt = (p, x, y, s, a = {}) => S("text", Object.assign({ x, y, "font-size": 13, fill: "#172033", "text-anchor": "middle" }, a), p, s);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const range = (a, b) => Array.from({ length: Math.max(0, b - a + 1) }, (_, i) => a + i);
+const sorted = a => [...new Set(a)].sort((x, y) => x - y);
+const key = (a, b) => a + "," + b;
+const unkey = k => k.split(",").map(Number);
+function fmt(list, max = 60) {          // {a, b, c}
+  if (!list.length) return "∅";
+  const shown = list.slice(0, max).join(", ");
+  return "{" + shown + (list.length > max ? `, … }  (${list.length} in total)` : "}");
+}
+const fmtPairs = (list, max = 60) => fmt(list.map(p => `(${p[0]},${p[1]})`), max);
+const card = (t, b) => `<div class="card math"><h3>${t}</h3>${b}</div>`;
+const line = s => `<div style="margin:4px 0">${s}</div>`;
+const setv = s => `<div class="setv">${s}</div>`;
+const yn = (b, y = "Yes", n = "No") => b ? `<span class="yes">✓ ${y}</span>` : `<span class="no">✗ ${n}</span>`;
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+/* ================= worker stage ================= */
+/* Workers persist between frames (keyed), so a changed position animates as a walk. */
+class Stage {
+  constructor(parent, label) {
+    const box = h("div", { class: "scroll" }, parent);
+    this.svg = S("svg", { role: "img", "aria-label": label }, box);
+    const defs = S("defs", {}, this.svg);
+    this.uid = "a" + (Stage.n = (Stage.n || 0) + 1);
+    this.marks = {};
+    this.defs = defs;
+    this.bg = S("g", {}, this.svg); this.edges = S("g", {}, this.svg);
+    this.people = S("g", {}, this.svg); this.top = S("g", {}, this.svg);
+    this.map = new Map(); this.drawn = new Set();
+  }
+  arrow(color) {
+    if (!this.marks[color]) {
+      const id = this.uid + color.replace("#", "");
+      const m = S("marker", { id, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 9, markerHeight: 9, markerUnits: "userSpaceOnUse", orient: "auto-start-reverse" }, this.defs);
+      S("path", { d: "M0 0L10 5L0 10z", fill: color }, m);
+      this.marks[color] = `url(#${id})`;
+    }
+    return this.marks[color];
+  }
+  begin(w, ht) {
+    this.svg.setAttribute("viewBox", `0 0 ${w} ${ht}`);
+    this.bg.textContent = this.edges.textContent = this.top.textContent = "";
+    this.seen = new Set(); this.nowDrawn = new Set();
+  }
+  /* path edge; newly appearing edges are drawn in */
+  edge(id, d, color, o = {}) {
+    const fresh = !this.drawn.has(id);
+    this.nowDrawn.add(id);
+    const a = { d, fill: "none", stroke: color, "stroke-width": o.w || 1.8, opacity: o.op === undefined ? 1 : o.op };
+    if (o.head !== false) a["marker-end"] = this.arrow(color);
+    if (o.dash) a["stroke-dasharray"] = o.dash;
+    else if (fresh) { a.pathLength = 1; a.class = "draw"; }
+    return S("path", a, this.edges);
+  }
+  worker(id, val, x, y, s, color, o = {}) {
+    let g = this.map.get(id);
+    const pos = `translate(${x}px,${y}px) scale(${s})`;
+    if (!g) {
+      g = S("g", { class: "worker" });
+      g.style.transform = o.from ? `translate(${o.from[0]}px,${o.from[1]}px) scale(${s})` : pos;
+      S("circle", { r: 24, fill: "none", class: "ring", "stroke-width": 4 }, g);
+      S("circle", { cy: -13, r: 8, fill: "#f2c9a0", stroke: "#8b5e3c" }, g);
+      S("path", { d: "M-9 -16q0 -10 9 -10t9 10z", fill: "#facc15", stroke: "#a16207" }, g);
+      S("path", { d: "M-7 18v6M7 18v6", stroke: "#1e293b", "stroke-width": 5 }, g);
+      S("path", { d: "M-14 19v-18q2 -7 8 -7h12q6 0 8 7v18z", class: "suit" }, g);
+      S("path", { d: "M-5 -6L0 3L5 -6z", fill: "#fff" }, g);
+      S("rect", { x: -10, y: 4, width: 20, height: 13, rx: 3, fill: "#fff" }, g);
+      S("text", { y: 14.5, "text-anchor": "middle", "font-size": 12, "font-weight": 800, fill: "#172033", class: "num" }, g);
+      S("title", {}, g);
+      this.people.appendChild(g);
+      this.map.set(id, g);
+      if (o.from) { g.getBoundingClientRect(); }
+    }
+    g.style.transform = pos;
+    g.style.opacity = o.dim ? .25 : 1;
+    g.querySelector(".suit").setAttribute("fill", color);
+    g.querySelector(".ring").setAttribute("stroke", o.ring || "none");
+    g.querySelector(".num").textContent = val;
+    g.querySelector("title").textContent = o.title || "element " + val;
+    g.onclick = o.click || null;
+    g.classList.toggle("clickable", !!o.click);
+    this.seen.add(id);
+    return g;
+  }
+  end() {
+    for (const [id, g] of this.map) if (!this.seen.has(id)) { g.remove(); this.map.delete(id); }
+    this.drawn = this.nowDrawn;
+  }
+}
+
+/* ================= controls ================= */
+function field(parent, label, value, onChange, o = {}) {
+  const l = h("label", {}, parent); l.append(label + " ");
+  const i = h("input", { type: o.type || "number", min: o.min ?? "", max: o.max ?? "" }, l);
+  if (o.size) i.style.width = o.size + "px";
+  i.value = value;
+  i.onchange = () => {
+    if (i.type === "number") {
+      const v = Math.round(+i.value);
+      i.value = clamp(isFinite(v) && i.value !== "" ? v : value, o.min ?? -1e9, o.max ?? 1e9);
+      value = +i.value; onChange(value);
+    } else onChange(i.value);
+  };
+  return i;
+}
+function choose(parent, label, opts, value, onChange) {
+  const l = h("label", {}, parent); l.append(label + " ");
+  const s = h("select", {}, l);
+  s.innerHTML = opts.map(o => `<option value="${o[0]}">${o[1]}</option>`).join("");
+  s.value = value; s.onchange = () => onChange(s.value);
+  return s;
+}
+function btn(parent, text, fn, cls) { const b = h("button", { html: text, class: cls || "", type: "button" }, parent); b.onclick = fn; return b; }
+const parseInts = s => (String(s).match(/-?\d+(\.\d+)?/g) || []).map(Number);
+
+/* Editable integer set with 2..50 elements inside [lo, hi] */
+function setEditor(parent, name, get, set, bounds) {
+  const box = h("div", { class: "editor" }, parent);
+  const render = err => {
+    const [lo, hi] = bounds(), list = get();
+    box.innerHTML = "";
+    h("div", { html: `<b>${name}</b> <span class="note">|${name}| = ${list.length}; integers ${lo} to ${hi}; click a chip to remove it</span>` }, box);
+    const chips = h("div", { class: "chips" }, box);
+    list.forEach(v => { const c = btn(chips, v, () => apply(list.filter(x => x !== v)), "chip"); c.style.borderColor = hue(v); c.title = "Remove " + v; });
+    const r = h("div", { class: "row" }, box);
+    const add = h("input", { type: "number", min: lo, max: hi, placeholder: "new", "aria-label": "element to add to " + name }, r);
+    const doAdd = () => {
+      if (add.value === "") return;
+      const v = +add.value;
+      if (list.includes(v)) return render(`${v} is already in ${name}. A set never holds an element twice.`);
+      apply([...list, v]);
+    };
+    add.onkeydown = e => { if (e.key === "Enter") doAdd(); };
+    btn(r, "Add", doAdd);
+    const all = h("input", { type: "text", placeholder: "replace with: 1,2,3", "aria-label": "replace " + name }, r);
+    all.style.width = "150px";
+    all.onkeydown = e => { if (e.key === "Enter") apply(parseInts(all.value)); };
+    btn(r, "Apply", () => apply(parseInts(all.value)));
+    const size = h("input", { type: "number", min: MIN, max: Math.min(MAX, hi - lo + 1), value: list.length, "aria-label": "random size of " + name }, r);
+    btn(r, "Random", () => { const n = clamp(Math.round(+size.value) || 10, MIN, Math.min(MAX, hi - lo + 1)); apply(shuffle(range(lo, Math.min(hi, Math.max(lo + 2 * n, lo + n)))).slice(0, n)); });
+    if (err) h("div", { class: "err", html: err }, box);
+  };
+  const apply = raw => {
+    const [lo, hi] = bounds(), list = sorted(raw);
+    if (list.some(v => !Number.isInteger(v) || v < lo || v > hi)) return render(`Use integers from ${lo} to ${hi}.`);
+    if (list.length < MIN) return render(`A configurable set needs at least ${MIN} distinct elements here.`);
+    if (list.length > MAX) return render(`At most ${MAX} elements are allowed.`);
+    set(list); render();
+  };
+  render();
+  return render;
+}
+
+/* ================= player ================= */
+class Player {
+  constructor(parent, onFrame) {
+    this.i = 0; this.n = 0; this.timer = null; this.onFrame = onFrame;
+    const r = h("div", { class: "row" }, parent);
+    this.bPlay = btn(r, "▶ Play", () => this.play(), "primary");
+    this.bPause = btn(r, "❚❚ Pause", () => this.pause());
+    this.bPrev = btn(r, "◀ Back", () => { this.pause(); this.go(this.i - 1); });
+    this.bNext = btn(r, "Next Step ▶", () => { this.pause(); this.go(this.i + 1); });
+    this.bReset = btn(r, "⏮ Restart", () => { this.pause(); this.go(0); });
+    this.info = h("span", { class: "note" }, r);
+  }
+  go(i) { this.i = clamp(i, 0, this.n); this.paint(); this.onFrame(this.i); }
+  paint() {
+    this.info.textContent = this.n ? `step ${this.i} of ${this.n}` : "";
+    this.bPlay.disabled = !this.n || !!this.timer; this.bPause.disabled = !this.timer;
+    this.bPrev.disabled = this.bReset.disabled = this.i === 0; this.bNext.disabled = this.i >= this.n;
+  }
+  play() {
+    if (!this.n) return;
+    this.pause();
+    if (this.i >= this.n) this.go(0);
+    const stride = Math.max(1, Math.ceil(this.n / 60)), delay = this.n > 30 ? 450 : 900;
+    this.timer = setInterval(() => { this.go(this.i + stride); if (this.i >= this.n) this.pause(); }, delay);
+    this.paint();
+  }
+  pause() { clearInterval(this.timer); this.timer = null; this.paint(); }
+}
+
+/* ================= tab framework ================= */
+const TABS = [];
+function makeTab(title, intro, modes, o) {
+  const idx = TABS.length;
+  const tabBtn = btn(document.getElementById("tabs"), `${idx + 1}. ${title}`, () => show(idx));
+  const sec = h("section", { class: "tab" }, document.getElementById("main"));
+  h("h2", { html: title }, sec);
+  h("p", { class: "intro", html: intro }, sec);
+  const modeRow = h("div", { class: "row" }, sec);
+  const grid = h("div", { class: "grid" }, sec);
+  const left = h("div", {}, grid), right = h("div", {}, grid);
+  const T = { tabBtn, sec, mode: modes[0][0], o };
+  const stageCard = h("div", { class: "card" }, left);
+  T.tools = h("div", { class: "row" }, stageCard);
+  T.player = new Player(stageCard, i => T.frame(i));
+  T.msg = h("div", { class: "msg", "aria-live": "polite" }, stageCard);
+  T.stage = new Stage(stageCard, title + " illustration");
+  T.extra = h("div", {}, stageCard);
+  T.config = h("div", { class: "card soft" }, left);
+  T.mathBox = h("div", {}, right);
+  const modeBtns = modes.map(([id, label]) => btn(modeRow, label, () => T.setMode(id)));
+  let lastMath = null;
+  T.frame = i => {
+    const f = T.view.at(i);
+    T.msg.innerHTML = f.msg;
+    if (f.math !== lastMath) { T.mathBox.innerHTML = f.math; lastMath = f.math; }
+  };
+  /* how: "play" (animate from start), "final" (show result), "keep" */
+  T.render = (how = "final") => {
+    T.player.pause();
+    T.view = o.build(T);
+    T.player.n = T.view.steps;
+    const i = how === "play" ? 0 : how === "keep" ? Math.min(T.player.i, T.view.steps) : T.view.steps;
+    T.player.go(i);
+    if (how === "play") T.player.play();
+  };
+  T.setup = () => { T.tools.innerHTML = ""; T.extra.innerHTML = ""; o.tools(T); };
+  T.setMode = id => {
+    T.mode = id;
+    modeBtns.forEach((b, k) => b.classList.toggle("on", modes[k][0] === id));
+    T.setup(); T.render("play");
+  };
+  T.open = how => {
+    T.config.innerHTML = ""; o.config(T);
+    modeBtns.forEach((b, k) => b.classList.toggle("on", modes[k][0] === T.mode));
+    T.setup(); T.render(how);
+  };
+  TABS.push(T);
+  return T;
+}
+let current = -1;
+function show(i, how = "play") {
+  if (current >= 0) TABS[current].player.pause();
+  current = i;
+  TABS.forEach((T, j) => { T.sec.classList.toggle("on", i === j); T.tabBtn.classList.toggle("on", i === j); });
+  TABS[i].open(how);
+}
+
+/* ================= shared sets for tabs 1 and 2 ================= */
+const defaultSets = () => ({ N: 18, A: range(1, 10), B: [2, 4, 6, 8, 10, 11, 12, 13, 14, 15], x: 3, which: "A", dir: "AB", count: "A", a: 3, b: 12, order: "AB" });
+const G = defaultSets();
+const U = () => range(1, G.N);
+const bU = () => [1, G.N];
+function setsConfig(T) {
+  const r = h("div", { class: "row" }, T.config);
+  field(r, "Universe U = {1 … N}, N =", G.N, v => {
+    G.N = v;
+    for (const k of ["A", "B"]) {
+      G[k] = G[k].filter(x => x <= v);
+      for (let x = 1; G[k].length < MIN; x++) if (!G[k].includes(x)) G[k] = sorted([...G[k], x]);
+    }
+    G.x = Math.min(G.x, v); G.a = Math.min(G.a, v); G.b = Math.min(G.b, v);
+    T.open("final");
+  }, { min: MIN, max: MAX });
+  btn(r, "↺ Reset defaults", () => { Object.assign(G, defaultSets()); T.open("final"); });
+  setEditor(T.config, "A", () => G.A, v => { G.A = v; T.render(); }, bU);
+  setEditor(T.config, "B", () => G.B, v => { G.B = v; T.render(); }, bU);
+}
+const legend = (parent, items) => h("div", { class: "legend", html: items.map(i => `<span><i style="background:${i[0]}"></i>${i[1]}</span>`).join("") }, parent);
+/* grid placement helper: returns [x, y, scale] for item k of n in a box */
+function slots(n, x, y, w, maxCols, cell = 46) {
+  const cols = Math.min(maxCols, Math.max(1, n)), cw = Math.min(cell, w / cols), s = Math.min(1, cw / 40), rh = 52 * s + 4;
+  const x0 = x + (w - cols * cw) / 2 + cw / 2;
+  return { s, height: Math.ceil(n / cols) * rh, at: k => [x0 + (k % cols) * cw, y + Math.floor(k / cols) * rh + 27 * s] };
+}
+const room = (stage, x, y, w, ht, color, title) => {
+  S("rect", { x, y, width: w, height: ht, rx: 14, fill: color, "fill-opacity": .07, stroke: color, "stroke-width": 2 }, stage.bg);
+  txt(stage.bg, x + 12, y + 20, title, { "text-anchor": "start", "font-weight": 800, fill: color });
+};
+
+/* ================= TAB 1: basics ================= */
+makeTab("Basic Concepts",
+  "A <b>set</b> is a collection of distinct elements; order and repetition do not matter. Sets A and B live inside the universe U and are shared with the Set Operations tab.",
+  [["member", "Membership ∈ ∉"], ["subset", "Subsets ⊆ ⊂"], ["card", "Cardinality |A|"], ["pair", "Ordered pairs"], ["product", "Cartesian product"]],
+  {
+    config: setsConfig,
+    tools(T) {
+      const m = T.mode, redo = () => T.render("play");
+      if (m === "member") {
+        field(T.tools, "Element x =", G.x, v => { G.x = v; redo(); }, { min: 1, max: G.N });
+        choose(T.tools, "Set", [["A", "A"], ["B", "B"]], G.which, v => { G.which = v; redo(); });
+      }
+      if (m === "subset") {
+        choose(T.tools, "Test", [["AB", "A ⊆ B"], ["BA", "B ⊆ A"]], G.dir, v => { G.dir = v; redo(); });
+        btn(T.tools, "Load a proper-subset example", () => { G.N = Math.max(G.N, 10); G.A = [2, 4, 6, 8]; G.B = range(1, 10); G.dir = "AB"; T.open("play"); });
+      }
+      if (m === "card") choose(T.tools, "Count", [["A", "A"], ["B", "B"], ["U", "U"], ["I", "A ∩ B"], ["N", "A ∪ B"]], G.count, v => { G.count = v; redo(); });
+      if (m === "pair") {
+        field(T.tools, "a =", G.a, v => { G.a = v; redo(); }, { min: 1, max: G.N });
+        field(T.tools, "b =", G.b, v => { G.b = v; redo(); }, { min: 1, max: G.N });
+        btn(T.tools, "⇄ Swap", () => { [G.a, G.b] = [G.b, G.a]; T.setup(); redo(); });
+      }
+      if (m === "product") choose(T.tools, "Product", [["AB", "A × B"], ["BA", "B × A"]], G.order, v => { G.order = v; redo(); });
+    },
+    build(T) {
+      const st = T.stage, { A, B } = G, m = T.mode;
+      T.extra.innerHTML = "";
+
+      if (m === "member") {
+        const name = G.which, set = G[name], x = G.x, idx = set.indexOf(x), steps = idx >= 0 ? idx + 1 : set.length;
+        return { steps: steps + 1, at(i) {
+          const sl = slots(set.length, 20, 165, 600, 12), ht = 165 + sl.height + 14, done = i > steps;
+          st.begin(640, Math.max(280, ht));
+          room(st, 10, 130, 620, Math.max(140, sl.height + 46), name === "A" ? BLUE : ORANGE, `Room ${name} (${set.length} workers)`);
+          set.forEach((v, k) => {
+            const [px, py] = sl.at(k);
+            st.worker("m" + v, v, px, py, sl.s, hue(v), { dim: i > 0 && k < Math.min(i, set.length) && v !== x, ring: v === x && i >= k + 1 ? GREEN : null });
+          });
+          let pos = [50, 62];
+          if (i > 0 && !done) { const [px] = sl.at(Math.min(i, set.length) - 1); pos = [px, 80]; }
+          if (done) pos = idx >= 0 ? [sl.at(idx)[0], sl.at(idx)[1] - 40 * sl.s] : [590, 62];
+          st.worker("probe", x, pos[0], pos[1], 1.1, hue(x), { ring: done ? (idx >= 0 ? GREEN : RED) : GOLD, title: "the element x = " + x });
+          txt(st.top, 320, 30, done ? (idx >= 0 ? `${x} ∈ ${name}` : `${x} ∉ ${name}`) : `Is ${x} in ${name}?`, { "font-size": 22, "font-weight": 800, fill: done ? (idx >= 0 ? GREEN : RED) : "#172033" });
+          st.end();
+          const msg = i === 0 ? `The worker with number <b>${x}</b> (gold ring) wants to know whether it belongs to ${name}.` :
+            done ? (idx >= 0 ? `Found a match, so <b>${x} ∈ ${name}</b>.` : `Every worker in ${name} was checked and none is ${x}, so <b>${x} ∉ ${name}</b>.`) :
+              `Compare ${x} with ${set[i - 1]}: ${set[i - 1] === x ? "<b>equal</b>" : "different"}.`;
+          return { msg, math: card("Membership", line("x ∈ S : x is an element of S") + line("x ∉ S : x is not an element of S")) +
+            card("This example", setv(`${name} = ${fmt(set)}`) + `<div class="big">${x} ${idx >= 0 ? "∈" : "∉"} ${name}</div>` + line(`Also: ${x} ${A.includes(x) ? "∈" : "∉"} A, ${x} ${B.includes(x) ? "∈" : "∉"} B, ${x} ∈ U`)) };
+        } };
+      }
+
+      if (m === "subset") {
+        const [xn, yn_] = G.dir === "AB" ? ["A", "B"] : ["B", "A"], X = G[xn], Y = G[yn_];
+        const missing = X.filter(v => !Y.includes(v)), extra = Y.filter(v => !X.includes(v));
+        const sub = !missing.length, proper = sub && extra.length > 0;
+        return { steps: X.length, at(i) {
+          const s1 = slots(X.length, 20, 40, 600, 13), top2 = 40 + s1.height + 70, s2 = slots(Y.length, 20, top2, 600, 13);
+          st.begin(640, top2 + s2.height + 20);
+          const cx = xn === "A" ? BLUE : ORANGE, cy = xn === "A" ? ORANGE : BLUE;
+          room(st, 8, 8, 624, s1.height + 40, cx, xn);
+          room(st, 8, top2 - 32, 624, s2.height + 42, cy, yn_);
+          const done = X.slice(0, i);
+          X.forEach((v, k) => { const [px, py] = s1.at(k); st.worker("x" + v, v, px, py, s1.s, hue(v), { ring: k < i ? (Y.includes(v) ? GREEN : RED) : null }); });
+          Y.forEach((v, k) => { const [px, py] = s2.at(k); st.worker("y" + v, v, px, py, s2.s, hue(v), { ring: done.includes(v) ? GREEN : (i === X.length && sub && !X.includes(v) ? GOLD : null) }); });
+          if (i > 0) {
+            const v = X[i - 1], k = Y.indexOf(v), [ax, ay] = s1.at(i - 1);
+            if (k >= 0) { const [bx, by] = s2.at(k); st.edge("sub" + v, `M${ax} ${ay + 26 * s1.s}L${bx} ${by - 28 * s2.s}`, GREEN, { w: 3 }); }
+          }
+          st.end();
+          let msg = `Check, one worker at a time, that every element of ${xn} also appears in ${yn_}.`;
+          if (i > 0) msg = Y.includes(X[i - 1]) ? `${X[i - 1]} ∈ ${xn} and ${X[i - 1]} ∈ ${yn_} ✓` : `<span class="no">${X[i - 1]} ∈ ${xn} but ${X[i - 1]} ∉ ${yn_}: a counterexample.</span>`;
+          if (i === X.length) msg += sub ? (proper ? ` All passed, and ${yn_} has more (gold rings): <b>${xn} ⊂ ${yn_}</b>.` : ` All passed and nothing is extra: <b>${xn} = ${yn_}</b>.`) : `<br>Overall: ${missing.length} element(s) of ${xn} are not in ${yn_}, so <b>${xn} ⊈ ${yn_}</b>.`;
+          const count = (1n << BigInt(X.length)).toLocaleString("en-US");
+          return { msg, math: card("Definitions", line("S ⊆ T ⇔ ∀x (x ∈ S → x ∈ T)") + line("S ⊂ T ⇔ S ⊆ T and S ≠ T") + line("∅ ⊆ S and S ⊆ S for every set S")) +
+            card("Result", setv(`${xn} = ${fmt(X)}`) + setv(`${yn_} = ${fmt(Y)}`) + line(`${xn} ⊆ ${yn_}: ${yn(sub)}`) + line(`${xn} ⊂ ${yn_}: ${yn(proper)}`) + line(`${xn} = ${yn_}: ${yn(sub && !extra.length)}`) +
+              (sub ? (proper ? line(`Witness in ${yn_} − ${xn}: ${fmt(extra)}`) : "") : line(`Not in ${yn_}: ${fmt(missing)}`))) +
+            card("Power set", line(`${xn} has 2<sup>|${xn}|</sup> = 2<sup>${X.length}</sup> = <b>${count}</b> subsets; all except ${xn} itself are proper.`)) };
+        } };
+      }
+
+      if (m === "card") {
+        const I = A.filter(v => B.includes(v)), N = sorted([...A, ...B]);
+        const map = { A: ["A", A], B: ["B", B], U: ["U", U()], I: ["A ∩ B", I], N: ["A ∪ B", N] };
+        const [name, set] = map[G.count];
+        return { steps: set.length, at(i) {
+          const sl = slots(set.length, 20, 60, 600, 10, 56);
+          st.begin(640, Math.max(200, 70 + sl.height + 30));
+          room(st, 8, 40, 624, Math.max(150, sl.height + 40), PURPLE, name);
+          set.forEach((v, k) => {
+            const [px, py] = sl.at(k);
+            st.worker("c" + v, v, px, py + 4, sl.s * .9, hue(v), { dim: k >= i, ring: k === i - 1 ? GOLD : null });
+            if (k < i) txt(st.top, px + 16 * sl.s, py - 16 * sl.s, "#" + (k + 1), { "font-size": 10, "font-weight": 800, fill: PURPLE });
+          });
+          txt(st.top, 320, 26, `count = ${i}`, { "font-size": 20, "font-weight": 800 });
+          st.end();
+          return { msg: !set.length ? `${name} is empty, so |${name}| = 0.` : i === 0 ? "Count each distinct worker exactly once." : i < set.length ? `Worker ${set[i - 1]} is number ${i}.` : `<b>|${name}| = ${set.length}</b>`,
+            math: card("Cardinality", line("|S| = number of distinct elements in a finite set S")) +
+              card("Result", setv(`${name} = ${fmt(set)}`) + `<div class="big">|${name}| = ${set.length}</div>`) +
+              card("Inclusion–exclusion", line(`|A| = ${A.length}, |B| = ${B.length}, |A ∩ B| = ${I.length}`) + line(`|A ∪ B| = |A| + |B| − |A ∩ B| = ${A.length} + ${B.length} − ${I.length} = <b>${N.length}</b>`)) };
+        } };
+      }
+
+      if (m === "pair") {
+        const a = G.a, b = G.b, same = a === b;
+        return { steps: 2, at(i) {
+          st.begin(640, 270);
+          [["1st position", 200], ["2nd position", 440]].forEach(([t, x]) => {
+            S("rect", { x: x - 60, y: 170, width: 120, height: 34, rx: 6, fill: "#e2e8f0" }, st.bg);
+            txt(st.bg, x, 192, t, { "font-weight": 700 });
+          });
+          txt(st.bg, 90, 160, "(", { "font-size": 110, fill: GRAY }); txt(st.bg, 320, 172, ",", { "font-size": 70, fill: GRAY }); txt(st.bg, 550, 160, ")", { "font-size": 110, fill: GRAY });
+          st.worker("first", a, i >= 1 ? 200 : 60, i >= 1 ? 124 : 232, 1.7, hue(a), { from: [60, 232] });
+          st.worker("second", b, i >= 2 ? 440 : 580, i >= 2 ? 124 : 232, 1.7, hue(b), { from: [580, 232] });
+          if (i === 2) txt(st.top, 320, 245, `(${a}, ${b})`, { "font-size": 26, "font-weight": 800 });
+          st.end();
+          return { msg: ["An ordered pair has a first and a second position.", `${a} takes the first position.`, `${b} takes the second position: the pair is <b>(${a}, ${b})</b>.`][i],
+            math: card("Ordered pair", line("(a, b) = (c, d) ⇔ a = c and b = d") + line("Kuratowski definition: (a, b) = {{a}, {a, b}}")) +
+              card("This pair", `<div class="big">(${a}, ${b})</div>` + line(`= ${same ? `{{${a}}}` : `{{${a}}, {${a}, ${b}}}`}`) + line(`(${a}, ${b}) ${same ? "=" : "≠"} (${b}, ${a}) ${same ? "because both positions hold the same element." : "because order matters."}`) + line(`As sets: {${a}, ${b}} = {${b}, ${a}}${same ? ` = {${a}}` : ""}, where order does not matter.`) +
+                line(`(${a}, ${b}) ${A.includes(a) && B.includes(b) ? "∈" : "∉"} A × B`)) };
+        } };
+      }
+
+      /* Cartesian product */
+      const [xn, yn_] = G.order === "AB" ? ["A", "B"] : ["B", "A"], X = G[xn], Y = G[yn_], total = X.length * Y.length;
+      const pairs = []; X.forEach(a => Y.forEach(b => pairs.push([a, b])));
+      let picked = null;
+      return { steps: total, at(i) {
+        const cw = Math.min(54, 560 / Y.length), ch = clamp(cw, 14, 40), x0 = 64, y0 = 66, s = Math.min(.8, cw / 36), sx = Math.min(.8, ch / 44);
+        st.begin(640, y0 + ch * X.length + 10);
+        txt(st.bg, 30, 24, `${xn} × ${yn_}`, { "font-weight": 800 });
+        Y.forEach((v, k) => st.worker("col" + v, v, x0 + k * cw + cw / 2, 34, s, hue(v), { title: `${yn_} element ${v}` }));
+        X.forEach((v, k) => st.worker("row" + v, v, 34, y0 + k * ch + ch / 2, sx, hue(v), { title: `${xn} element ${v}` }));
+        pairs.forEach(([a, b], k) => {
+          const c = k % Y.length, r = Math.floor(k / Y.length), on = k < i;
+          const g = S("g", { class: "clickable" }, st.edges);
+          S("rect", { x: x0 + c * cw + 1, y: y0 + r * ch + 1, width: cw - 2, height: ch - 2, rx: 3, fill: on ? (k === i - 1 ? "#fde68a" : "#dbeafe") : "#f8fafc", stroke: "#cbd5e1" }, g);
+          S("title", {}, g, `(${a}, ${b})`);
+          if (on && cw >= 34) txt(g, x0 + c * cw + cw / 2, y0 + r * ch + ch / 2 + 4, `${a},${b}`, { "font-size": Math.min(12, cw / 3.6) });
+          g.onclick = () => { picked = [a, b]; T.msg.innerHTML = `Selected cell: <b>(${a}, ${b})</b> with ${a} ∈ ${xn} and ${b} ∈ ${yn_}.`; };
+        });
+        st.end();
+        const last = i ? pairs[i - 1] : null;
+        return { msg: !i ? "Pair every element of the first set (rows) with every element of the second (columns). Click a cell to inspect it." : `Pair ${i}: <b>(${last[0]}, ${last[1]})</b>${i === total ? `. All ${total} pairs are built.` : ""}`,
+          math: card("Cartesian product", line("S × T = { (s, t) : s ∈ S and t ∈ T }") + line("|S × T| = |S| · |T|")) +
+            card("Result", `<div class="big">|${xn} × ${yn_}| = ${X.length} · ${Y.length} = ${total}</div>` + setv(`${xn} × ${yn_} = ${fmtPairs(pairs.slice(0, i), 120)}`)) +
+            card("Is it commutative?", line(`A × B ${sorted(A).join() === sorted(B).join() ? "= B × A here, because A = B." : "≠ B × A here: the positions swap."} Both have ${total} pairs.`)) };
+      } };
+    }
+  });
+
+/* ================= TAB 2: operations ================= */
+const OPS = {
+  union: ["A ∪ B", (a, b) => a || b, "{ x ∈ U : x ∈ A or x ∈ B }"],
+  inter: ["A ∩ B", (a, b) => a && b, "{ x ∈ U : x ∈ A and x ∈ B }"],
+  amb: ["A − B", (a, b) => a && !b, "{ x ∈ U : x ∈ A and x ∉ B }"],
+  bma: ["B − A", (a, b) => b && !a, "{ x ∈ U : x ∈ B and x ∉ A }"],
+  ac: ["Aᶜ", a => !a, "U − A = { x ∈ U : x ∉ A }"],
+  bc: ["Bᶜ", (a, b) => !b, "U − B = { x ∈ U : x ∉ B }"],
+  sym: ["A △ B", (a, b) => a !== b, "(A − B) ∪ (B − A)"],
+  dm1: ["(A ∪ B)ᶜ", (a, b) => !(a || b), "De Morgan: (A ∪ B)ᶜ = Aᶜ ∩ Bᶜ"],
+  dm2: ["(A ∩ B)ᶜ", (a, b) => !(a && b), "De Morgan: (A ∩ B)ᶜ = Aᶜ ∪ Bᶜ"]
+};
+const regionOf = v => { const a = G.A.includes(v), b = G.B.includes(v); return a && b ? "both" : a ? "a" : b ? "b" : "none"; };
+const REGC = { a: BLUE, b: ORANGE, both: PURPLE, none: GRAY };
+function vennPositions(groups) {
+  const R = 150, c1 = [245, 190], c2 = [395, 190];
+  const anchor = { a: [165, 190], both: [320, 190], b: [475, 190], none: [320, 350] };
+  for (let s = 46; s >= 14; s -= 2) {
+    const cand = { a: [], b: [], both: [], none: [] }, m = s * .42;
+    for (let row = 0, y = 48; y <= 352 - s / 2; y += s * 1.18, row++)
+      for (let x = 16 + s / 2 + (row % 2) * s * .25; x <= 624 - s / 2; x += s) {
+        const d1 = Math.hypot(x - c1[0], y - c1[1]), d2 = Math.hypot(x - c2[0], y - c2[1]);
+        const i1 = d1 < R - m, i2 = d2 < R - m, o1 = d1 > R + m, o2 = d2 > R + m;
+        if (y < 58 && (x < 200 || x > 440)) continue;
+        if (i1 && i2) cand.both.push([x, y]); else if (i1 && o2) cand.a.push([x, y]);
+        else if (i2 && o1) cand.b.push([x, y]); else if (o1 && o2) cand.none.push([x, y]);
+      }
+    if (s === 14 || Object.keys(groups).every(k => cand[k].length >= groups[k].length)) {
+      const out = {};
+      for (const k in groups) {
+        const d = p => Math.hypot(p[0] - anchor[k][0], p[1] - anchor[k][1]);
+        let pts = cand[k];
+        if (k !== "none") pts = pts.sort((p, q) => d(p) - d(q));
+        else pts = pts.sort((p, q) => Math.abs(q[0] - 320) - Math.abs(p[0] - 320) || p[1] - q[1]);
+        groups[k].forEach((v, i) => out[v] = pts[i % pts.length]);
+      }
+      return { pos: out, s: Math.min(.85, s / 42) };
+    }
+  }
+}
+makeTab("Set Operations",
+  "Workers stand in the region of the Venn diagram that matches their membership. Choose an operation and watch the selected workers walk into the result. <b>Click a worker</b> to move it: outside → only A → both → only B → outside.",
+  Object.entries(OPS).map(([k, v]) => [k, v[0]]),
+  {
+    config: setsConfig,
+    tools() { },
+    build(T) {
+      const st = T.stage, op = OPS[T.mode], { A, B } = G, Uv = U();
+      const inOp = v => op[1](A.includes(v), B.includes(v));
+      const result = Uv.filter(inOp);
+      const groups = { a: [], b: [], both: [], none: [] };
+      Uv.forEach(v => groups[regionOf(v)].push(v));
+      const layout = vennPositions(groups);
+      const note = h("div", {}, null);
+      T.extra.innerHTML = ""; T.extra.appendChild(note);
+      legend(T.extra, [[BLUE, "only in A"], [PURPLE, "in A ∩ B"], [ORANGE, "only in B"], [GRAY, "outside A ∪ B"]]);
+      const cycle = v => {
+        const next = { none: [true, false], a: [true, true], both: [false, true], b: [false, false] }[regionOf(v)];
+        const nA = sorted(next[0] ? [...G.A, v] : G.A.filter(x => x !== v)), nB = sorted(next[1] ? [...G.B, v] : G.B.filter(x => x !== v));
+        if (nA.length < MIN || nB.length < MIN) { T.msg.innerHTML = `<span class="no">A and B must each keep at least ${MIN} elements.</span>`; return; }
+        G.A = nA; G.B = nB; T.config.innerHTML = ""; setsConfig(T); T.render("final");
+      };
+      return { steps: result.length, at(i) {
+        const bench = slots(result.length, 20, 408, 600, 14, 44);
+        st.begin(640, 408 + Math.max(56, bench.height) + 14);
+        S("rect", { x: 6, y: 6, width: 628, height: 356, rx: 10, fill: "#f8fafc", stroke: "#475569" }, st.bg);
+        const C1 = `M95 190a150 150 0 1 0 300 0a150 150 0 1 0 -300 0`, C2 = `M245 190a150 150 0 1 0 300 0a150 150 0 1 0 -300 0`;
+        /* shade exactly the regions that belong to the operation */
+        const lensT = 190 - Math.sqrt(150 * 150 - 75 * 75), lensB = 380 - lensT, p1 = `320 ${lensT}`, p2 = `320 ${lensB}`, arc = "A150 150 0";
+        const shapes = {
+          none: `M6 6H634V362H6Z M${p1}${arc} 1 0 ${p2}${arc} 1 0 ${p1}Z`,
+          a: `M${p1}${arc} 1 0 ${p2}${arc} 0 1 ${p1}Z`,
+          b: `M${p1}${arc} 1 1 ${p2}${arc} 0 0 ${p1}Z`,
+          both: `M${p1}${arc} 0 1 ${p2}${arc} 0 1 ${p1}Z`
+        };
+        const bits = { none: [false, false], a: [true, false], b: [false, true], both: [true, true] };
+        for (const k in shapes) if (op[1](...bits[k])) S("path", { d: shapes[k], "fill-rule": "evenodd", fill: "#bfdbfe", opacity: .75 }, st.bg);
+        S("path", { d: C1, fill: "none", stroke: BLUE, "stroke-width": 3 }, st.bg);
+        S("path", { d: C2, fill: "none", stroke: ORANGE, "stroke-width": 3 }, st.bg);
+        txt(st.bg, 130, 46, `A (${A.length})`, { "font-weight": 800, fill: BLUE, "font-size": 16 });
+        txt(st.bg, 510, 46, `B (${B.length})`, { "font-weight": 800, fill: ORANGE, "font-size": 16 });
+        txt(st.bg, 24, 26, "U", { "font-weight": 800, "font-size": 16 });
+        S("rect", { x: 6, y: 372, width: 628, height: Math.max(56, bench.height) + 40, rx: 10, fill: "#dbeafe", "fill-opacity": .4, stroke: BLUE, "stroke-dasharray": "6 4" }, st.bg);
+        txt(st.bg, 18, 394, `Result: ${op[0]}`, { "text-anchor": "start", "font-weight": 800, fill: BLUE });
+        Uv.forEach(v => {
+          const k = result.indexOf(v), moved = k >= 0 && k < i, [px, py] = layout.pos[v], col = REGC[regionOf(v)];
+          st.worker("u" + v, v, px, py, layout.s, col, { click: () => cycle(v), dim: moved, ring: k >= 0 && k === i ? GOLD : null });
+          if (moved) { const [bx, by] = bench.at(k); st.worker("r" + v, v, bx, by, Math.min(bench.s, .85), col, { from: [px, py] }); }
+        });
+        st.end();
+        const I = A.filter(v => B.includes(v)), Un = sorted([...A, ...B]), Ac = Uv.filter(v => !A.includes(v)), Bc = Uv.filter(v => !B.includes(v));
+        let proof = "";
+        if (T.mode === "dm1" || T.mode === "dm2") {
+          const rhs = T.mode === "dm1" ? Ac.filter(v => Bc.includes(v)) : sorted([...Ac, ...Bc]);
+          proof = card("Verify De Morgan", setv(`Aᶜ = ${fmt(Ac)}`) + setv(`Bᶜ = ${fmt(Bc)}`) + setv(`${T.mode === "dm1" ? "Aᶜ ∩ Bᶜ" : "Aᶜ ∪ Bᶜ"} = ${fmt(rhs)}`) + line(`Both sides equal: ${yn(rhs.join() === result.join())}`));
+        }
+        const counts = {
+          union: `|A| + |B| − |A ∩ B| = ${A.length} + ${B.length} − ${I.length} = ${Un.length}`,
+          amb: `|A| − |A ∩ B| = ${A.length} − ${I.length} = ${result.length}`, bma: `|B| − |A ∩ B| = ${B.length} − ${I.length} = ${result.length}`,
+          ac: `|U| − |A| = ${G.N} − ${A.length} = ${result.length}`, bc: `|U| − |B| = ${G.N} − ${B.length} = ${result.length}`,
+          sym: `|A ∪ B| − |A ∩ B| = ${Un.length} − ${I.length} = ${result.length}`,
+          dm1: `|U| − |A ∪ B| = ${G.N} − ${Un.length} = ${result.length}`, dm2: `|U| − |A ∩ B| = ${G.N} − ${I.length} = ${result.length}`
+        }[T.mode];
+        const cur = i ? result[i - 1] : null;
+        return { msg: !result.length ? `No worker satisfies the rule, so <b>${op[0]} = ∅</b>.` : !i ? `The shaded region is ${op[0]}. Press Play to collect its workers.` :
+          `${cur} is ${A.includes(cur) ? "in" : "not in"} A and ${B.includes(cur) ? "in" : "not in"} B, so it belongs to ${op[0]}.${i === result.length ? ` <b>Done: ${result.length} element(s).</b>` : ""}`,
+          math: card("Definition", line(`${op[0]} = ${op[2]}`)) +
+            card("Sets", setv(`U = ${fmt(Uv)}`) + setv(`A = ${fmt(A)}`) + setv(`B = ${fmt(B)}`)) +
+            card("Result", setv(`<span class="big">${op[0]} = ${fmt(result)}</span>`) + line(`|${op[0]}| = <b>${result.length}</b>`) + (counts ? line(counts) : "")) +
+            card("Regions", line(`only A: ${fmt(groups.a)}`) + line(`A ∩ B: ${fmt(groups.both)}`) + line(`only B: ${fmt(groups.b)}`) + line(`neither: ${fmt(groups.none)}`)) + proof };
+      } };
+    }
+  });
+
+/* ================= TAB 3: functions ================= */
+const defaultFn = () => {
+  const X = range(1, 10), f = {}, g = {};
+  X.forEach(x => f[x] = (3 * x) % 10 + 1);
+  X.forEach(y => g[y] = (y % 5) + 1);
+  return { X, Y: range(1, 10), Z: range(1, 10), f, g, sel: null };
+};
+const F = defaultFn();
+function tidyFn() {
+  const fix = (map, dom, cod) => { for (const k in map) if (!dom.includes(+k) || !cod.includes(map[k])) delete map[k]; };
+  fix(F.f, F.X, F.Y); fix(F.g, F.Y, F.Z);
+}
+function analyse(map, dom, cod) {
+  const unmapped = dom.filter(x => map[x] === undefined), pre = {};
+  cod.forEach(y => pre[y] = []);
+  dom.forEach(x => { if (map[x] !== undefined) pre[map[x]].push(x); });
+  const clashes = cod.filter(y => pre[y].length > 1), missed = cod.filter(y => !pre[y].length);
+  const isFn = !unmapped.length, inj = isFn && !clashes.length, sur = isFn && !missed.length;
+  return { unmapped, pre, clashes, missed, isFn, inj, sur, bij: inj && sur };
+}
+function preset(kind) {
+  const n = F.X.length;
+  let m = n;
+  if (kind === "inj") m = Math.min(MAX, n + 2);
+  if (kind === "sur") m = Math.max(MIN, n - 3);
+  if (kind === "inj" && n === MAX) F.X = F.X.slice(0, MAX - 2);
+  F.Y = range(1, m); F.f = {};
+  const X = F.X, Y = F.Y;
+  if (kind === "bij" || kind === "inj") { const p = shuffle([...Y]); X.forEach((x, i) => F.f[x] = p[i]); }
+  if (kind === "sur") { const p = shuffle([...X]); p.forEach((x, i) => F.f[x] = i < Y.length ? Y[i] : Y[Math.floor(Math.random() * Y.length)]); }
+  if (kind === "none") X.forEach((x, i) => F.f[x] = Y[Math.floor(i / 2)]);
+  if (kind === "notfn") { const p = shuffle([...Y]); X.forEach((x, i) => { if (i % 4) F.f[x] = p[i]; }); }
+  tidyFn(); F.sel = null;
+}
+const PROPS = r => `${yn(r.inj, "injective", "not injective")} &nbsp; ${yn(r.sur, "surjective", "not surjective")} &nbsp; ${yn(r.bij, "bijective", "not bijective")}`;
+function explain(r, name, D, C) {
+  let s = "";
+  s += line(r.isFn ? `Function ${D} → ${C}: ${yn(true)} every input has exactly one output.` : `Function: ${yn(false)} ${fmt(r.unmapped)} ${r.unmapped.length > 1 ? "have" : "has"} no output, so ${name} is not a function on ${D}.`);
+  if (!r.isFn) return s;
+  s += line(`Injective: ${yn(r.inj)} ` + (r.inj ? "different inputs always give different outputs." : r.clashes.slice(0, 6).map(y => r.pre[y].map(x => `${name}(${x})`).join(" = ") + ` = ${y}`).join("; ") + (r.clashes.length > 6 ? " …" : "")));
+  s += line(`Surjective: ${yn(r.sur)} ` + (r.sur ? `every element of ${C} is reached.` : `${fmt(r.missed)} in ${C} ${r.missed.length > 1 ? "have" : "has"} no pre-image.`));
+  s += line(`Bijective: ${yn(r.bij)} ` + (r.bij ? "one-to-one and onto." : "needs both injective and surjective."));
+  return s;
+}
+const mapTable = (dom, name, val) => `<div class="tw"><table><tr><th>x</th>${dom.map(x => `<td>${x}</td>`).join("")}</tr><tr><th>${name}</th>${dom.map(x => `<td>${val(x) ?? "—"}</td>`).join("")}</tr></table></div>`;
+makeTab("Functions",
+  "A function f: X → Y gives <b>every</b> element of X <b>exactly one</b> element of Y. To edit a mapping, click a worker on the left of the arrow, then a worker on the right. Click the current target again to remove the arrow.",
+  [["props", "Injective / Surjective / Bijective"], ["inverse", "Inverse function"], ["compose", "Composition g∘f"]],
+  {
+    config(T) {
+      const r = h("div", { class: "row" }, T.config);
+      btn(r, "↺ Reset defaults", () => { Object.assign(F, defaultFn()); T.open("final"); });
+      h("span", { class: "note", html: "Presets for f:" }, r);
+      [["bij", "Bijection"], ["inj", "Injective, not onto"], ["sur", "Onto, not injective"], ["none", "Neither"], ["notfn", "Not a function"]].forEach(([k, t]) =>
+        btn(r, t, () => {
+          if (k === "sur" && F.X.length <= MIN) { T.msg.innerHTML = "With |X| = 2 and |Y| ≥ 2, an onto function is automatically one-to-one. Add more elements to X first."; return; }
+          preset(k); T.open("play");
+        }));
+      const upd = name => v => { F[name] = v; tidyFn(); F.sel = null; T.render(); };
+      ["X", "Y", "Z"].forEach(n => setEditor(T.config, n, () => F[n], upd(n), () => [1, 99]));
+    },
+    tools(T) {
+      const which = T.mode === "compose" ? choose(T.tools, "Edit", [["f", "f: X → Y"], ["g", "g: Y → Z"]], "f", () => fill()) : null;
+      const xs = h("select", { "aria-label": "input" }, T.tools), ys = h("select", { "aria-label": "output" }, T.tools);
+      T.tools.insertBefore(document.createTextNode("Set "), xs);
+      T.tools.insertBefore(document.createTextNode(" ↦ "), ys);
+      const fill = () => {
+        const g = which && which.value === "g", D = g ? F.Y : F.X, C = g ? F.Z : F.Y;
+        xs.innerHTML = D.map(v => `<option>${v}</option>`).join("");
+        ys.innerHTML = `<option value="">(none)</option>` + C.map(v => `<option>${v}</option>`).join("");
+      };
+      fill();
+      btn(T.tools, "Set mapping", () => {
+        const g = which && which.value === "g", map = g ? F.g : F.f;
+        tidyFn();
+        if (ys.value === "") delete map[+xs.value]; else map[+xs.value] = +ys.value;
+        T.render("final");
+      });
+    },
+    build(T) {
+      const st = T.stage, m = T.mode, { X, Y, Z, f, g } = F;
+      tidyFn(); T.extra.innerHTML = "";
+      const rf = analyse(f, X, Y), rg = analyse(g, Y, Z);
+      const cols = m === "compose" ? [["X", X, 80, BLUE], ["Y", Y, 320, ORANGE], ["Z", Z, 560, GREEN]] : [["X", X, 140, BLUE], ["Y", Y, 500, ORANGE]];
+      const rows = Math.max(...cols.map(c => c[1].length)), rh = rows <= 12 ? 52 : Math.max(22, 624 / rows), s = Math.min(.95, rh / 50);
+      const H = 52 + rows * rh + 12;
+      const P = {};
+      cols.forEach(([n, set, x]) => set.forEach((v, i) => P[n + v] = [x, 52 + (i + (rows - set.length) / 2) * rh + rh / 2]));
+      const click = (n, v) => () => {
+        if (n === "X") F.sel = F.sel && F.sel[0] === "X" && F.sel[1] === v ? null : ["X", v];
+        else if (n === "Y") {
+          if (F.sel && F.sel[0] === "X") { const x = F.sel[1]; f[x] === v ? delete f[x] : f[x] = v; F.sel = null; }
+          else if (m === "compose") F.sel = F.sel && F.sel[1] === v && F.sel[0] === "Y" ? null : ["Y", v];
+          else { T.msg.innerHTML = "Click an element of X first, then its image in Y."; return; }
+        } else {
+          if (F.sel && F.sel[0] === "Y") { const y = F.sel[1]; g[y] === v ? delete g[y] : g[y] = v; F.sel = null; }
+          else { T.msg.innerHTML = "Click an element of Y first, then its image in Z."; return; }
+        }
+        T.render(F.sel ? "keep" : "final");
+      };
+      const path = (a, b) => `M${a[0] + 16 * s} ${a[1]}L${b[0] - 18 * s} ${b[1]}`;
+      const back = (a, b) => `M${a[0] - 16 * s} ${a[1]}L${b[0] + 18 * s} ${b[1]}`;
+      function scene(rings) {
+        st.begin(640, H);
+        cols.forEach(([n, set, x, c]) => {
+          S("rect", { x: x - 50, y: 8, width: 100, height: H - 14, rx: 40, fill: c, "fill-opacity": .06, stroke: c }, st.bg);
+          txt(st.bg, x, 32, n, { "font-weight": 800, "font-size": 18, fill: c });
+          set.forEach(v => st.worker(n + v, v, P[n + v][0], P[n + v][1], s, hue(v), { click: click(n, v), title: `${n}: ${v}`, ring: F.sel && F.sel[0] === n && F.sel[1] === v ? GOLD : rings(n, v) }));
+        });
+      }
+      const token = (a, b, color) => {
+        const c = S("circle", { r: 6, fill: color }, st.top);
+        S("animate", { attributeName: "cx", values: `${a[0]};${b[0]}`, dur: "0.8s", fill: "freeze", begin: "indefinite" }, c).beginElement?.();
+        S("animate", { attributeName: "cy", values: `${a[1]};${b[1]}`, dur: "0.8s", fill: "freeze", begin: "indefinite" }, c).beginElement?.();
+        c.setAttribute("cx", b[0]); c.setAttribute("cy", b[1]);
+      };
+
+      if (m === "props") return { steps: X.length, at(i) {
+        const done = X.slice(0, i), hit = {}; done.forEach(x => { if (f[x] !== undefined) (hit[f[x]] = hit[f[x]] || []).push(x); });
+        const final = i === X.length;
+        scene((n, v) => n === "Y" ? (hit[v] ? (hit[v].length > 1 ? RED : GREEN) : final ? GOLD : null) : final && f[v] === undefined ? RED : null);
+        done.forEach(x => { if (f[x] !== undefined) st.edge(`f${x}>${f[x]}`, path(P["X" + x], P["Y" + f[x]]), hit[f[x]].length > 1 ? RED : BLUE, { w: 2 }); });
+        const x = X[i - 1];
+        if (i && f[x] !== undefined) token(P["X" + x], P["Y" + f[x]], GOLD);
+        st.end();
+        legend((T.extra.innerHTML = "", T.extra), [[GREEN, "reached once"], [RED, "collision / no output"], [GOLD, "never reached"]]);
+        const msg = !i ? "Press Play to send each input along its arrow." : (f[x] === undefined ? `<span class="no">${x} has no image: f is not a function.</span>` :
+          `f(${x}) = ${f[x]}.` + (hit[f[x]].length > 1 ? ` <span class="no">${f[x]} was already used by ${hit[f[x]].filter(a => a !== x).join(", ")}: not one-to-one.</span>` : "")) + (final ? `<br><b>${PROPS(rf)}</b>` : "");
+        return { msg, math: card("Definitions", line("Injective: f(a) = f(b) ⇒ a = b") + line("Surjective: ∀y ∈ Y ∃x ∈ X with f(x) = y") + line("Bijective: injective and surjective")) +
+          card("f: X → Y", mapTable(X, "f(x)", v => f[v]) + line(`|X| = ${X.length}, |Y| = ${Y.length}, range = ${fmt(sorted(X.map(v => f[v]).filter(v => v !== undefined)))}`)) +
+          card("Why", explain(rf, "f", "X", "Y")) +
+          card("Size limits", line(X.length > Y.length ? "|X| > |Y|: by the pigeonhole principle no function X → Y can be injective." : X.length < Y.length ? "|X| < |Y|: no function X → Y can be surjective." : "|X| = |Y|: for functions between finite sets of equal size, injective ⇔ surjective ⇔ bijective.")) };
+      } };
+
+      if (m === "inverse") return { steps: rf.bij ? Y.length : 0, at(i) {
+        const rev = rf.bij ? Y.slice(0, i) : [];
+        const bad = y => rf.pre[y].length !== 1;
+        scene((n, v) => n === "Y" ? (rf.bij ? (rev.includes(v) ? PURPLE : null) : bad(v) ? RED : null) : rf.bij ? (rev.some(y => rf.pre[y][0] === v) ? PURPLE : null) : f[v] === undefined ? RED : null);
+        if (rf.bij) {
+          X.forEach(x => { if (!rev.includes(f[x])) st.edge(`f${x}>${f[x]}`, path(P["X" + x], P["Y" + f[x]]), BLUE, { op: .35 }); });
+          rev.forEach(y => st.edge(`inv${y}`, back(P["Y" + y], P["X" + rf.pre[y][0]]), PURPLE, { w: 2.5 }));
+          if (i) token(P["Y" + Y[i - 1]], P["X" + rf.pre[Y[i - 1]][0]], GOLD);
+        } else X.forEach(x => { if (f[x] !== undefined) st.edge(`f${x}>${f[x]}`, back(P["Y" + f[x]], P["X" + x]), bad(f[x]) ? RED : GRAY); });
+        st.end();
+        const y = Y[i - 1];
+        const why = !rf.isFn ? "f is not even a function on X." : [rf.clashes.length ? `${rf.clashes[0]} would have to map back to ${rf.pre[rf.clashes[0]].join(" and ")} at once` : "", rf.missed.length ? `${rf.missed[0]} has nothing to map back to` : ""].filter(Boolean).join(", and ") + ".";
+        return { msg: rf.bij ? (!i ? "f is a bijection, so every arrow can be turned around. Press Play." : `f(${rf.pre[y][0]}) = ${y}, so f⁻¹(${y}) = ${rf.pre[y][0]}.${i === Y.length ? " <b>The inverse is complete.</b>" : ""}`) : `<span class="no">No inverse function exists:</span> ${why} Try the “Bijection” preset.`,
+          math: card("Inverse function", line("f⁻¹: Y → X exists ⇔ f is a bijection") + line("f⁻¹(y) = x ⇔ f(x) = y") + line("f⁻¹ ∘ f = id<sub>X</sub> and f ∘ f⁻¹ = id<sub>Y</sub>")) +
+            card("f", mapTable(X, "f(x)", v => f[v])) +
+            (rf.bij ? card("f⁻¹", mapTable(Y, "f⁻¹(y)", v => rf.pre[v][0]).replace("<th>x</th>", "<th>y</th>") + line(`Check: f⁻¹(f(${X[0]})) = f⁻¹(${f[X[0]]}) = ${rf.pre[f[X[0]]][0]} ✓`)) : card("Why not", explain(rf, "f", "X", "Y"))) };
+      } };
+
+      const gf = {}; X.forEach(x => { if (f[x] !== undefined && g[f[x]] !== undefined) gf[x] = g[f[x]]; });
+      const rc = analyse(gf, X, Z);
+      return { steps: X.length, at(i) {
+        const a = i ? X[i - 1] : null, b = a !== null ? f[a] : undefined, c = b !== undefined ? g[b] : undefined;
+        scene((n, v) => (n === "X" && v === a) || (n === "Y" && v === b) || (n === "Z" && v === c) ? GOLD : null);
+        X.forEach(x => { if (f[x] !== undefined) st.edge(`f${x}>${f[x]}`, path(P["X" + x], P["Y" + f[x]]), BLUE, { op: x === a ? 1 : .22, w: x === a ? 3.5 : 1.5 }); });
+        Y.forEach(y => { if (g[y] !== undefined) st.edge(`g${y}>${g[y]}`, path(P["Y" + y], P["Z" + g[y]]), GREEN, { op: y === b ? 1 : .22, w: y === b ? 3.5 : 1.5 }); });
+        txt(st.top, 200, 32, "f →", { "font-weight": 800, fill: BLUE }); txt(st.top, 440, 32, "g →", { "font-weight": 800, fill: GREEN });
+        if (a !== null && b !== undefined) token(P["X" + a], P["Y" + b], GOLD);
+        if (c !== undefined) token(P["Y" + b], P["Z" + c], PURPLE);
+        st.end();
+        return { msg: !i ? "Composition applies f first, then g. Press Play to follow each element." : b === undefined ? `<span class="no">f(${a}) is undefined.</span>` : c === undefined ? `f(${a}) = ${b}, but <span class="no">g(${b}) is undefined.</span>` : `(g∘f)(${a}) = g(f(${a})) = g(${b}) = <b>${c}</b>`,
+          math: card("Composition", line("(g ∘ f)(x) = g(f(x)), with f: X → Y and g: Y → Z") + line("If f, g are both injective (surjective), so is g ∘ f.") + line("Order matters: in general g ∘ f ≠ f ∘ g.")) +
+            card("f", mapTable(X, "f(x)", v => f[v])) + card("g", mapTable(Y, "g(y)", v => g[v]).replace("<th>x</th>", "<th>y</th>")) +
+            card("g ∘ f: X → Z", mapTable(X, "(g∘f)(x)", v => X.indexOf(v) < i ? gf[v] : "·")) +
+            card("Properties", line(`f: ${rf.isFn ? PROPS(rf) : yn(false, "", "not a function")}`) + line(`g: ${rg.isFn ? PROPS(rg) : yn(false, "", "not a function")}`) + line(`g∘f: ${rc.isFn ? PROPS(rc) : yn(false, "", "not defined on all of X")}`)) };
+      } };
+    }
+  });
+
+/* ================= relation maths (matrices indexed like the element list) ================= */
+const M0 = n => Array.from({ length: n }, () => new Array(n).fill(false));
+const toM = (S_, R) => S_.map(a => S_.map(b => R.has(key(a, b))));
+const toPairs = (S_, M) => { const out = []; M.forEach((r, i) => r.forEach((v, j) => { if (v) out.push([S_[i], S_[j]]); })); return out; };
+const compose = (P_, Q) => {             // first P then Q
+  const n = P_.length, out = M0(n);
+  for (let i = 0; i < n; i++) for (let k = 0; k < n; k++) if (P_[i][k]) for (let j = 0; j < n; j++) if (Q[k][j]) out[i][j] = true;
+  return out;
+};
+function props(M) {
+  const n = M.length, r = { reflexive: null, symmetric: null, antisymmetric: null, transitive: null };
+  for (let i = 0; i < n; i++) if (!M[i][i]) { r.reflexive = { missing: [[i, i]], have: [] }; break; }
+  outer: for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (M[i][j] && !M[j][i]) { r.symmetric = { have: [[i, j]], missing: [[j, i]] }; break outer; }
+  outer: for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (M[i][j] && M[j][i]) { r.antisymmetric = { have: [[i, j], [j, i]], missing: [] }; break outer; }
+  outer: for (let i = 0; i < n; i++) for (let k = 0; k < n; k++) if (M[i][k]) for (let j = 0; j < n; j++) if (M[k][j] && !M[i][j]) { r.transitive = { have: [[i, k], [k, j]], missing: [[i, j]] }; break outer; }
+  return r;                              // null = property holds, otherwise a counterexample
+}
+function propText(S_, r, name) {
+  const p = x => `(${S_[x[0]]},${S_[x[1]]})`;
+  switch (name) {
+    case "reflexive": return r ? `${p(r.missing[0])} is missing, but every a needs (a,a).` : "every element is related to itself.";
+    case "symmetric": return r ? `${p(r.have[0])} ∈ R but ${p(r.missing[0])} ∉ R.` : "every arrow has a return arrow.";
+    case "antisymmetric": return r ? `both ${p(r.have[0])} and ${p(r.have[1])} ∈ R although the elements differ.` : "no two different elements point to each other.";
+    default: return r ? `${p(r.have[0])} and ${p(r.have[1])} ∈ R but ${p(r.missing[0])} ∉ R.` : "whenever a→b and b→c, also a→c.";
+  }
+}
+const propCard = (S_, pr) => card("The four properties", ["reflexive", "symmetric", "antisymmetric", "transitive"].map(n =>
+  line(`<b>${n[0].toUpperCase() + n.slice(1)}:</b> ${yn(!pr[n])} <span class="note">${propText(S_, pr[n], n)}</span>`)).join(""));
+/* ordered list of pairs each closure adds, with reasons */
+function closureSteps(S_, M, type) {
+  const n = M.length, C = M.map(r => r.slice()), steps = [];
+  const add = (i, j, why) => { if (!C[i][j]) { C[i][j] = true; steps.push({ i, j, why }); } };
+  if (type === "r" || type === "e") for (let i = 0; i < n; i++) add(i, i, `reflexive: add (${S_[i]},${S_[i]})`);
+  if (type === "s" || type === "e") for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (C[i][j]) add(j, i, `symmetric: (${S_[i]},${S_[j]}) needs (${S_[j]},${S_[i]})`);
+  if (type === "t" || type === "e") for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) if (C[i][k]) for (let j = 0; j < n; j++) if (C[k][j]) add(i, j, `transitive: (${S_[i]},${S_[k]}) and (${S_[k]},${S_[j]}) give (${S_[i]},${S_[j]})`);
+  return { C, steps };
+}
+function classesOf(M) {
+  const seen = new Set(), out = [];
+  M.forEach((r, i) => { if (seen.has(i)) return; const c = []; r.forEach((v, j) => { if (v) { c.push(j); seen.add(j); } }); out.push(c); });
+  return out;
+}
+
+/* ================= TAB 4: relations ================= */
+const RPRE = {
+  mod3: ["a ≡ b (mod 3)", (a, b) => (a - b) % 3 === 0], mod2: ["a ≡ b (mod 2)", (a, b) => (a - b) % 2 === 0],
+  le: ["a ≤ b", (a, b) => a <= b], lt: ["a &lt; b", (a, b) => a < b], div: ["a divides b", (a, b) => a !== 0 && b % a === 0],
+  near: ["|a − b| ≤ 1", (a, b) => Math.abs(a - b) <= 1], succ: ["b = a + 1", (a, b) => b === a + 1],
+  id: ["identity a = b", (a, b) => a === b], empty: ["empty relation", () => false], all: ["universal relation", () => true],
+  rand: ["random", () => Math.random() < .12]
+};
+const build = (S_, k) => { const R = new Set(); S_.forEach(a => S_.forEach(b => { if (RPRE[k][1](a, b)) R.add(key(a, b)); })); return R; };
+const defaultRel = () => { const S_ = range(1, 10); return { S: S_, R: new Set(["1,2", "2,3", "3,4", "4,1", "5,6", "6,5", "7,8", "8,9", "10,10", "1,1"]), T: build(S_, "succ"), sel: null, op: "union", k: 2, type: "t", pre: "", pre2: "succ" }; };
+const Q = defaultRel();
+function pruneRel() { for (const R of [Q.R, Q.T]) for (const k of [...R]) { const [a, b] = unkey(k); if (!Q.S.includes(a) || !Q.S.includes(b)) R.delete(k); } }
+function drawMatrix(svg, S_, M, o = {}) {
+  const n = S_.length, cell = Math.min(34, 590 / n), x0 = 40, y0 = 40, W = 640;
+  svg.textContent = ""; svg.setAttribute("viewBox", `0 0 ${W} ${y0 + n * cell + 8}`);
+  txt(svg, 4, 18, o.name || "M_R", { "font-weight": 800, "text-anchor": "start" });
+  S_.forEach((v, i) => {
+    if (n <= 30 || i % 2 === 0) { txt(svg, x0 + i * cell + cell / 2, y0 - 8, v, { "font-size": Math.min(13, cell * .9), "font-weight": 700, fill: hue(v) }); txt(svg, x0 - 8, y0 + i * cell + cell / 2 + 4, v, { "font-size": Math.min(13, cell * .9), "font-weight": 700, "text-anchor": "end", fill: hue(v) }); }
+  });
+  M.forEach((row, i) => row.forEach((val, j) => {
+    const c = o.color ? o.color(i, j, val) : val ? BLUE : null;
+    const r = S("rect", { x: x0 + j * cell, y: y0 + i * cell, width: cell, height: cell, fill: c || (i === j ? "#f1f5f9" : "#fff"), stroke: "#cbd5e1", class: o.click ? "clickable" : "" }, svg);
+    S("title", {}, r, `(${S_[i]}, ${S_[j]}) = ${val ? 1 : 0}`);
+    if (o.click) r.onclick = () => o.click(i, j);
+    if (cell >= 22) txt(svg, x0 + j * cell + cell / 2, y0 + i * cell + cell / 2 + 4, val ? 1 : 0, { "font-size": 12, fill: c ? "#fff" : "#94a3b8", "pointer-events": "none" });
+  }));
+}
+/* directed graph with workers on a circle */
+function drawGraph(st, S_, pairs, o = {}) {
+  const n = S_.length, cx = 320, cy = 280, R = n <= 3 ? 120 : 228, s = n <= 12 ? .95 : clamp(1300 / n / 44, .48, .95);
+  const pos = {}; S_.forEach((v, i) => { const a = -Math.PI / 2 + 2 * Math.PI * i / n; pos[v] = [cx + R * Math.cos(a), cy + R * Math.sin(a), a]; });
+  const has = new Set(pairs.map(p => key(p[0], p[1]))), rad = 24 * s;
+  st.begin(640, 560);
+  const many = pairs.length > 120;
+  pairs.forEach(([a, b]) => {
+    const st_ = o.style ? o.style(a, b) : {}, color = st_.color || BLUE, opt = { w: st_.w || 1.6, op: st_.op ?? (many ? .35 : .9), dash: st_.dash };
+    const [x1, y1, ang] = pos[a], [x2, y2] = pos[b];
+    let d;
+    if (a === b) {
+      const ux = Math.cos(ang), uy = Math.sin(ang), px = -uy, py = ux, bx = x1 + ux * rad * .8, by = y1 + uy * rad * .8, L = 34 * s + 8;
+      d = `M${bx + px * 7} ${by + py * 7}C${bx + ux * L + px * L * .8} ${by + uy * L + py * L * .8} ${bx + ux * L - px * L * .8} ${by + uy * L - py * L * .8} ${bx - px * 7} ${by - py * 7}`;
+    } else {
+      const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, bend = has.has(key(b, a)) ? 18 : 0;
+      const mx = (x1 + x2) / 2 - uy * bend, my = (y1 + y2) / 2 + ux * bend;
+      const l1 = Math.hypot(mx - x1, my - y1), l2 = Math.hypot(mx - x2, my - y2);
+      d = `M${x1 + (mx - x1) / l1 * rad} ${y1 + (my - y1) / l1 * rad}Q${mx} ${my} ${x2 + (mx - x2) / l2 * rad} ${y2 + (my - y2) / l2 * rad}`;
+    }
+    st.edge(`e${a}>${b}`, d, color, opt);
+  });
+  S_.forEach(v => st.worker("n" + v, v, pos[v][0], pos[v][1], s, o.color ? o.color(v) : hue(v), { click: o.click && (() => o.click(v)), ring: o.ring ? o.ring(v) : null }));
+  st.end();
+}
+makeTab("Relations",
+  "A relation R on S is any subset of S × S. An arrow a → b means (a, b) ∈ R. To edit R in the Representation view, <b>click worker a, then worker b</b> (a self-loop needs two clicks on the same worker) or click a matrix cell. In every view you can load an example or add and remove pairs below the graph.",
+  [["rep", "Representation & properties"], ["ops", "Operations"], ["power", "Powers Rⁿ"], ["closure", "Closures"], ["equiv", "Equivalence & partitions"], ["poset", "Posets"]],
+  {
+    config(T) {
+      const r = h("div", { class: "row" }, T.config);
+      choose(r, "Load R =", [["", "custom / current"], ...Object.entries(RPRE).map(([k, v]) => [k, v[0]])], Q.pre, k => { if (!k) return; Q.pre = k; Q.R = build(Q.S, k); Q.sel = null; T.render("final"); });
+      btn(r, "↺ Reset defaults", () => { Object.assign(Q, defaultRel()); T.open("final"); });
+      setEditor(T.config, "S", () => Q.S, v => { Q.S = v; pruneRel(); if (Q.pre && Q.pre !== "rand") Q.R = build(v, Q.pre); Q.T = build(v, Q.pre2); Q.sel = null; T.render(); }, () => [1, 99]);
+      const e = h("div", { class: "row editor" }, T.config);
+      const a = h("input", { type: "number", placeholder: "a", "aria-label": "pair first" }, e), b = h("input", { type: "number", placeholder: "b", "aria-label": "pair second" }, e);
+      const err = h("span", { class: "err" }, e);
+      const edit = add => {
+        const x = +a.value, y = +b.value;
+        if (!a.value || !b.value || !Q.S.includes(x) || !Q.S.includes(y)) { err.textContent = "Both a and b must be elements of S."; return; }
+        err.textContent = ""; add ? Q.R.add(key(x, y)) : Q.R.delete(key(x, y)); Q.pre = ""; T.render();
+      };
+      btn(e, "Add (a,b)", () => edit(true)); btn(e, "Remove (a,b)", () => edit(false));
+    },
+    tools(T) {
+      const m = T.mode, redo = () => T.render("play");
+      if (m === "ops") {
+        choose(T.tools, "Operation", [["union", "R ∪ T"], ["inter", "R ∩ T"], ["diff", "R − T"], ["diff2", "T − R"], ["comp", "Complement of R"], ["inv", "Inverse R⁻¹"], ["compose", "Composition T ∘ R"]], Q.op, v => { Q.op = v; redo(); });
+        choose(T.tools, "T =", Object.entries(RPRE).map(([k, v]) => [k, v[0]]), Q.pre2, v => { Q.pre2 = v; Q.T = build(Q.S, v); redo(); });
+      }
+      if (m === "power") field(T.tools, "Highest power n =", Q.k, v => { Q.k = v; redo(); }, { min: 2, max: MAX });
+      if (m === "closure") choose(T.tools, "Closure", [["r", "Reflexive r(R)"], ["s", "Symmetric s(R)"], ["t", "Transitive t(R) (Warshall)"], ["e", "Equivalence (all three)"]], Q.type, v => { Q.type = v; redo(); });
+    },
+    build(T) {
+      const st = T.stage, m = T.mode, S_ = Q.S;
+      pruneRel();
+      const M = toM(S_, Q.R), pr = props(M), pairs = toPairs(S_, M), idx = v => S_.indexOf(v);
+      T.extra.innerHTML = "";
+      const click = v => {
+        if (Q.sel === null) { Q.sel = v; T.render("keep"); T.msg.innerHTML = `Selected a = ${v}. Now click b to add or remove (${v}, b).`; return; }
+        const k = key(Q.sel, v); Q.R.has(k) ? Q.R.delete(k) : Q.R.add(k); Q.sel = null; Q.pre = ""; T.render("final");
+      };
+      const cellClick = (i, j) => { const k = key(S_[i], S_[j]); Q.R.has(k) ? Q.R.delete(k) : Q.R.add(k); Q.pre = ""; Q.sel = null; T.render("final"); };
+      const ring = v => Q.sel === v ? GOLD : null;
+      const mh = () => { const box = h("div", {}, T.extra); return S("svg", { role: "img", "aria-label": "adjacency matrix" }, box); };
+      const relCard = () => card("Relation R", setv(`S = ${fmt(S_)}`) + setv(`R = ${fmtPairs(pairs, 100)}`) + line(`|R| = ${pairs.length} of ${S_.length ** 2} possible pairs`) +
+        line(`Domain = ${fmt(sorted(pairs.map(p => p[0])))}`) + line(`Range = ${fmt(sorted(pairs.map(p => p[1])))}`));
+      const has = (list, a, b) => list.some(p => S_[p[0]] === a && S_[p[1]] === b);
+
+      if (m === "rep") {
+        const svg = mh(), names = ["reflexive", "symmetric", "antisymmetric", "transitive"];
+        return { steps: 4, at(i) {
+          const name = i ? names[i - 1] : null, ce = name ? pr[name] : null;
+          const miss = ce ? ce.missing : [], hv = ce ? ce.have : [];
+          const extra = miss.map(p => [S_[p[0]], S_[p[1]]]).filter(p => !Q.R.has(key(...p)));
+          drawGraph(st, S_, [...pairs, ...extra], { click, ring, style: (a, b) => !Q.R.has(key(a, b)) ? { color: RED, dash: "6 4", w: 3, op: 1 } : has(hv, a, b) ? { color: ORANGE, w: 4, op: 1 } : {} });
+          drawMatrix(svg, S_, M, { click: cellClick, color: (x, y, v) => miss.some(p => p[0] === x && p[1] === y) ? RED : hv.some(p => p[0] === x && p[1] === y) ? ORANGE : v ? BLUE : null });
+          return { msg: !i ? "Press Play or Next Step to test the four properties one by one." : `<b>${name}:</b> ${yn(!ce)} ${propText(S_, ce, name)}`,
+            math: relCard() + propCard(S_, pr) + card("Definitions", line("Reflexive: ∀a, (a,a) ∈ R") + line("Symmetric: (a,b) ∈ R ⇒ (b,a) ∈ R") + line("Antisymmetric: (a,b),(b,a) ∈ R ⇒ a = b") + line("Transitive: (a,b),(b,c) ∈ R ⇒ (a,c) ∈ R")) };
+        } };
+      }
+
+      if (m === "ops") {
+        const Tm = toM(S_, Q.T), inv = M.map((r, i) => r.map((_, j) => M[j][i]));
+        const f = { union: (i, j) => M[i][j] || Tm[i][j], inter: (i, j) => M[i][j] && Tm[i][j], diff: (i, j) => M[i][j] && !Tm[i][j], diff2: (i, j) => Tm[i][j] && !M[i][j], comp: (i, j) => !M[i][j], inv: (i, j) => inv[i][j] }[Q.op];
+        const Res = Q.op === "compose" ? compose(M, Tm) : M.map((r, i) => r.map((_, j) => f(i, j)));
+        const out = toPairs(S_, Res), label = { union: "R ∪ T", inter: "R ∩ T", diff: "R − T", diff2: "T − R", comp: "R̅", inv: "R⁻¹", compose: "T ∘ R" }[Q.op];
+        const def = { union: "pairs in R or T", inter: "pairs in both R and T", diff: "pairs in R but not T", diff2: "pairs in T but not R", comp: "(S × S) − R", inv: "{ (b,a) : (a,b) ∈ R }", compose: "{ (a,c) : ∃b, (a,b) ∈ R and (b,c) ∈ T }" }[Q.op];
+        const color = (a, b) => { const x = Q.R.has(key(a, b)), y = Q.T.has(key(a, b)); return ["inv", "comp", "compose"].includes(Q.op) ? PURPLE : x && y ? PURPLE : x ? BLUE : ORANGE; };
+        const svg = mh();
+        legend(T.extra, ["inv", "comp", "compose"].includes(Q.op) ? [[PURPLE, "result pair"]] : [[BLUE, "from R only"], [ORANGE, "from T only"], [PURPLE, "in both"]]);
+        return { steps: out.length, at(i) {
+          const shown = out.slice(0, i), set = new Set(shown.map(p => key(...p)));
+          drawGraph(st, S_, shown, { style: (a, b) => ({ color: color(a, b) }) });
+          drawMatrix(svg, S_, Res.map((r, x) => r.map((v, y) => v && set.has(key(S_[x], S_[y])))), { name: label, color: (x, y, v) => v ? color(S_[x], S_[y]) : null });
+          let msg = `Result ${label}: ${def}. Press Play to build it.`;
+          if (!out.length) msg = `<b>${label} = ∅</b>`;
+          else if (i) {
+            const [a, b] = out[i - 1];
+            if (Q.op === "compose") { const k = S_.findIndex((_, k) => M[idx(a)][k] && Tm[k][idx(b)]); msg = `(${a},${S_[k]}) ∈ R and (${S_[k]},${b}) ∈ T, so <b>(${a},${b}) ∈ T ∘ R</b>.`; }
+            else if (Q.op === "inv") msg = `(${b},${a}) ∈ R, so <b>(${a},${b}) ∈ R⁻¹</b>.`;
+            else msg = `<b>(${a},${b})</b>: ${Q.R.has(key(a, b)) ? "in" : "not in"} R${Q.op === "comp" ? "" : `, ${Q.T.has(key(a, b)) ? "in" : "not in"} T`}.`;
+          }
+          return { msg, math: card("Operation", line(`${label} = ${def}`) + (Q.op === "compose" ? line("Matrix form: M<sub>T∘R</sub> = M<sub>R</sub> ⊙ M<sub>T</sub> (Boolean product).") : "")) +
+            card("Operands", setv(`R = ${fmtPairs(pairs, 60)}`) + setv(`T = ${fmtPairs(toPairs(S_, Tm), 60)}`)) +
+            card("Result", setv(`${label} = ${fmtPairs(out, 100)}`) + line(`|${label}| = <b>${out.length}</b>`)) };
+        } };
+      }
+
+      if (m === "power") {
+        const P = [null, M]; for (let k = 2; k <= Q.k; k++) P[k] = compose(P[k - 1], M);
+        const svg = mh(); let path = null, pathFor = -1;
+        /* a walk of exactly k arrows from i to j */
+        const walk = (i, j, k) => { const out = [i]; let cur = i; for (let left = k - 1; left > 0; left--) { cur = M[cur].findIndex((v, c) => v && P[left][c][j]); out.push(cur); } out.push(j); return out; };
+        const at = i => {
+          const k = i + 1, out = toPairs(S_, P[k]);
+          if (!path && out.length) { const p = out.find(p => p[0] !== p[1]) || out[0]; path = walk(idx(p[0]), idx(p[1]), k); }
+          const on = new Set(); if (path) for (let t = 0; t < path.length - 1; t++) on.add(key(S_[path[t]], S_[path[t + 1]]));
+          drawGraph(st, S_, pairs, { style: (a, b) => on.has(key(a, b)) ? { color: ORANGE, w: 4, op: 1 } : { color: GRAY } });
+          drawMatrix(svg, S_, P[k], { name: `M(R^${k})`, click: (x, y) => { if (!P[k][x][y]) { T.msg.innerHTML = `No walk of exactly ${k} arrows from ${S_[x]} to ${S_[y]}.`; return; } path = walk(x, y, k); T.frame(i); } });
+          const same = P.findIndex((q, t) => t >= 1 && t < k && JSON.stringify(q) === JSON.stringify(P[k]));
+          return { msg: path ? `(${S_[path[0]]},${S_[path[path.length - 1]]}) ∈ R<sup>${k}</sup> because of the walk <b>${path.map(x => S_[x]).join(" → ")}</b> (${k} arrows, orange). Click a 1 in the matrix to trace another.` : `R<sup>${k}</sup> = ∅: the graph has no walk of ${k} arrows.`,
+            math: card("Powers", line("R¹ = R, Rⁿ⁺¹ = Rⁿ ∘ R") + line("(a,b) ∈ Rⁿ ⇔ there is a walk of exactly n arrows from a to b") + line("R is transitive ⇔ Rⁿ ⊆ R for all n ≥ 1")) +
+              card(`R<sup>${k}</sup>`, setv(fmtPairs(out, 100)) + line(`|R<sup>${k}</sup>| = <b>${out.length}</b>`) + (same > 0 ? line(`R<sup>${k}</sup> = R<sup>${same}</sup>: the powers have started to repeat.`) : "") + line(`R<sup>${k}</sup> ⊆ R: ${yn(out.every(p => Q.R.has(key(...p))))}`)) + relCard() };
+        };
+        return { steps: Q.k - 1, at: i => { if (i !== pathFor) { path = null; pathFor = i; } return at(i); } };
+      }
+
+      if (m === "closure") {
+        const { C, steps } = closureSteps(S_, M, Q.type), svg = mh();
+        const label = { r: "r(R)", s: "s(R)", t: "t(R)", e: "equivalence closure of R" }[Q.type];
+        const r = h("div", { class: "row" }, T.extra);
+        btn(r, "Replace R with this closure", () => { Q.R = new Set(toPairs(S_, C).map(p => key(...p))); Q.pre = ""; T.render("final"); });
+        legend(T.extra, [[BLUE, "already in R"], [GREEN, "added by the closure"], [ORANGE, "just added"]]);
+        return { steps: steps.length, at(i) {
+          const added = steps.slice(0, i).map(s => [S_[s.i], S_[s.j]]), set = new Set(added.map(p => key(...p))), last = i ? key(...added[i - 1]) : "";
+          const color = k => k === last ? ORANGE : set.has(k) ? GREEN : BLUE;
+          drawGraph(st, S_, [...pairs, ...added], { style: (a, b) => ({ color: color(key(a, b)), w: key(a, b) === last ? 4 : 1.7, op: key(a, b) === last ? 1 : undefined }) });
+          const cur = M.map((row, x) => row.map((v, y) => v || set.has(key(S_[x], S_[y]))));
+          drawMatrix(svg, S_, cur, { name: label.length > 6 ? "closure" : label, color: (x, y, v) => v ? color(key(S_[x], S_[y])) : null });
+          return { msg: !steps.length ? `<b>Nothing to add:</b> R already has this property, so ${label} = R.` : !i ? `${steps.length} pair(s) must be added. Press Play or Next Step.` : `${steps[i - 1].why}.${i === steps.length ? ` <b>Closure complete.</b>` : ""}`,
+            math: card("Closure = smallest superset with the property", line("r(R) = R ∪ Δ, with Δ = {(a,a)}") + line("s(R) = R ∪ R⁻¹") + line(`t(R) = R ∪ R² ∪ … ∪ Rⁿ, n = |S| = ${S_.length}`) + line("Equivalence closure = t(s(r(R)))")) +
+              card("Result", setv(`Added: ${fmtPairs(added, 80)}`) + line(`|R| = ${pairs.length}, added ${i} of ${steps.length}, total ${pairs.length + i}`)) + propCard(S_, props(cur)) };
+        } };
+      }
+
+      if (m === "equiv") {
+        const isEq = !pr.reflexive && !pr.symmetric && !pr.transitive;
+        const r = h("div", { class: "row" }, T.extra);
+        r.append("Partition → relation: ");
+        const inp = h("input", { type: "text", placeholder: "1,4,7 | 2,5,8 | 3,6,9,10", "aria-label": "partition blocks" }, r); inp.style.width = "240px";
+        const err = h("div", { class: "err" }, T.extra);
+        btn(r, "Build R", () => {
+          const blocks = inp.value.split("|").map(parseInts).filter(b => b.length), flat = blocks.flat();
+          if (flat.length !== new Set(flat).size) return err.textContent = "Blocks must be disjoint: an element appears twice.";
+          if (flat.some(v => !S_.includes(v))) return err.textContent = "Every block element must belong to S.";
+          if (flat.length !== S_.length) return err.textContent = "Blocks must cover S. Missing: " + S_.filter(v => !flat.includes(v)).join(", ");
+          Q.R = new Set(); blocks.forEach(b => b.forEach(x => b.forEach(y => Q.R.add(key(x, y))))); Q.pre = ""; T.render("play");
+        });
+        if (!isEq) {
+          btn(r, "Use equivalence closure of R", () => { Q.R = new Set(toPairs(S_, closureSteps(S_, M, "e").C).map(p => key(...p))); Q.pre = ""; T.render("play"); });
+          return { steps: 0, at() {
+            drawGraph(st, S_, pairs, { click, ring });
+            const failed = ["reflexive", "symmetric", "transitive"].filter(n => pr[n]);
+            return { msg: `<span class="no">R is not an equivalence relation</span> (not ${failed.join(", not ")}), so it does not partition S. Use a button below, or load “a ≡ b (mod 3)”.`,
+              math: card("Equivalence relation", line("R must be reflexive, symmetric and transitive.")) + propCard(S_, pr) + relCard() };
+          } };
+        }
+        const cls = classesOf(M);
+        return { steps: S_.length, at(i) {
+          const cols = Math.ceil(Math.sqrt(cls.length)), rows = Math.ceil(cls.length / cols), bw = 624 / cols;
+          const inner = cls.map(c => slots(c.length, 0, 0, bw - 18, Math.max(1, Math.floor((bw - 18) / 34)), 42));
+          const rowH = range(0, rows - 1).map(r_ => Math.max(...inner.slice(r_ * cols, r_ * cols + cols).map(s => s.height)) + 42);
+          const top = r_ => 8 + rowH.slice(0, r_).reduce((a, b) => a + b + 8, 0);
+          st.begin(640, Math.max(300, top(rows) + 70));
+          const order = [], waitY = top(rows) + 30;
+          cls.forEach((c, k) => {
+            const bx = 8 + (k % cols) * bw, by = top(Math.floor(k / cols));
+            room(st, bx + 3, by, bw - 6, rowH[Math.floor(k / cols)], PAL[k % 10], `[${S_[c[0]]}]`);
+            c.forEach((e, t) => order.push({ e, k, t, x: bx + 9 + inner[k].at(t)[0], y: by + 30 + inner[k].at(t)[1], s: inner[k].s }));
+          });
+          order.sort((a, b) => a.e - b.e);
+          order.forEach((o, n) => {
+            const v = S_[o.e], inside = n < i;
+            st.worker("q" + v, v, inside ? o.x : 20 + (n + .5) * (600 / S_.length), inside ? o.y : waitY, inside ? o.s : Math.min(.8, 600 / S_.length / 34), inside ? PAL[o.k % 10] : GRAY, { title: `${v} ∈ [${S_[cls[o.k][0]]}]` });
+          });
+          st.end();
+          const cur = i ? order[i - 1] : null;
+          return { msg: !i ? "R is an equivalence relation. Press Play to send every worker to its class." : `${S_[cur.e]} is related to exactly the members of [${S_[cls[cur.k][0]]}], so it joins that room.${i === S_.length ? ` <b>${cls.length} class(es) partition S.</b>` : ""}`,
+            math: card("Equivalence classes", line("[a] = { b ∈ S : a R b }") + `<div class="tw">${cls.map((c, k) => line(`<b style="color:${PAL[k % 10]}">[${S_[c[0]]}]</b> = ${fmt(c.map(x => S_[x]))}`)).join("")}</div>`) +
+              card("Partition (quotient set S/R)", setv(`S/R = { ${cls.map(c => fmt(c.map(x => S_[x]))).join(", ")} }`) + line("✓ No block is empty.") + line("✓ Blocks are pairwise disjoint.") + line(`✓ Their union is S: ${cls.map(c => c.length).join(" + ")} = ${S_.length}.`) + line(`|R| = Σ|block|² = ${cls.map(c => c.length + "²").join(" + ")} = ${pairs.length}`)) +
+              propCard(S_, pr) };
+        } };
+      }
+
+      /* posets */
+      const isPo = !pr.reflexive && !pr.antisymmetric && !pr.transitive, names = ["reflexive", "antisymmetric", "transitive"];
+      const covers = [];
+      if (isPo) M.forEach((row, a) => row.forEach((v, b) => { if (v && a !== b && !S_.some((_, c) => c !== a && c !== b && M[a][c] && M[c][b])) covers.push([S_[a], S_[b]]); }));
+      const r = h("div", { class: "row" }, T.extra);
+      if (isPo) btn(r, "Open in the Hasse Diagrams tab →", () => {
+        H.S = [...S_]; H.kind = "custom"; H.gens = new Set(covers.map(p => key(...p))); H.sel = H.S.slice(0, 2); show(4);
+      }, "primary");
+      btn(r, "Load “a divides b”", () => { Q.R = build(S_, "div"); Q.pre = "div"; T.config.innerHTML = ""; T.open("play"); });
+      return { steps: 3, at(i) {
+        const name = i ? names[i - 1] : null, ce = name ? pr[name] : null, miss = ce ? ce.missing : [], hv = ce ? ce.have : [];
+        const extra = miss.map(p => [S_[p[0]], S_[p[1]]]);
+        drawGraph(st, S_, [...pairs, ...extra], { click, ring, style: (a, b) => !Q.R.has(key(a, b)) ? { color: RED, dash: "6 4", w: 3, op: 1 } : has(hv, a, b) ? { color: ORANGE, w: 4, op: 1 } : {} });
+        const verdict = isPo ? `<b class="yes">(S, R) is a partially ordered set.</b>` : `<b class="no">R is not a partial order.</b>`;
+        return { msg: i ? `<b>${name}:</b> ${yn(!ce)} ${propText(S_, ce, name)}${i === 3 ? "<br>" + verdict : ""}` : "A partial order must be reflexive, antisymmetric and transitive.",
+          math: card("Partial order", line("(S, ≼) is a poset ⇔ ≼ is reflexive, antisymmetric and transitive.") + line(verdict)) + propCard(S_, pr) +
+            (isPo ? card("Covering pairs (the Hasse diagram edges)", setv(fmtPairs(covers, 100))) : "") + relCard() };
+      } };
+    }
+  });
+
+/* ================= TAB 5: Hasse diagrams ================= */
+const defaultH = () => ({ S: range(1, 10), kind: "div", gens: new Set(), sel: [2, 3], N: 30 });
+const H = defaultH();
+function poset() {
+  const S_ = H.S, n = S_.length;
+  let le;
+  if (H.kind === "div") le = S_.map(a => S_.map(b => b % a === 0));
+  else if (H.kind === "leq") le = S_.map(a => S_.map(b => a <= b));
+  else {
+    le = S_.map((a, i) => S_.map((b, j) => i === j || H.gens.has(key(a, b))));
+    for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) if (le[i][k]) for (let j = 0; j < n; j++) if (le[k][j]) le[i][j] = true;
+  }
+  const idx = range(0, n - 1);
+  const lt = (a, b) => a !== b && le[a][b];
+  const cov = []; idx.forEach(a => idx.forEach(b => { if (lt(a, b) && !idx.some(c => lt(a, c) && lt(c, b))) cov.push([a, b]); }));
+  const level = new Array(n).fill(0);
+  idx.slice().sort((a, b) => idx.filter(c => lt(c, a)).length - idx.filter(c => lt(c, b)).length)
+    .forEach(v => cov.forEach(([a, b]) => { if (b === v) level[v] = Math.max(level[v], level[a] + 1); }));
+  return { S: S_, n, idx, le, lt, cov, level };
+}
+function hasseLayout(p) {
+  const L = Math.max(...p.level) + 1, layers = range(0, L - 1).map(l => p.idx.filter(i => p.level[i] === l));
+  const widest = Math.max(...layers.map(l => l.length));
+  const W = Math.max(640, widest * 38), rh = L <= 6 ? 92 : Math.max(40, 760 / L), Ht = L * rh + 30, s = Math.min(.95, rh / 62, (W / widest) / 36);
+  const x = [];
+  const spread = l => l.forEach((v, k) => x[v] = (k + 1) * W / (l.length + 1));
+  layers.forEach(spread);
+  for (let sweep = 0; sweep < 4; sweep++) {
+    const up = sweep % 2 === 0;
+    (up ? layers.slice(1) : layers.slice(0, -1).reverse()).forEach(l => {
+      const bary = v => { const ns = p.cov.filter(c => (up ? c[1] : c[0]) === v).map(c => x[up ? c[0] : c[1]]); return ns.length ? ns.reduce((a, b) => a + b, 0) / ns.length : x[v]; };
+      const score = new Map(l.map(v => [v, bary(v)]));
+      l.sort((a, b) => score.get(a) - score.get(b)); spread(l);
+    });
+  }
+  return { W, Ht, s, pos: p.idx.map(i => [x[i], Ht - 24 - p.level[i] * rh - rh / 2 + 12]) };
+}
+/* shortest chain of covering steps from a up to b */
+function chain(p, a, b) {
+  const prev = { [a]: null }, q = [a];
+  while (q.length) { const v = q.shift(); if (v === b) break; p.cov.forEach(([x, y]) => { if (x === v && !(y in prev) && p.le[y][b]) { prev[y] = v; q.push(y); } }); }
+  const out = []; for (let v = b; v !== null && v !== undefined; v = prev[v]) out.unshift(v);
+  return out;
+}
+const bounds = (p, H_) => {
+  const ub = p.idx.filter(c => H_.every(h_ => p.le[h_][c])), lb = p.idx.filter(c => H_.every(h_ => p.le[c][h_]));
+  const lub = ub.find(c => ub.every(d => p.le[c][d])), glb = lb.find(c => lb.every(d => p.le[d][c]));
+  return { ub, lb, lub, glb, minUB: ub.filter(c => !ub.some(d => p.lt(d, c))), maxLB: lb.filter(c => !lb.some(d => p.lt(c, d))) };
+};
+makeTab("Hasse Diagrams",
+  "A Hasse diagram draws a partial order with only its <b>covering</b> relations; a line going <b>up</b> from a to b means a ≺ b. Self-loops, implied (transitive) edges and arrowheads are left out. <b>Click workers</b> to choose the elements you want to investigate.",
+  [["build", "Build the diagram"], ["comparable", "Comparable pairs"], ["total", "Total order"], ["extremes", "Maximal & minimal"], ["greatest", "Greatest & least"], ["bounds", "Upper & lower bounds"], ["lub", "LUB & GLB"]],
+  {
+    config(T) {
+      const r = h("div", { class: "row" }, T.config);
+      choose(r, "Order:", [["div", "divisibility a | b"], ["leq", "usual ≤ (total)"], ["custom", "custom"]], H.kind, v => {
+        if (v === "custom") { const p = poset(); H.gens = new Set(p.cov.map(([a, b]) => key(p.S[a], p.S[b]))); }
+        H.kind = v; T.open("play");
+      });
+      field(r, "Divisors of", H.N, v => {
+        const d = range(1, v).filter(k => v % k === 0);
+        if (d.length < MIN || d.length > MAX) { T.msg.innerHTML = `${v} has ${d.length} divisor(s); choose a number with ${MIN} to ${MAX}.`; return; }
+        H.N = v; H.S = d; H.kind = "div"; H.sel = d.slice(1, 3); T.open("play");
+      }, { min: 2, max: 100000 });
+      btn(r, "Load divisors", () => {
+        const d = range(1, H.N).filter(k => H.N % k === 0);
+        if (d.length < MIN || d.length > MAX) return;
+        H.S = d; H.kind = "div"; H.sel = d.slice(1, 3); T.open("play");
+      });
+      btn(r, "↺ Reset defaults", () => { Object.assign(H, defaultH()); T.open("final"); });
+      setEditor(T.config, "P", () => H.S, v => {
+        H.S = v; H.sel = H.sel.filter(x => v.includes(x));
+        for (const k of [...H.gens]) if (unkey(k).some(x => !v.includes(x))) H.gens.delete(k);
+        T.render();
+      }, () => [1, 999]);
+      const e = h("div", { class: "row editor" }, T.config);
+      const a = h("input", { type: "number", placeholder: "a", "aria-label": "lower element" }, e); e.append(" ≺ ");
+      const b = h("input", { type: "number", placeholder: "b", "aria-label": "upper element" }, e);
+      const err = h("div", { class: "err" }, T.config);
+      const edit = add => {
+        const x = +a.value, y = +b.value, p = poset(), i = p.S.indexOf(x), j = p.S.indexOf(y);
+        if (i < 0 || j < 0 || i === j) { err.textContent = "Enter two different elements of P."; return; }
+        const isCover = p.cov.some(c => c[0] === i && c[1] === j);
+        if (add && p.le[j][i]) { err.textContent = `Rejected: ${y} ≼ ${x} already, so adding ${x} ≺ ${y} would break antisymmetry.`; return; }
+        if (add && p.le[i][j]) { err.textContent = `${x} ≼ ${y} already holds.`; return; }
+        if (!add && !isCover) { err.textContent = `Only a covering edge of the diagram can be removed; (${x}, ${y}) is not one.`; return; }
+        const gens = new Set(p.cov.map(c => key(p.S[c[0]], p.S[c[1]])));
+        if (add) gens.add(key(x, y));
+        else {
+          gens.delete(key(x, y));
+          /* keep every other comparability that did not rely only on this edge */
+          p.idx.forEach(c => { if (p.cov.some(d => d[0] === c && d[1] === i)) gens.add(key(p.S[c], y)); if (p.cov.some(d => d[0] === j && d[1] === c)) gens.add(key(x, p.S[c])); });
+        }
+        H.gens = gens; H.kind = "custom"; T.open("final");
+      };
+      btn(e, "Add relation", () => edit(true)); btn(e, "Remove edge", () => edit(false));
+    },
+    tools() { },
+    build(T) {
+      const st = T.stage, m = T.mode, p = poset(), lay = hasseLayout(p), { S: S_, idx, le, lt, cov } = p;
+      T.extra.innerHTML = "";
+      H.sel = H.sel.filter(v => S_.includes(v));
+      const sel = H.sel.map(v => S_.indexOf(v));
+      const pickTwo = m === "comparable";
+      const click = i => () => {
+        const v = S_[i];
+        if (H.sel.includes(v)) H.sel = H.sel.filter(x => x !== v);
+        else H.sel = pickTwo ? [...H.sel.slice(-1), v] : [...H.sel, v];
+        T.render("final");
+      };
+      const vals = list => fmt(list.map(i => S_[i]));
+      const selectable = ["comparable", "bounds", "lub"].includes(m);
+      function scene(o = {}) {
+        st.begin(lay.W, lay.Ht);
+        const edges = o.edges || cov;
+        edges.forEach(([a, b]) => {
+          const [x1, y1] = lay.pos[a], [x2, y2] = lay.pos[b], sty = o.edge ? o.edge(a, b) : {};
+          const dx = x2 - x1, dy = y2 - y1, l = Math.hypot(dx, dy), r = 23 * lay.s;
+          st.edge(`h${S_[a]}>${S_[b]}${sty.arrow ? "a" : ""}`, `M${x1 + dx / l * r} ${y1 + dy / l * r}L${x2 - dx / l * r} ${y2 - dy / l * r}`, sty.color || "#475569", { head: !!sty.arrow, w: sty.w || 2, op: sty.op, dash: sty.dash });
+        });
+        (o.loops || []).forEach(i => { const [x, y] = lay.pos[i], r = 20 * lay.s; st.edge("loop" + S_[i], `M${x + r * .6} ${y - r * .6}c${r * 1.6} ${-r} ${r * 1.6} ${r * 1.8} ${r * .2} ${r}`, RED, { w: 1.5 }); });
+        idx.forEach(i => st.worker("p" + S_[i], S_[i], lay.pos[i][0], lay.pos[i][1], lay.s, o.color ? o.color(i) : hue(S_[i]), { click: selectable ? click(i) : null, ring: o.ring ? o.ring(i) : null, dim: o.dim ? o.dim(i) : false }));
+        st.end();
+      }
+      const orderName = H.kind === "div" ? "a | b (a divides b)" : H.kind === "leq" ? "a ≤ b" : "custom order";
+      const base = () => card("Poset (P, ≼)", setv(`P = ${fmt(S_)}`) + line(`≼ is ${orderName}`) + setv(`Covering pairs: ${fmtPairs(cov.map(c => [S_[c[0]], S_[c[1]]]), 80)}`));
+
+      if (m === "build") {
+        const all = [], trans = [];
+        idx.forEach(a => idx.forEach(b => { if (lt(a, b)) { all.push([a, b]); if (!cov.some(c => c[0] === a && c[1] === b)) trans.push([a, b]); } }));
+        return { steps: 3, at(i) {
+          const edges = i < 2 ? all : cov;
+          scene({ edges, loops: i === 0 ? idx : [], edge: (a, b) => {
+            const isT = !cov.some(c => c[0] === a && c[1] === b);
+            return { arrow: i < 3, color: isT ? RED : "#475569", dash: isT ? "5 4" : null, op: isT ? .65 : 1 };
+          } });
+          return { msg: [`Start with the full digraph: ${idx.length} self-loops and ${all.length} other arrows.`, `Remove self-loops (reflexivity is understood). Red dashed arrows are implied by transitivity.`, `Remove the ${trans.length} transitive arrow(s): only covering relations remain.`, `Remove arrowheads: direction is always upward. <b>This is the Hasse diagram.</b>`][i],
+            math: card("Construction", line("1. Draw the digraph of ≼") + line("2. Delete loops") + line("3. Delete (a,c) if a ≺ b ≺ c for some b") + line("4. Point arrows upward and drop the arrowheads")) +
+              base() + card("Counts", line(`Pairs in ≼: ${all.length + idx.length}`) + line(`Loops removed: ${idx.length}`) + line(`Transitive pairs removed: ${trans.length}`) + line(`Hasse edges: <b>${cov.length}</b>`)) };
+        } };
+      }
+
+      const incomparable = []; idx.forEach(a => idx.forEach(b => { if (a < b && !le[a][b] && !le[b][a]) incomparable.push([a, b]); }));
+      const pairCount = p.n * (p.n - 1) / 2;
+
+      if (m === "comparable") {
+        const [a, b] = sel, two = sel.length === 2;
+        const path = !two ? [] : le[a][b] ? chain(p, a, b) : le[b][a] ? chain(p, b, a) : [];
+        const comp = path.length > 0;
+        const common = two && !comp ? bounds(p, [a, b]) : null;
+        return { steps: comp ? path.length - 1 : 0, at(i) {
+          const on = new Set(); for (let t = 0; t < i; t++) on.add(key(path[t], path[t + 1]));
+          const seen = path.slice(0, i + 1);
+          scene({ edge: (x, y) => on.has(key(x, y)) ? { color: GREEN, w: 5 } : {}, ring: v => sel.includes(v) ? (comp ? GREEN : RED) : seen.includes(v) && i ? GOLD : null });
+          return { msg: !two ? "Click two workers to compare them." : comp ? (i === path.length - 1 ? `<b class="yes">${S_[a]} and ${S_[b]} are comparable:</b> ${path.map(v => S_[v]).join(" ≺ ")}` : `Climb the upward chain from ${S_[path[0]]}…`) :
+            `<b class="no">${S_[a]} and ${S_[b]} are incomparable:</b> neither ${S_[a]} ≼ ${S_[b]} nor ${S_[b]} ≼ ${S_[a]}; no purely upward path joins them.`,
+            math: card("Comparability", line("a, b are comparable ⇔ a ≼ b or b ≼ a")) + (two ? card("Selected pair", line(`${S_[a]} ≼ ${S_[b]}: ${yn(le[a][b])}`) + line(`${S_[b]} ≼ ${S_[a]}: ${yn(le[b][a])}`) + (common ? line(`Common upper bounds: ${vals(common.ub)}; lower bounds: ${vals(common.lb)}`) : "")) : "") +
+              card("All pairs", line(`${pairCount - incomparable.length} comparable and ${incomparable.length} incomparable of ${pairCount}`) + setv(`Incomparable: ${fmtPairs(incomparable.map(c => [S_[c[0]], S_[c[1]]]), 80)}`)) + base() };
+        } };
+      }
+
+      if (m === "total") {
+        const total = !incomparable.length;
+        /* a longest chain */
+        let top = idx.reduce((a, b) => p.level[b] > p.level[a] ? b : a, 0);
+        const long = [top];
+        while (p.level[long[0]] > 0) long.unshift(cov.find(c => c[1] === long[0] && p.level[c[0]] === p.level[long[0]] - 1)[0]);
+        return { steps: long.length, at(i) {
+          const seen = long.slice(0, i), on = new Set(); for (let t = 0; t + 1 < i; t++) on.add(key(long[t], long[t + 1]));
+          const bad = i === long.length && !total ? incomparable[0] : null;
+          scene({ edge: (x, y) => on.has(key(x, y)) ? { color: GREEN, w: 5 } : {}, ring: v => bad && bad.includes(v) ? RED : seen.includes(v) ? GREEN : null });
+          return { msg: i < long.length ? "Trace a longest chain (a set whose elements are all comparable)." : total ? `<b class="yes">Total order:</b> every pair is comparable, so the diagram is one vertical line.` : `<b class="no">Not a total order:</b> ${S_[bad[0]]} and ${S_[bad[1]]} (red) are incomparable.`,
+            math: card("Total (linear) order", line("≼ is total ⇔ ∀a, b ∈ P: a ≼ b or b ≼ a")) +
+              card("Result", line(`Totally ordered: ${yn(total)}`) + line(`Incomparable pairs: ${incomparable.length}`) + setv(`A longest chain: ${long.map(v => S_[v]).join(" ≺ ")}`) + line(`Its length: ${long.length} elements`) + line(`Tip: choose “usual ≤” to see a total order.`)) + base() };
+        } };
+      }
+
+      const maxi = idx.filter(a => !idx.some(b => lt(a, b))), mini = idx.filter(a => !idx.some(b => lt(b, a)));
+      const greatest = idx.find(a => idx.every(b => le[b][a])), least = idx.find(a => idx.every(b => le[a][b]));
+      if (m === "extremes" || m === "greatest") {
+        const ext = m === "extremes";
+        const up = ext ? maxi : greatest === undefined ? [] : [greatest], down = ext ? mini : least === undefined ? [] : [least];
+        return { steps: 2, at(i) {
+          scene({ ring: v => i >= 1 && up.includes(v) ? (i >= 2 && down.includes(v) ? PURPLE : GOLD) : i >= 2 && down.includes(v) ? GREEN : null, dim: v => i === 2 && !up.includes(v) && !down.includes(v) });
+          const top = ext ? `Maximal (nothing above): <b>${vals(maxi)}</b>` : greatest === undefined ? `<b class="no">No greatest element:</b> ${vals(maxi)} are all maximal and none is above the others.` : `Greatest: <b>${S_[greatest]}</b> is above everything.`;
+          const bot = ext ? `Minimal (nothing below): <b>${vals(mini)}</b>` : least === undefined ? `<b class="no">No least element:</b> ${vals(mini)} are all minimal and none is below the others.` : `Least: <b>${S_[least]}</b> is below everything.`;
+          return { msg: i === 0 ? "Look at the top of the diagram, then the bottom." : i === 1 ? top : top + "<br>" + bot,
+            math: card("Definitions", ext ? line("m is maximal ⇔ no x with m ≺ x") + line("m is minimal ⇔ no x with x ≺ m") + line("A finite poset has at least one of each; there may be many.") : line("g is greatest ⇔ x ≼ g for all x ∈ P") + line("l is least ⇔ l ≼ x for all x ∈ P") + line("Each is unique if it exists.")) +
+              card("Result", line(`Maximal: ${vals(maxi)}`) + line(`Minimal: ${vals(mini)}`) + line(`Greatest: ${greatest === undefined ? "does not exist" : S_[greatest]}`) + line(`Least: ${least === undefined ? "does not exist" : S_[least]}`)) + base() };
+        } };
+      }
+
+      const has = sel.length > 0, b = bounds(p, sel);
+      const need = () => { scene(); return { msg: "Click one or more workers to form the subset H.", math: base() }; };
+      if (!has) return { steps: 0, at: need };
+      const hName = vals(sel);
+      if (m === "bounds") {
+        return { steps: p.n, at(i) {
+          const c = i ? i - 1 : null, seen = v => v < i;
+          scene({ color: v => sel.includes(v) ? BLUE : seen(v) && b.ub.includes(v) ? GREEN : seen(v) && b.lb.includes(v) ? ORANGE : GRAY, ring: v => v === c && i < p.n ? GOLD : sel.includes(v) ? BLUE : null });
+          let msg = `Subset H = ${hName} (blue). Test each element as a bound.`;
+          if (i) msg = `Test ${S_[c]}: ${b.ub.includes(c) ? `<b class="yes">every h ≼ ${S_[c]}, an upper bound.</b>` : `not an upper bound (${S_[sel.find(x => !le[x][c])]} ⋠ ${S_[c]}).`} ${b.lb.includes(c) ? `<b class="yes">${S_[c]} ≼ every h, a lower bound.</b>` : `Not a lower bound (${S_[c]} ⋠ ${S_[sel.find(x => !le[c][x])]}).`}`;
+          return { msg, math: card("Definitions", line("u is an upper bound of H ⇔ h ≼ u for all h ∈ H") + line("l is a lower bound of H ⇔ l ≼ h for all h ∈ H") + line("A bound may or may not belong to H.")) +
+            card("Result", line(`H = ${hName}`) + setv(`Upper bounds: ${vals(b.ub.filter(seen))}`) + setv(`Lower bounds: ${vals(b.lb.filter(seen))}`)) +
+            card("Colours", line("Blue: H. Green: upper bound. Orange: lower bound. An element of H can itself be a bound.")) + base() };
+        } };
+      }
+
+      const lattice = (() => {
+        for (let x = 0; x < p.n; x++) for (let y = x + 1; y < p.n; y++) { const q = bounds(p, [x, y]); if (q.lub === undefined || q.glb === undefined) return [x, y, q.lub === undefined ? "LUB" : "GLB"]; }
+        return null;
+      })();
+      const whyNo = (list, kind) => !list.length ? `H has no ${kind} bounds` : `there are several ${kind === "upper" ? "minimal upper" : "maximal lower"} bounds, ${vals(kind === "upper" ? b.minUB : b.maxLB)}, and none is ${kind === "upper" ? "below" : "above"} all the others`;
+      return { steps: 4, at(i) {
+        scene({
+          ring: v => (i >= 2 && v === b.lub) || (i >= 4 && v === b.glb) ? PURPLE : sel.includes(v) ? BLUE : null,
+          color: v => i >= 2 && v === b.lub ? PURPLE : i >= 4 && v === b.glb ? PURPLE : sel.includes(v) ? BLUE : (i === 1 || i === 2) && b.ub.includes(v) ? GREEN : i >= 3 && b.lb.includes(v) ? ORANGE : GRAY
+        });
+        const lubT = b.lub === undefined ? `<b class="no">LUB does not exist:</b> ${whyNo(b.ub, "upper")}.` : `<b>LUB(H) = ${S_[b.lub]}</b>, the smallest upper bound.`;
+        const glbT = b.glb === undefined ? `<b class="no">GLB does not exist:</b> ${whyNo(b.lb, "lower")}.` : `<b>GLB(H) = ${S_[b.glb]}</b>, the largest lower bound.`;
+        const extra = H.kind === "div" && i === 4 && b.lub !== undefined && b.glb !== undefined ? "<br>Under divisibility these are the lcm and gcd when those belong to P." : "";
+        return { msg: [`Subset H = ${hName}. Find its supremum, then its infimum.`, `Upper bounds: ${vals(b.ub)}`, lubT, `Lower bounds: ${vals(b.lb)}`, lubT + "<br>" + glbT + extra][i],
+          math: card("Definitions", line("LUB (supremum) = the least element among all upper bounds") + line("GLB (infimum) = the greatest element among all lower bounds")) +
+            card("Result", line(`H = ${hName}`) + setv(`Upper bounds: ${vals(b.ub)}`) + line(`sup H = <b>${b.lub === undefined ? "does not exist" : S_[b.lub]}</b>`) + setv(`Lower bounds: ${vals(b.lb)}`) + line(`inf H = <b>${b.glb === undefined ? "does not exist" : S_[b.glb]}</b>`)) +
+            card("Is this poset a lattice?", line("A lattice has a LUB and a GLB for every pair.") + line(lattice ? `${yn(false)} {${S_[lattice[0]]}, ${S_[lattice[1]]}} has no ${lattice[2]}.` : `${yn(true)} every pair has both.`)) + base() };
+      } };
+    }
+  });
+
+show(0);
+</script>
+</body>
+</html>
