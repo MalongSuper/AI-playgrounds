@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Interactive Recursion Playground</title>
+<style>
+:root{--blue:#2563eb;--blue-d:#1d4ed8;--blue-l:#eff6ff;--blue-m:#bfdbfe;--amber:#f59e0b;--amber-l:#fef3c7;--green:#16a34a;--green-l:#dcfce7;--purple:#7c3aed;--purple-l:#ede9fe;--teal:#0d9488;--teal-l:#ccfbf1;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--soft:#f8fafc}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:#fff;color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.app{max-width:1480px;margin:0 auto;padding:18px 20px 48px}
+h1{font-size:28px;margin:0;letter-spacing:-.01em}
+.lead{margin:6px 0 0;color:var(--mut);max-width:920px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin:18px 0 0;border-bottom:2px solid var(--line)}
+.tab{border:0;background:none;padding:9px 18px;font:inherit;font-weight:700;color:var(--mut);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;border-radius:8px 8px 0 0;text-align:left}
+.tab small{display:block;font-weight:500;font-size:12px}
+.tab:hover{background:var(--blue-l);color:var(--blue)}
+.tab.on{color:var(--blue);border-bottom-color:var(--blue)}
+.subtabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.stab{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font:inherit;font-weight:600;color:var(--mut);cursor:pointer}
+.stab:hover{border-color:var(--blue);color:var(--blue)}
+.stab.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.intro{margin:14px 0 8px}.intro h2{margin:0;font-size:21px}.intro p{margin:4px 0 0;color:var(--mut);max-width:1000px}
+.sticky{position:sticky;top:0;z-index:20;background:#fff;padding:8px 0 8px;border-bottom:1px solid var(--line)}
+.bar{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between}
+.inputs{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
+.inp{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
+.inp input[type=range]{width:150px;accent-color:var(--blue)}
+.inp input[type=number]{width:62px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;font:inherit}
+.inp .hint{font-weight:500;color:var(--mut);font-size:12px}
+.seg{display:inline-flex;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden}
+.seg label{padding:5px 12px;cursor:pointer;font-weight:700;font-size:13px;color:var(--mut)}
+.seg label.on{background:var(--blue);color:#fff}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:7px 13px;font:inherit;font-weight:700;cursor:pointer;color:var(--ink)}
+.btn:hover:not(:disabled){border-color:var(--blue);color:var(--blue)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;min-width:100px}
+.btn.primary:hover:not(:disabled){background:var(--blue-d);color:#fff}
+.speed{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);font-weight:700}
+.speed input{width:90px;accent-color:var(--blue)}
+.speed b{min-width:34px;color:var(--ink)}
+.stepno{font-variant-numeric:tabular-nums;font-weight:800;color:var(--blue);min-width:108px;text-align:right}
+.tlbox{margin-top:8px}
+svg.timeline{display:block;width:100%;height:54px;background:var(--soft);border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.tllegend{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:12px;color:var(--mut);margin-top:4px}
+.tllegend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.cols{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:16px;margin-top:14px;align-items:start}
+.left{position:sticky;top:calc(var(--stick,130px) + 8px);display:grid;gap:10px;max-height:calc(100vh - var(--stick,130px) - 16px);overflow:auto;padding:2px}
+.right{display:grid;gap:12px;min-width:0}
+@media(max-width:1020px){.cols{grid-template-columns:1fr}.left{position:static;max-height:none}}
+.card{border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px 14px;min-width:0}
+.card h3{margin:0 0 8px;font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.card h3 .sub{text-transform:none;letter-spacing:0;font-weight:500;margin-left:6px}
+.vis{padding:8px}
+.vis svg{display:block;width:100%;height:auto}
+.vishead{font-size:12.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin:8px 4px 2px}
+.info{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--blue-m);background:var(--blue-l);border-radius:10px;padding:10px 12px;min-height:78px}
+.badge{flex:none;font-size:11px;font-weight:800;letter-spacing:.05em;padding:3px 8px;border-radius:6px;color:#fff;margin-top:2px;white-space:nowrap}
+.b-call{background:var(--blue)}.b-base{background:var(--amber)}.b-ret{background:var(--green)}.b-move{background:var(--purple)}.b-hit{background:var(--teal)}.b-start{background:#64748b}
+.itxt{font-size:14px}
+.itxt code,.mathcard code{background:#fff;border:1px solid var(--blue-m);border-radius:4px;padding:0 4px;font-size:12.5px}
+.warn{color:#b45309;font-weight:700}
+.two2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.two2.one{grid-template-columns:1fr}
+@media(max-width:1300px){.two2{grid-template-columns:1fr}}
+/* code */
+.codebox{font:12.8px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px 0;overflow-x:auto}
+.cl{display:flex;padding:0 10px 0 6px;border-left:3px solid transparent;white-space:pre;min-width:max-content}
+.cl .ln{color:#94a3b8;width:22px;flex:none;text-align:right;margin-right:12px;user-select:none}
+.cl.hl{background:#dbeafe;border-left-color:var(--blue)}
+.cl.hl2{background:var(--amber-l);border-left-color:var(--amber)}
+.kw{color:#1d4ed8;font-weight:700}.cm{color:#94a3b8}
+/* stack */
+.stack{position:relative;max-height:250px;overflow:auto;display:flex;flex-direction:column;gap:6px;min-height:56px;padding:2px}
+.frame{border:1.5px solid var(--blue-m);background:var(--blue-l);border-radius:8px;padding:5px 10px}
+.frame.top{border-color:var(--amber);background:var(--amber-l);box-shadow:0 0 0 3px rgba(245,158,11,.18)}
+.frame .fh{font:700 12.5px ui-monospace,Menlo,Consolas,monospace}
+.frame .fs{font-size:12px;color:var(--mut)}
+.frame.push{animation:pushIn .35s ease-out}
+.frame.ghost{position:absolute;left:2px;right:2px;top:2px;border-color:var(--green);background:var(--green-l);animation:popOut .95s ease-out forwards;pointer-events:none;z-index:2}
+@keyframes pushIn{from{transform:translateY(-16px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+@keyframes popOut{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-30px)}}
+.empty{color:var(--mut);font-style:italic;padding:12px 4px;font-size:13px}
+/* log */
+.log{position:relative;max-height:250px;overflow:auto;font-size:12.5px}
+.lr{display:flex;gap:6px;align-items:baseline;padding:2px 8px;border-radius:5px;cursor:pointer;line-height:1.45}
+.lr:hover{background:var(--soft)}
+.lr.cur{background:var(--blue-l);outline:1.5px solid var(--blue)}
+.lr.fut{opacity:.42}
+.lr .ln2{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+.tag{flex:none;font-size:9.5px;font-weight:800;letter-spacing:.04em;padding:1px 6px;border-radius:4px;color:#fff;min-width:46px;text-align:center}
+.t-call,.t-month{background:var(--blue)}.t-base{background:var(--amber)}.t-return{background:var(--green)}.t-move{background:var(--purple)}.t-hit{background:var(--teal)}
+/* math */
+.eqs{margin:0;padding:0;list-style:none;font:12.5px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.eqs li{padding:1px 6px;border-radius:4px;overflow-wrap:anywhere}
+.eqs li.now{background:var(--amber-l);outline:1.5px solid var(--amber)}
+.eqbox{max-height:210px;overflow:auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.two h4,.mathcard h4{margin:0 0 4px;font-size:13px}
+.mrow{margin:0 0 8px;font-size:14px}
+.mrow .ml{display:inline-block;min-width:78px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.result{margin-top:8px;font-weight:800;color:var(--green);font-size:17px;overflow-wrap:anywhere}
+.bigeq{font:700 15px ui-monospace,Menlo,Consolas,monospace;background:var(--amber-l);border:1.5px solid var(--amber);border-radius:8px;padding:8px 10px;margin:6px 0 10px;overflow-wrap:anywhere}
+.tg{font:700 10px system-ui;background:var(--amber);color:#fff;border-radius:4px;padding:1px 5px;margin-left:4px;vertical-align:1px}
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+.tbl th{position:sticky;top:0;background:#fff;text-align:right;color:var(--mut);font-weight:700;border-bottom:1px solid var(--line);padding:2px 6px}
+.tbl td{text-align:right;padding:2px 6px;border-bottom:1px solid #f1f5f9}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl tr.now td{background:var(--amber-l);font-weight:700}
+.tbl tr.rep td{color:#b45309}
+.tbox{max-height:200px;overflow:auto}
+.prog{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:6px 0}
+.prog div{height:100%;background:var(--blue);transition:width .3s}
+.note{font-size:13px;color:var(--mut)}
+.callout{border-left:4px solid var(--purple);background:var(--purple-l);border-radius:6px;padding:8px 10px;font-size:13px;margin-top:8px}
+.formula{font-size:16px;font-weight:800;margin:2px 0 6px}
+.formula sup{font-size:11px}
+/* hanoi phases */
+.callsig{font:700 15px ui-monospace,Menlo,Consolas,monospace;margin-bottom:6px}
+.r-src{color:var(--blue)}.r-aux{color:#d97706}.r-dst{color:var(--green)}
+.phases{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.phases li{display:flex;gap:8px;align-items:flex-start;border:1.5px solid var(--line);border-radius:8px;padding:5px 9px;font-size:13px;background:#fff}
+.phases li b.pn{flex:none;width:22px;height:22px;border-radius:50%;background:#cbd5e1;color:#fff;display:grid;place-items:center;font-size:12px}
+.phases li.done{border-color:var(--green);background:var(--green-l)}.phases li.done b.pn{background:var(--green)}
+.phases li.run{border-color:var(--blue);background:var(--blue-l)}.phases li.run b.pn{background:var(--blue)}
+.phases li.next{border-color:var(--amber);background:var(--amber-l)}.phases li.next b.pn{background:var(--amber)}
+.phases li.todo{color:var(--mut)}
+.ph{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;font-size:10px;font-weight:800;color:#fff;background:#cbd5e1;margin-right:3px}
+.ph.done{background:var(--green)}.ph.run{background:var(--blue)}.ph.next{background:var(--amber)}
+/* dependency strip */
+.dep-strip{display:flex;flex-wrap:wrap;gap:5px;padding:4px 2px}
+.dep{border:1.5px solid var(--line);border-radius:7px;padding:2px 7px;min-width:48px;text-align:center;font-size:11px;color:var(--mut);background:#fff;transition:all .25s}
+.dep b{display:block;font-size:12.5px;color:var(--ink);font-variant-numeric:tabular-nums}
+.dep.cur{border-color:var(--amber);background:var(--amber-l)}
+.dep.in{border-color:var(--amber);background:var(--amber-l)}
+.dep.out{border-color:var(--blue);background:var(--blue-l);box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+.dep.known b{color:var(--green)}
+.treewrap{position:relative;overflow:auto;max-height:480px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.legendrow{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mut);padding:2px 4px}
+.legendrow i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:2px solid}
+/* ---------- svg styling ---------- */
+.trk-out{fill:none;stroke:#d9a98f}
+.trk-in{fill:none;stroke:#f6dccb}
+.trk-lane{fill:none;stroke:#fff;stroke-width:2;stroke-dasharray:10 9}
+.runner{transition:opacity .3s}
+.runner .rl{stroke:var(--rc);stroke-width:3.2;stroke-linecap:round;fill:none;transition:stroke .3s}
+.runner .rh{fill:var(--rc);transition:fill .3s}
+.runner .bib{fill:#fff;stroke:var(--rc);stroke-width:1.5;transition:stroke .3s}
+.runner .bibt{font:800 9px system-ui;fill:#0f172a}
+.runner.idle{--rc:#94a3b8}.runner.wait{--rc:#2563eb}.runner.active{--rc:#f59e0b}.runner.done{--rc:#16a34a}
+.runner.active .rbody{animation:bob .45s ease-in-out infinite alternate}
+.runner.idle{opacity:.75}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-4px)}}
+.bub{font:800 11px system-ui;paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round}
+.runner.done .bub{fill:#15803d}.runner.wait .bub{fill:#1d4ed8}.runner.active .bub{fill:#b45309}
+.chip rect{fill:#e2e8f0;stroke:#cbd5e1;transition:fill .3s,stroke .3s}
+.chip text{font:800 12px system-ui;fill:#475569;text-anchor:middle}
+.chip.wait rect{fill:var(--blue-m);stroke:var(--blue)}.chip.wait text{fill:#1e3a8a}
+.chip.active rect{fill:#fde68a;stroke:var(--amber)}.chip.active text{fill:#78350f}
+.chip.done rect{fill:#bbf7d0;stroke:var(--green)}.chip.done text{fill:#14532d}
+.inf1{font:700 20px ui-monospace,Menlo,Consolas,monospace;fill:#0f172a}
+.inf2{font:800 27px ui-monospace,Menlo,Consolas,monospace;fill:var(--blue)}
+.inf3{font:600 13.5px system-ui;fill:var(--mut)}
+.baton circle{fill:#f59e0b;stroke:#92400e;stroke-width:1.5;transition:fill .3s}
+.baton.up circle{fill:#22c55e;stroke:#14532d}
+.baton text{font:800 12px system-ui;paint-order:stroke;stroke:#fff;stroke-width:3.5px;text-anchor:middle;fill:#0f172a}
+.svgnote{font:600 12px system-ui;fill:#64748b}
+.rb{transition:opacity .3s}
+.rb.adult{color:#1d4ed8}.rb.baby{color:#f472b6}
+.rb.matured{filter:drop-shadow(0 0 4px rgba(37,99,235,.7))}
+.mTitle{font:800 22px system-ui;fill:#0f172a}.mStat{font:700 14px system-ui;fill:#334155}.mScale{font:600 12px system-ui;fill:#64748b}
+.bar-r{transition:y .45s ease,height .45s ease,fill .3s}
+.axis{font:600 10.5px system-ui;fill:#64748b;text-anchor:middle}
+.edge{stroke-width:2;fill:none;transition:stroke .3s,opacity .3s}
+.edge.pend{stroke:#94a3b8;opacity:.18;stroke-dasharray:3 4}
+.edge.called{stroke:var(--blue);opacity:1}
+.edge.ret{stroke:var(--green);opacity:1}
+.nd{cursor:pointer}
+.nd .sh{fill:#fff;stroke:#94a3b8;stroke-width:2;transition:fill .3s,stroke .3s}
+.nd .nl{font:800 11.5px system-ui;text-anchor:middle;fill:#334155}
+.nd .nv{font:800 11.5px system-ui;text-anchor:middle;fill:#15803d;paint-order:stroke;stroke:#fff;stroke-width:3px}
+.nd .nb{font:800 10px system-ui;fill:#c2410c;paint-order:stroke;stroke:#fff;stroke-width:3px}
+.nd.pend{opacity:.2}
+.nd.open .sh{fill:var(--blue-l);stroke:var(--blue)}
+.nd.cur .sh{fill:#fde68a;stroke:var(--amber);stroke-width:3.5}
+.nd.cur{filter:drop-shadow(0 0 6px rgba(245,158,11,.8))}
+.nd.done .sh{fill:var(--green-l);stroke:var(--green)}
+.nd.base .sh{stroke:var(--purple)}.nd.base.done .sh{fill:var(--purple-l)}.nd.base.cur .sh{stroke:var(--amber)}
+.nd.hit .sh{stroke:var(--teal);stroke-dasharray:4 3;fill:var(--teal-l)}
+.nd.rep .sh{stroke:#ea580c;stroke-width:3}
+.token circle{stroke:#fff;stroke-width:2}
+.token text{font:800 11px system-ui;text-anchor:middle;fill:#fff}
+.rod{fill:#94a3b8;transition:fill .3s}
+.rod.src{fill:var(--blue)}.rod.aux{fill:var(--amber)}.rod.dst{fill:var(--green)}
+.rodname{font:800 14px system-ui;fill:#334155}
+.pill rect{fill:#e2e8f0;transition:fill .3s}.pill text{font:800 11px system-ui;fill:#475569;text-anchor:middle}
+.pill.src rect{fill:var(--blue)}.pill.aux rect{fill:var(--amber)}.pill.dst rect{fill:var(--green)}
+.pill.src text,.pill.aux text,.pill.dst text{fill:#fff}
+.disk text{font:800 12px system-ui;fill:#fff;pointer-events:none}
+.disk rect{stroke:rgba(15,23,42,.25);stroke-width:1}
+.disk{transition:opacity .3s}
+.disk.dim{opacity:.35}
+.disk.moving rect{stroke:#0f172a;stroke-width:3}
+.disk.moving{filter:drop-shadow(0 0 7px rgba(37,99,235,.9))}
+.mvlabel{font:800 16px system-ui;fill:#6d28d9;text-anchor:middle}
+.ic{cursor:pointer;stroke-width:1.2;transition:fill .25s,stroke .25s}
+.ic.pend{fill:#f8fafc;stroke:#cbd5e1;stroke-dasharray:3 2}
+.ic.open{fill:var(--blue-m);stroke:var(--blue)}
+.ic.cur{fill:#fde68a;stroke:var(--amber);stroke-width:2}
+.ic.done{fill:#bbf7d0;stroke:var(--green)}
+.ict{font:700 11px system-ui;fill:#1e293b;pointer-events:none;text-anchor:middle}
+.mvcell{transition:opacity .25s}
+.inputs.compact .inp input[type=range]{width:92px}
+.xin1{font:700 18px ui-monospace,Menlo,Consolas,monospace;fill:#0f172a}
+.xin2{font:800 21px ui-monospace,Menlo,Consolas,monospace;fill:#15803d}
+.xin3{font:700 13px ui-monospace,Menlo,Consolas,monospace;fill:#475569}
+.xin3.ok{fill:#15803d}
+.xcol{cursor:pointer}
+.xcol .gh{fill:#f8fafc;stroke:#cbd5e1;stroke-width:1.2;stroke-dasharray:3 2;transition:stroke .3s,fill .3s,opacity .3s}
+.xcol .pr{fill:#15803d}
+.xcol .in{fill:#f59e0b}
+.xcol .strip{pointer-events:none}
+.xcol .coin circle{fill:#fbbf24;stroke:#92400e;stroke-width:1.2}
+.xcol .coin text{font-family:system-ui,sans-serif;font-weight:800;fill:#78350f;text-anchor:middle}
+.xcol .amt{font:800 11px system-ui,sans-serif;text-anchor:middle;fill:#14532d;paint-order:stroke;stroke:#fff;stroke-width:3px;pointer-events:none}
+.xcol .qm{font:800 14px system-ui,sans-serif;text-anchor:middle;fill:#1d4ed8;pointer-events:none}
+.xcol.pend .gh{opacity:.6}
+.xcol.wait .gh{stroke:#2563eb;fill:#eff6ff}
+.xcol.cur .gh{stroke:#f59e0b;stroke-width:2.4;fill:#fef3c7}
+.xcol.done .gh{opacity:0}
+.xcol.skip{cursor:default;opacity:.4}
+.xcol.skip .gh{stroke-dasharray:1 3}
+.xcol.just .pr,.xcol.just .in,.xcol.just .coin{filter:drop-shadow(0 0 5px rgba(22,163,74,.95))}
+.ptr{fill:#f59e0b;stroke:#92400e;stroke-width:1;transition:transform .35s ease}
+.xtok .xtl{font:800 11px system-ui,sans-serif;fill:#14532d;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:3.5px}
+footer{margin-top:28px;color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <h1>Interactive Recursion Playground</h1>
+  <p class="lead">Watch a big problem split into smaller copies of itself, reach a <b>base case</b>, and combine the answers on the way back up. Every animation replays a <b>real recursive execution</b> recorded from the actual functions — nothing is pre-scripted. Click the timeline or any step to jump around.</p>
+</header>
+<nav class="tabs" id="tabs">
+  <button class="tab on" data-tab="fact">1 · Factorial<small>Racetrack Runners</small></button>
+  <button class="tab" data-tab="exp">2 · Exponentiation<small>Compound Interest</small></button>
+  <button class="tab" data-tab="fib">3 · Fibonacci<small>The Rabbit Problem</small></button>
+  <button class="tab" data-tab="hanoi">4 · Tower of Hanoi<small>Recursive Disk Movement</small></button>
+</nav>
+<nav class="subtabs" id="fibsub" hidden>
+  <button class="stab on" data-sub="fibr">🐇 Rabbit population over the months</button>
+  <button class="stab" data-sub="fibt">🌳 Recursive call tree</button>
+</nav>
+<main id="stage"></main>
+<footer>Shortcuts: <b>Space</b> play / pause · <b>←</b> previous step · <b>→</b> next step · <b>R</b> reset. Blue = a call going deeper, amber = base case, green = a result returning.</footer>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="rabbit" viewBox="0 0 40 40">
+      <ellipse cx="25" cy="11" rx="2.7" ry="8.5" fill="currentColor" transform="rotate(-10 25 11)"/>
+      <ellipse cx="31" cy="11.5" rx="2.7" ry="8.5" fill="currentColor" transform="rotate(10 31 11.5)"/>
+      <ellipse cx="17" cy="29" rx="12" ry="8.2" fill="currentColor"/>
+      <circle cx="29" cy="24" r="7" fill="currentColor"/>
+      <circle cx="5.5" cy="28" r="3.4" fill="currentColor" opacity=".5"/>
+      <circle cx="31.6" cy="22.6" r="1.35" fill="#0f172a"/>
+    </symbol>
+    <symbol id="bill" viewBox="0 0 40 22">
+      <rect x="1" y="1" width="38" height="20" rx="3" fill="#bbf7d0" stroke="#15803d" stroke-width="1.6"/>
+      <circle cx="20" cy="11" r="6.2" fill="#4ade80" stroke="#15803d" stroke-width="1.2"/>
+      <text x="20" y="14.4" font-size="9" font-weight="800" text-anchor="middle" fill="#14532d" font-family="system-ui,sans-serif">$</text>
+      <circle cx="6.5" cy="11" r="1.6" fill="#15803d"/><circle cx="33.5" cy="11" r="1.6" fill="#15803d"/>
+    </symbol>
+  </defs>
+</svg>
+
+<script>
+(function(){
+'use strict';
+
+/* =====================================================================
+   Helpers
+   ===================================================================== */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const SVGNS='http://www.w3.org/2000/svg';
+const S=(tag,attrs,parent)=>{const e=document.createElementNS(SVGNS,tag);if(attrs)for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const REDUCE=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+const SUPD='⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sup=x=>String(x).replace(/\d/g,d=>SUPD[+d]);
+const fmt=v=>(typeof v==='bigint'||typeof v==='number')?v.toLocaleString('en-US'):String(v);
+const short=v=>{const b=BigInt(v);if(b<10000000n)return b.toLocaleString('en-US');const s=b.toString();return s[0]+'.'+s.slice(1,3)+'×10'+sup(s.length-1);};
+const ord=n=>n+(['th','st','nd','rd'][(n%100>10&&n%100<14)?0:(n%10<4?n%10:0)]);
+function ratStr(num,den,dec){
+  const sc=10n**BigInt(dec);
+  const q=(num*sc*2n+den)/(2n*den);
+  const s=q.toString().padStart(dec+1,'0');
+  const ip=dec?s.slice(0,s.length-dec):s,fp=dec?s.slice(s.length-dec):'';
+  return BigInt(ip).toLocaleString('en-US')+(dec?'.'+fp:'');
+}
+const shortMoney=v=>v>=1e9?'$'+(v/1e9).toFixed(1)+'B':v>=1e6?'$'+(v/1e6).toFixed(1)+'M':v>=1e4?'$'+Math.round(v/1e3)+'k':v>=1e3?'$'+(v/1e3).toFixed(1)+'k':'$'+Math.round(v);
+const NAMES={A:'Source',B:'Auxiliary',C:'Destination'};
+const DISK_COLORS=['#ef4444','#f97316','#eab308','#22c55e','#14b8a6','#3b82f6','#8b5cf6','#ec4899'];
+const SPEEDS=[0.25,0.5,1,1.75,3,5];
+let speedIdx=2, playing=false, timer=null;
+
+const tweens={};
+function tween(key,dur,fn,done){
+  if(tweens[key])cancelAnimationFrame(tweens[key]);
+  if(REDUCE||dur<=0){fn(1);if(done)done();return;}
+  const t0=performance.now();
+  const f=now=>{const p=clamp((now-t0)/dur,0,1);const e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;fn(e);
+    if(p<1)tweens[key]=requestAnimationFrame(f);else{delete tweens[key];if(done)done();}};
+  tweens[key]=requestAnimationFrame(f);
+}
+
+/* =====================================================================
+   Trace builders — the REAL recursive functions run here and record
+   every call / base case / return as an event. The animations replay
+   these events; nothing is hard-coded.
+   ===================================================================== */
+function finishTrace(tr){
+  let d=0;tr.profile=[];tr.callIdx={};
+  tr.events.forEach((e,i)=>{if(e.t==='call'){d++;tr.callIdx[e.id]=i;}else if(e.t==='return'){d--;}tr.profile.push(d);});
+  tr.N=tr.events.length;return tr;
+}
+
+/* ---- 1. factorial ---- */
+function traceFact(n){
+  const events=[],nodes=[];
+  function factorial(k,parent,depth){
+    const id=nodes.length,nd={id,parent,depth,k,children:[],value:null};
+    nodes.push(nd);if(parent!==null)nodes[parent].children.push(id);
+    let t=parent===null
+      ?`<b>Start.</b> <code>factorial(${k})</code> is called with n = ${k}.`
+      :`<b>Recursive call.</b> <code>factorial(${k+1})</code> can’t finish yet — it needs <code>factorial(${k})</code> first, so it <b>waits on the call stack</b> while runner ${k} takes the baton.`;
+    t+=k<=1?` Check <code>n ≤ 1</code>: ${k} ≤ 1 is <b>true</b> → this is the base case.`
+            :` Check <code>n ≤ 1</code>: ${k} ≤ 1 is <b>false</b> → recurse: ${k} × factorial(${k-1}).`;
+    events.push({t:'call',id,k,depth,hl:[0,1],hl2:parent===null?[]:[3],label:`factorial(${k})`,text:t});
+    let v;
+    if(k<=1){ // base case
+      v=1n;
+      events.push({t:'base',id,k,depth,hl:[2],hl2:[],label:'factorial(1) = 1 (base case)',
+        text:`<b>Base case reached!</b> <code>factorial(1)</code> returns <b>1</b> immediately — no further recursive call. The recursion stops going deeper and the stack is about to <b>unwind</b>.`});
+    }else{
+      const sub=factorial(k-1,id,depth+1);nd.sub=sub;v=BigInt(k)*sub;
+    }
+    nd.value=v;
+    let r;
+    if(k<=1)r=parent===null?`<b>Return.</b> <code>factorial(1)</code> returns <b>1</b>. <b>Final answer: 1! = 1.</b>`:`<b>Return.</b> <code>factorial(1)</code> hands <b>1</b> back to <code>factorial(2)</code> — the baton starts its trip home.`;
+    else r=`<b>Return.</b> Now the pending multiplication can finish: <code>factorial(${k})</code> = ${k} × ${fmt(nd.sub)} = <b>${fmt(v)}</b>. `+(parent===null?`<b>Final answer: ${k}! = ${fmt(v)}.</b>`:`The value goes back to <code>factorial(${k+1})</code>.`);
+    events.push({t:'return',id,k,depth,value:v,sub:nd.sub,hl:k<=1?[2]:[3],hl2:[],label:`factorial(${k}) = ${short(v)}`,text:r});
+    return v;
+  }
+  factorial(n,null,0);
+  return finishTrace({kind:'fact',n,events,nodes});
+}
+
+/* ---- 2. exponentiation: compound interest (exact BigInt arithmetic) ---- */
+function mulCount(k,fast){return !fast?k:(k===0?0:mulCount(k>>1,true)+1+(k&1));}
+function traceExp(P,R,n,fast){
+  const events=[],nodes=[],X=BigInt(100+R),xs=((100+R)/100).toFixed(2),Pb=BigInt(P);
+  const P$='$'+P.toLocaleString('en-US');
+  const B=k=>100n**BigInt(k);                       // power(x,k) = num / 100^k, num = (100+R)^k
+  const Mu=(v,k)=>ratStr(v,B(k),4);
+  const Money=(v,k)=>'$'+ratStr(Pb*v,B(k),2);
+  const Int$=(v,k)=>'$'+ratStr(Pb*(v-B(k)),B(k),2);
+  function power(k,parent,depth){
+    const id=nodes.length,nd={id,parent,depth,k,children:[],value:null,sub:null};
+    nodes.push(nd);if(parent!==null)nodes[parent].children.push(id);
+    const p=parent!==null?nodes[parent]:null;
+    let t;
+    if(!p)t=`<b>Start.</b> After ${n} year${n>1?'s':''}, ${P$} grows to <code>P × power(x, n)</code>, where the growth factor is x = 1 + ${R}% = <b>${xs}</b>. So <code>power(${xs}, ${k})</code> is called.`;
+    else if(!fast)t=`<b>Recursive call.</b> <code>power(${xs}, ${p.k})</code> can’t finish yet: it is ${xs} × <code>power(${xs}, ${k})</code> — the money after ${p.k} years is the money after ${k} year${k===1?'':'s'} plus <b>one more year of interest</b>. It <b>waits on the call stack</b>.`;
+    else t=`<b>Recursive call.</b> <code>power(${xs}, ${p.k})</code> first needs the growth factor for <b>half</b> the time: ${p.k} ÷ 2 → <code>power(${xs}, ${k})</code> (${k} year${k===1?'':'s'}). It <b>waits on the call stack</b>.`;
+    t+=k===0?` Check <code>n == 0</code>: true → <b>base case</b>.`:` Check <code>n == 0</code>: false → keep recursing.`;
+    events.push({t:'call',id,k,depth,hl:[0,1],hl2:p?[3]:[],label:`power(${xs}, ${k})`,text:t});
+    let v;
+    if(k===0){
+      v=1n;
+      events.push({t:'base',id,k,depth,hl:[2],hl2:[],label:`power(${xs}, 0) = 1 (base case)`,
+        text:`<b>Base case!</b> <code>power(${xs}, 0)</code> returns <b>1</b>: after 0 years nothing has grown yet, so the balance is ${P$} × 1 = <b>${Money(1n,0)}</b> — your original money. No more recursion: the stack now <b>unwinds</b> and the money starts to grow.`});
+    }else{
+      const h=fast?k>>1:k-1;
+      const sub=power(h,id,depth+1);nd.sub=sub;
+      v=fast?sub*sub*((k&1)?X:1n):X*sub;
+    }
+    nd.value=v;
+    let r;
+    if(k===0){
+      r=`<b>Return.</b> <code>power(${xs}, 0)</code> hands <b>1</b> back to <code>power(${xs}, ${p.k})</code>.`;
+    }else{
+      const h=fast?k>>1:k-1,m=Mu(v,k);
+      if(!fast)r=`<b>Return.</b> The pending multiplication can finish: <code>power(${xs}, ${k})</code> = ${xs} × ${Mu(nd.sub,h)} = <b>${m}</b>. One more year of interest was added.`;
+      else r=`<b>Combine &amp; return.</b> The factor for ${h} year${h===1?'':'s'} is ${Mu(nd.sub,h)}. `+(k&1?`${k} is odd, so square it and add one more year: <code>x × half × half</code> = ${xs} × ${Mu(nd.sub,h)}² = <b>${m}</b>.`:`${k} is even, so the two halves are identical: <code>half × half</code> = ${Mu(nd.sub,h)}² = <b>${m}</b>.`);
+      r+=` Balance after ${k} year${k>1?'s':''}: ${P$} × ${m} = <b>${Money(v,k)}</b> (interest earned: ${Int$(v,k)}).`;
+      r+=p?` The factor goes back to <code>power(${xs}, ${p.k})</code>.`:` <b>Final answer: ${P$} × ${xs}<sup>${n}</sup> = ${Money(v,k)}.</b>`;
+    }
+    events.push({t:'return',id,k,depth,value:v,sub:nd.sub,hl:k===0?[2]:(fast?((k&1)?[4,6]:[4,5]):[3]),hl2:[],
+      label:k===0?`power(${xs}, 0) = 1`:`power(${xs}, ${k}) = ${Mu(v,k)}`,text:r});
+    return v;
+  }
+  power(n,null,0);
+  const tr=finishTrace({kind:'exp',P,R,n,fast,xs,events,nodes});
+  tr.expNode={};nodes.forEach(nd=>{tr.expNode[nd.k]=nd.id;});
+  return tr;
+}
+
+/* ---- 2a. Fibonacci call tree (naive or memoized) ---- */
+function traceFib(n,memoOn){
+  const events=[],nodes=[],memo=new Map(),cnt={};
+  function fib(k,parent,depth,slot){
+    const id=nodes.length,nd={id,parent,depth,k,slot,children:[],value:null,kind:'call',a:null,b:null};
+    nodes.push(nd);if(parent!==null)nodes[parent].children.push(id);
+    cnt[k]=(cnt[k]||0)+1;const nth=cnt[k];nd.nth=nth;
+    const pk=parent!==null?nodes[parent].k:null,pa=parent!==null?nodes[parent].a:null;
+    let t;
+    if(parent===null)t=`<b>Start.</b> <code>fib(${k})</code> is called.`;
+    else if(slot==='a')t=`<b>Recursive call.</b> <code>fib(${pk})</code> first needs <b>a = fib(${k})</b>.`;
+    else t=`<b>Recursive call.</b> a = ${fmt(pa)} is known; <code>fib(${pk})</code> now needs <b>b = fib(${k})</b>.`;
+    if(!memoOn&&nth>1)t+=` <span class="warn">↻ fib(${k}) is computed for the ${ord(nth)} time — repeated work!</span>`;
+    if(k<=1)t+=` Check <code>n ≤ 1</code>: true → base case.`;
+    else if(memoOn)t+=` <code>n ≤ 1</code>? no. <code>n in memo</code>? ${memo.has(k)?'<b>yes</b> → cache hit':'no → compute it'}.`;
+    else t+=` <code>n ≤ 1</code>? no → split into fib(${k-1}) + fib(${k-2}).`;
+    const callHl2=parent===null?[]:[memoOn?(slot==='a'?6:7):(slot==='a'?3:4)];
+    events.push({t:'call',id,k,depth,slot,nth,parent,hl:memoOn?[1,2]:[0,1],hl2:callHl2,label:`fib(${k})`+(parent!==null?` ← ${slot}`:''),text:t});
+    let v;
+    if(k<=1){
+      nd.kind='base';v=k;
+      events.push({t:'base',id,k,depth,hl:memoOn?[3]:[2],hl2:[],label:`fib(${k}) = ${k} (base case)`,text:`<b>Base case:</b> <code>fib(${k})</code> = ${k}. No more recursion down this branch.`});
+      events.push({t:'return',id,k,depth,value:v,hl:memoOn?[3]:[2],hl2:[],label:`fib(${k}) = ${v}`,text:`<b>Return.</b> <code>fib(${k})</code> returns <b>${v}</b> to <code>fib(${pk})</code>.`});
+    }else if(memoOn&&memo.has(k)){
+      nd.kind='hit';v=memo.get(k);
+      events.push({t:'hit',id,k,depth,value:v,hl:[4,5],hl2:[],label:`fib(${k}) = ${fmt(v)} (cache hit)`,text:`<b>Cache hit!</b> <code>memo[${k}]</code> = ${fmt(v)} was stored earlier, so <code>fib(${k})</code> returns it immediately — the whole subtree below it is skipped.`});
+      events.push({t:'return',id,k,depth,value:v,hl:[5],hl2:[],label:`fib(${k}) = ${fmt(v)}`,text:`<b>Return.</b> <code>fib(${k})</code> returns the cached <b>${fmt(v)}</b> to <code>fib(${pk})</code>.`});
+    }else{
+      const a=fib(k-1,id,depth+1,'a');nd.a=a;
+      const b=fib(k-2,id,depth+1,'b');nd.b=b;
+      v=a+b;if(memoOn)memo.set(k,v);
+      nd.kind='call';
+      events.push({t:'return',id,k,depth,value:v,a,b,store:memoOn,hl:memoOn?[8,9]:[5],hl2:[],label:`fib(${k}) = ${fmt(a)} + ${fmt(b)} = ${fmt(v)}`,
+        text:`<b>Combine &amp; return.</b> Both subproblems are solved: <code>fib(${k})</code> = fib(${k-1}) + fib(${k-2}) = ${fmt(a)} + ${fmt(b)} = <b>${fmt(v)}</b>.`+(memoOn?` Store <code>memo[${k}] = ${fmt(v)}</code>.`:'')+(parent!==null?` Return ${fmt(v)} to <code>fib(${pk})</code>.`:` <b>Final answer: fib(${k}) = ${fmt(v)}.</b>`)});
+    }
+    nd.value=v;
+    if(k<=1||nd.kind==='hit'){const last=events[events.length-1];if(parent===null)last.text+=` <b>Final answer: fib(${k}) = ${fmt(v)}.</b>`;}
+    return v;
+  }
+  fib(n,null,0,null);
+  return finishTrace({kind:'fib',n,memo:memoOn,events,nodes});
+}
+
+/* ---- 2b. rabbit population (the problem that gives rise to Fibonacci) ---- */
+function traceRabbits(M){
+  const rows=[null],events=[];let A=0,B=1;
+  const F=[0,1];for(let i=2;i<=M+1;i++)F.push(F[i-1]+F[i-2]);
+  for(let m=1;m<=M;m++){
+    const pA=A,pB=B;
+    if(m>1){A=pA+pB;B=pA;}
+    const T=A+B;rows.push({m,A,B,T});
+    const T1=m>=2?rows[m-1].T:0,T2=m>=3?rows[m-2].T:0;
+    const text=m===1
+      ?`<b>Month 1.</b> We start with <b>one newborn pair</b>. Newborns need one month to grow up, and adult pairs have one new pair every month. Rabbits never die. Pairs: <b>1</b> (0 adult + 1 baby) = F(1).`
+      :`<b>Month ${m}.</b> Last month’s ${fmt(pB)} baby pair${pB===1?'':'s'} grew up into adults, and each of last month’s ${fmt(pA)} adult pair${pA===1?'':'s'} produced a new baby pair. Now: ${fmt(A)} adult + ${fmt(B)} baby = <b>${fmt(T)}</b> pairs. Notice ${fmt(T)} = ${fmt(T1)} + ${fmt(T2)} = F(${m-1}) + F(${m-2}) = F(${m}).`;
+    events.push({t:'month',id:m,m,A,B,T,depth:0,hl:m===1?[0]:[2,3,4],hl2:[],label:`month ${m}: ${fmt(T)} pair${T===1?'':'s'}`,text});
+  }
+  return {kind:'rabbits',M,rows,F,events,nodes:[],N:events.length,profile:events.map(e=>Math.log2(e.T+1)),callIdx:{}};
+}
+
+/* ---- 3. Tower of Hanoi ---- */
+function diskRange(k){return k===1?'disk 1':`disks 1…${k}`;}
+function traceHanoi(n){
+  const events=[],nodes=[];let moves=0;const total=Math.pow(2,n)-1;
+  function hanoi(k,src,aux,dst,parent,depth,phase){
+    const id=nodes.length,nd={id,parent,depth,k,src,aux,dst,phase,children:[],mStart:moves,mEnd:0};
+    nodes.push(nd);if(parent!==null)nodes[parent].children.push(id);
+    const p=parent!==null?nodes[parent]:null;
+    let t;
+    if(p===null)t=`<b>Start.</b> Goal: move ${diskRange(k)} from <b>${src}</b> (Source) to <b>${dst}</b> (Destination), using <b>${aux}</b> as the Auxiliary rod — <code>hanoi(${k}, ${src}, ${aux}, ${dst})</code>.`;
+    else if(phase===1)t=`<b>Subproblem ①.</b> Inside <code>hanoi(${p.k}, ${p.src}, ${p.aux}, ${p.dst})</code>: before disk ${p.k} can move, the ${k} smaller disk${k>1?'s':''} on top of it must get out of the way. <code>hanoi(${k}, ${src}, ${aux}, ${dst})</code> moves ${diskRange(k)} from ${src} onto the auxiliary rod ${dst}.`;
+    else t=`<b>Subproblem ③.</b> Disk ${p.k} now rests on ${p.dst}. <code>hanoi(${k}, ${src}, ${aux}, ${dst})</code> moves ${diskRange(k)} from ${src} back on top of it, onto ${dst}.`;
+    t+=k===1?` Check <code>n == 1</code>: true → base case.`:` Check <code>n == 1</code>: false → split into ① ② ③.`;
+    events.push({t:'call',id,k,depth,src,aux,dst,phase,hl:[0,1],hl2:p===null?[]:[phase===1?4:6],label:`hanoi(${k}, ${src}, ${aux}, ${dst})`,text:t});
+    if(k===1){
+      moves++;
+      events.push({t:'base',id,k,depth,src,dst,disk:1,moveNo:moves,hl:[2,3],hl2:[],label:`move disk 1: ${src} → ${dst}  (#${moves})`,
+        text:`<b>Base case</b> (n = 1). Only one disk is left in this subproblem, so there is nothing to split: move <b>disk 1 from ${src} to ${dst}</b> (move #${moves} of ${total}).`});
+    }else{
+      hanoi(k-1,src,dst,aux,id,depth+1,1);
+      moves++;
+      events.push({t:'move',id,k,depth,src,dst,disk:k,moveNo:moves,hl:[5],hl2:[],label:`move disk ${k}: ${src} → ${dst}  (#${moves})`,
+        text:`<b>Step ②.</b> The ${diskRange(k-1)} ${k-1===1?'is':'are'} parked on ${aux}, so disk ${k} is finally free: <b>move disk ${k} from ${src} to ${dst}</b> (move #${moves} of ${total}). It could not move earlier — smaller disks sat on top of it, and a larger disk may never be placed on a smaller one.`});
+      hanoi(k-1,aux,src,dst,id,depth+1,3);
+    }
+    nd.mEnd=moves;
+    const par=p;
+    let r=`<b>Return.</b> <code>hanoi(${k}, ${src}, ${aux}, ${dst})</code> is complete: ${diskRange(k)} now sit${k===1?'s':''} on ${dst}. `;
+    if(par===null)r+=`<b>The puzzle is solved in ${moves} moves = 2<sup>${n}</sup> − 1.</b>`;
+    else if(phase===1)r+=`Control returns to <code>hanoi(${par.k}, ${par.src}, ${par.aux}, ${par.dst})</code>, which can now do step ② (move disk ${par.k}).`;
+    else r+=`That finishes step ③ of <code>hanoi(${par.k}, ${par.src}, ${par.aux}, ${par.dst})</code>, so it can return too.`;
+    events.push({t:'return',id,k,depth,hl:k===1?[3]:[6],hl2:[],label:`hanoi(${k}, ${src}, ${aux}, ${dst}) done`,text:r});
+  }
+  hanoi(n,'A','B','C',null,0,0);
+  return finishTrace({kind:'hanoi',n,total,events,nodes});
+}
+
+/* =====================================================================
+   State at step s (replays events 0..s-1 — a pure function of the trace)
+   ===================================================================== */
+function applyMove(st,e){
+  const from=st.rods[e.src],to=st.rods[e.dst],d=from.pop();
+  if(d!==e.disk||(to.length&&to[to.length-1]<d))st.illegal=true;
+  to.push(d);st.moves++;st.moveDone[e.id]=true;st.lastMove=e;
+}
+function derive(tr,s){
+  const N=tr.nodes.length;
+  const st={s,stack:[],status:new Array(N).fill(0),value:new Array(N).fill(null),last:s>0?tr.events[s-1]:null,
+    calls:0,bases:0,hits:0,returns:0,moves:0,locals:{},cnt:{},rep:{},memo:{},moveDone:{},rods:null,lastMove:null,popped:null,illegal:false};
+  if(tr.kind==='hanoi'){st.rods={A:[],B:[],C:[]};for(let d=tr.n;d>=1;d--)st.rods.A.push(d);}
+  for(let i=0;i<s;i++){
+    const e=tr.events[i];
+    switch(e.t){
+      case 'call':
+        st.stack.push(e.id);st.status[e.id]=1;st.calls++;
+        if(tr.kind==='fib'){st.cnt[e.k]=(st.cnt[e.k]||0)+1;st.rep[e.id]=st.cnt[e.k];st.locals[e.id]={a:null,b:null};}
+        break;
+      case 'base':st.bases++;if(tr.kind==='hanoi')applyMove(st,e);break;
+      case 'hit':st.hits++;break;
+      case 'move':applyMove(st,e);break;
+      case 'return':{
+        st.stack.pop();st.status[e.id]=2;st.value[e.id]=e.value;st.returns++;
+        if(e.store)st.memo[e.k]=e.value;
+        const nd=tr.nodes[e.id];
+        if(tr.kind==='fib'&&nd.parent!==null&&nd.slot)st.locals[nd.parent][nd.slot]=e.value;
+        if(i===s-1)st.popped={id:e.id,value:e.value};
+        break;}
+    }
+  }
+  return st;
+}
+
+/* =====================================================================
+   Shared UI pieces: code, info bar, timeline, log, call stack
+   ===================================================================== */
+const TAG={call:'CALL',base:'BASE',return:'RET',move:'MOVE',hit:'HIT',month:'MONTH'};
+const BADGE={call:['CALL','b-call'],base:['BASE CASE','b-base'],return:['RETURN','b-ret'],move:['MOVE','b-move'],hit:['CACHE HIT','b-hit'],month:['MONTH','b-call']};
+const escH=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function hiCode(line){
+  const i=line.indexOf('#');let code=i>=0?line.slice(0,i):line,cm=i>=0?line.slice(i):'';
+  code=escH(code).replace(/\b(def|if|return|for|in|else|elif|not|and|or)\b/g,'<span class="kw">$1</span>');
+  return code+(cm?`<span class="cm">${escH(cm)}</span>`:'');
+}
+function setCode(el,lines){
+  el.innerHTML=lines.map((l,i)=>`<div class="cl" data-i="${i}"><span class="ln">${i+1}</span><span>${hiCode(l)}</span></div>`).join('');
+}
+function markCode(el,hl,hl2){
+  $$('.cl',el).forEach((d,i)=>{d.classList.toggle('hl',hl.includes(i));d.classList.toggle('hl2',hl2.includes(i)&&!hl.includes(i));});
+}
+function setInfo(p,ev){
+  const el=p.ui.info;
+  if(!ev){el.innerHTML=`<span class="badge b-start">READY</span><div class="itxt">${p.idleText()}</div>`;return;}
+  const [nm,cl]=BADGE[ev.t];
+  el.innerHTML=`<span class="badge ${cl}">${nm}</span><div class="itxt">${ev.text}</div>`;
+}
+function buildTimeline(p){
+  const svg=p.ui.tl,tr=p.trace,N=tr.N,W=1000,H=54;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML='';
+  const mx=Math.max(1,...tr.profile),bw=W/Math.max(N,1);
+  const col={call:'#60a5fa',base:'#f59e0b',return:'#34d399',move:'#a78bfa',hit:'#2dd4bf',month:'#60a5fa'};
+  tr.events.forEach((e,i)=>{const h=Math.max(2,(tr.profile[i]/mx)*(H-10));
+    S('rect',{x:(i*bw).toFixed(2),y:(H-h-2).toFixed(2),width:Math.max(bw-0.25,0.6).toFixed(2),height:h.toFixed(2),fill:col[e.t]||'#94a3b8'},svg);});
+  p.tlFade=S('rect',{y:0,height:H,fill:'#fff',opacity:.7},svg);
+  p.tlCur=S('line',{y1:0,y2:H,stroke:'#1d4ed8','stroke-width':2.5},svg);
+  svg.onclick=ev=>{const r=svg.getBoundingClientRect();if(!r.width)return;seek(p,Math.round(clamp((ev.clientX-r.left)/r.width,0,1)*N),false);};
+}
+function markTimeline(p){
+  const W=1000,x=p.trace.N?p.s/p.trace.N*W:0;
+  p.tlFade.setAttribute('x',x);p.tlFade.setAttribute('width',Math.max(0,W-x));
+  p.tlCur.setAttribute('x1',x);p.tlCur.setAttribute('x2',x);
+}
+function buildLog(p){
+  const box=p.ui.log;
+  box.innerHTML=p.trace.events.map((e,i)=>`<div class="lr" data-i="${i}" style="padding-left:${8+Math.min(e.depth||0,12)*7}px"><span class="tag t-${e.t}">${TAG[e.t]}</span><span class="ln2">${e.label}</span></div>`).join('');
+  box.onclick=ev=>{const r=ev.target.closest('.lr');if(r)seek(p,+r.dataset.i+1,false);};
+  p.logRows=$$('.lr',box);
+}
+function markLog(p){
+  const s=p.s,b=p.ui.log;
+  p.logRows.forEach((r,i)=>{r.classList.toggle('cur',i===s-1);r.classList.toggle('fut',i>=s);});
+  if(s>0){const r=p.logRows[s-1];b.scrollTop=r.offsetTop-b.clientHeight/2+r.clientHeight/2;}else b.scrollTop=0;
+}
+function renderStack(box,frames,o){
+  if(!frames.length)box.innerHTML=`<div class="empty">${o.empty}</div>`;
+  else box.innerHTML=frames.slice().reverse().map((f,i)=>`<div class="frame${i===0?' top':''}${o.pushed===f.id?' push':''}"><div class="fh">${f.title}</div><div class="fs">${f.sub}</div></div>`).join('');
+  if(o.popped){const g=document.createElement('div');g.className='frame ghost';g.innerHTML=`<div class="fh">${o.popped.title}</div><div class="fs">returns <b>${o.popped.ret}</b></div>`;box.appendChild(g);}
+}
+function commonUpdate(p,st,prev,anim){
+  const ev=st.last;
+  setInfo(p,ev);markTimeline(p);markLog(p);
+  if(p.ui.code)markCode(p.ui.code,ev?ev.hl:[],ev?(ev.hl2||[]):[]);
+  if(p.ui.stack){
+    const fwd=anim&&p.s-prev===1;
+    renderStack(p.ui.stack,p.frames(st),{empty:p.s===0?'Empty — nothing is running yet.':'Empty — every call has returned.',
+      pushed:fwd&&ev&&ev.t==='call'?ev.id:null,popped:fwd&&st.popped?p.poppedInfo(st.popped):null});
+  }
+}
+function numInp(label,key,min,max,val,hint,step){
+  return `<label class="inp"><span>${label}</span><input type="range" data-in="${key}" min="${min}" max="${max}" step="${step||1}" value="${val}"><input type="number" data-in="${key}" min="${min}" max="${max}" value="${val}"><span class="hint">${hint||`${min}–${max}`}</span></label>`;
+}
+
+/* =====================================================================
+   PROBLEM 1 — Factorial · Racetrack Runners
+   ===================================================================== */
+const TR={cx:410,cy:196,L:440,r:128,lane:84};TR.P=2*TR.L+2*Math.PI*TR.r;
+function trackPoint(s){
+  const {cx,cy,L,r,P}=TR;s=((s%P)+P)%P;
+  if(s<L)return{x:cx-L/2+s,y:cy+r};
+  s-=L;const arc=Math.PI*r;
+  if(s<arc){const th=Math.PI/2-s/r;return{x:cx+L/2+r*Math.cos(th),y:cy+r*Math.sin(th)};}
+  s-=arc;if(s<L)return{x:cx+L/2-s,y:cy-r};
+  s-=L;const th=-Math.PI/2-s/r;return{x:cx-L/2+r*Math.cos(th),y:cy+r*Math.sin(th)};
+}
+const Fact={
+  key:'fact',title:'1 · Factorial — Racetrack Runners',n:8,
+  blurb:'Each number is a runner. <code>n! = n × (n−1)!</code> — runner <i>n</i> can’t finish until runner <i>n−1</i> reports back, so the baton is passed forward until runner 1 (the base case) turns around, then every runner multiplies as the baton comes home.',
+  legend:'<span><i style="background:#60a5fa"></i>call (deeper)</span><span><i style="background:#f59e0b"></i>base case</span><span><i style="background:#34d399"></i>return (unwind)</span><span>bar height = call-stack depth</span>',
+  code:['def factorial(n):','    if n <= 1:','        return 1                    # base case','    return n * factorial(n - 1)     # recursive case'],
+  codeTitle:'Recursive function',mathTitle:'Mathematical calculations',hasStack:true,
+  inputsHTML(){return numInp('Runners','n',1,20,this.n,'1–20 (default 8)');},
+  setParam(k,v){if(k==='n'){this.n=v;this.rebuild();}},
+  idleText(){return `Press <b>Play</b> or <b>Next Step</b>. Runner ${this.n} asks runner ${Math.max(this.n-1,1)} for ${Math.max(this.n-1,1)}!, who asks the next runner… until runner 1 reaches the base case. Then the baton comes back and every runner multiplies.`;},
+  delay(ev){return ev&&ev.t==='base'?950:830;},
+  sOf(k){return 42+(this.n-k)*Math.min(TR.P/this.n,200);},
+  rebuild(){
+    stopPlay();this.trace=traceFact(this.n);this.s=0;
+    this.buildLeft();setCode(this.ui.code,this.code);buildTimeline(this);buildLog(this);
+    this.bcur=this.sOf(this.n);
+    this.render(0,false);syncCtl(this);
+  },
+  buildLeft(){
+    const n=this.n,box=this.ui.vis;box.innerHTML='';
+    const svg=S('svg',{viewBox:'0 0 820 492',role:'img','aria-label':'Racetrack with runners'},box);
+    const {cx,cy,L,r,lane}=TR;
+    const d=`M ${cx-L/2} ${cy+r} H ${cx+L/2} A ${r} ${r} 0 0 0 ${cx+L/2} ${cy-r} H ${cx-L/2} A ${r} ${r} 0 0 0 ${cx-L/2} ${cy+r} Z`;
+    S('path',{d,class:'trk-out','stroke-width':lane+6},svg);
+    S('path',{d,class:'trk-in','stroke-width':lane},svg);
+    S('path',{d,class:'trk-lane'},svg);
+    // start / finish line on the bottom straight
+    for(let i=0;i<6;i++)S('rect',{x:cx-L/2-3+(i%2)*3,y:cy+r-lane/2+i*(lane/6),width:3,height:lane/6,fill:i%2?'#0f172a':'#fff'},svg);
+    S('text',{x:cx-L/2,y:cy+r+lane/2+16,class:'svgnote','text-anchor':'middle'},svg).textContent='START';
+    this.t1=S('text',{x:cx,y:cy-26,class:'inf1','text-anchor':'middle'},svg);
+    this.t2=S('text',{x:cx,y:cy+14,class:'inf2','text-anchor':'middle'},svg);
+    this.t3=S('text',{x:cx,y:cy+44,class:'inf3','text-anchor':'middle'},svg);
+    // runners (runner n at the start, runner 1 furthest round the track)
+    this.run={};this.bub={};this.chip={};
+    const sc=n<=8?1.25:(n<=14?1.1:1);
+    for(let k=n;k>=1;k--){
+      const j=n-k;
+      const g=S('g',{class:'runner idle'},svg);
+      const pt=trackPoint(this.sOf(k));
+      g.setAttribute('transform',`translate(${pt.x.toFixed(1)} ${(pt.y+16).toFixed(1)}) scale(${sc})`);
+      const b=S('g',{class:'rbody'},g);
+      S('circle',{cx:0,cy:-36,r:6.5,class:'rh'},b);
+      S('line',{x1:0,y1:-29,x2:0,y2:-13,class:'rl'},b);
+      S('line',{x1:0,y1:-13,x2:-7,y2:0,class:'rl'},b);
+      S('line',{x1:0,y1:-13,x2:7,y2:0,class:'rl'},b);
+      S('line',{x1:0,y1:-25,x2:-9,y2:-17,class:'rl'},b);
+      S('line',{x1:0,y1:-25,x2:9,y2:-19,class:'rl'},b);
+      S('rect',{x:-8,y:-28,width:16,height:11,rx:2,class:'bib'},b);
+      S('text',{x:0,y:-19.4,class:'bibt','text-anchor':'middle'},b).textContent=k;
+      this.bub[k]=S('text',{x:0,y:(j%2?-66:-52),class:'bub','text-anchor':'middle'},g);
+      this.run[k]=g;
+    }
+    // baton
+    this.baton=S('g',{class:'baton',opacity:0},svg);
+    S('circle',{cx:0,cy:0,r:8},this.baton);
+    this.batonT=S('text',{x:0,y:30},this.baton);
+    // multiplication chips (n × (n-1) × … × 1)
+    const cw=n>14?30:38,gap=n>14?6:10,tot=n*cw+(n-1)*gap,x0=(820-tot)/2,y0=432;
+    S('text',{x:410,y:y0-10,class:'svgnote','text-anchor':'middle'},svg).textContent=`n! = ${n>6?n+' × '+(n-1)+' × … × 1':Array.from({length:n},(_,i)=>n-i).join(' × ')}`;
+    for(let i=0;i<n;i++){
+      const k=n-i,g=S('g',{class:'chip'},svg);
+      S('rect',{x:x0+i*(cw+gap),y:y0,width:cw,height:26,rx:6},g);
+      S('text',{x:x0+i*(cw+gap)+cw/2,y:y0+17.5},g).textContent=k;
+      if(i<n-1&&gap>=10)S('text',{x:x0+i*(cw+gap)+cw+gap/2,y:y0+17,class:'svgnote','text-anchor':'middle'},svg).textContent='×';
+      this.chip[k]=g;
+    }
+    // legend
+    const lg=[['#94a3b8','not called yet'],['#2563eb','waiting on the stack'],['#f59e0b','running now'],['#16a34a','finished (value returned)']];
+    let lx=130;lg.forEach(([c,t])=>{S('circle',{cx:lx,cy:477,r:5,fill:c},svg);S('text',{x:lx+10,y:481,class:'svgnote'},svg).textContent=t;lx+=t.length*6.4+44;});
+  },
+  setBaton(sv,show,up,label){
+    const pt=trackPoint(sv);this.baton.setAttribute('transform',`translate(${(pt.x+20).toFixed(1)} ${(pt.y-4).toFixed(1)})`);
+    this.baton.setAttribute('opacity',show?1:0);this.baton.setAttribute('class','baton'+(up?' up':''));this.batonT.textContent=label;
+  },
+  render(prev,anim){
+    const st=derive(this.trace,this.s),ev=st.last,n=this.n,top=st.stack[st.stack.length-1];
+    for(let k=1;k<=n;k++){
+      const id=n-k,status=st.status[id];
+      const cls=status===0?'idle':status===2?'done':(id===top?'active':'wait');
+      this.run[k].setAttribute('class','runner '+cls);this.chip[k].setAttribute('class','chip '+cls);
+      let b='';
+      if(status===2)b=`${k}! = ${short(st.value[id])}`;
+      else if(status===1)b=k===1?(ev&&ev.t==='base'?'base: 1':'base case'):`${k} × ?`;
+      this.bub[k].textContent=b;
+    }
+    // infield board
+    let a,b,c;
+    if(!ev){a=`factorial(${n})`;b=`= ${n}!`;c='ready — press Play';}
+    else if(ev.t==='call'){a=`factorial(${ev.k})`;b=ev.k>1?`${ev.k} × factorial(${ev.k-1})`:'n ≤ 1 → base case';c=ev.k>1?'not a base case → going deeper…':'recursion bottoms out here';}
+    else if(ev.t==='base'){a='factorial(1)';b='= 1';c='BASE CASE — now the stack unwinds';}
+    else{a=ev.k>1?`${ev.k}! = ${ev.k} × ${short(ev.sub)}`:'1! = 1';b='= '+fmt(ev.value);c=ev.id===0?'FINAL ANSWER':`returned to factorial(${ev.k+1})`;}
+    this.t1.textContent=a;this.t2.textContent=b;this.t3.textContent=c;
+    this.t2.style.fontSize=b.length>26?'19px':b.length>20?'23px':'';
+    // baton: carries a "?" going down, then the growing product coming home
+    let target={s:this.sOf(n),show:false,up:false,label:''};
+    if(ev){
+      if(ev.t==='call')target={s:this.sOf(ev.k),show:true,up:false,label:'?'};
+      else if(ev.t==='base')target={s:this.sOf(1),show:true,up:false,label:'1'};
+      else target={s:this.sOf(ev.id===0?n:ev.k+1),show:true,up:true,label:short(ev.value)};
+    }
+    const from=this.bcur,dur=anim?this.dur:0;
+    if(dur>0&&target.show){
+      tween('baton',dur,e=>{this.bcur=from+(target.s-from)*e;this.setBaton(this.bcur,true,target.up,target.label);});
+    }else{if(tweens.baton){cancelAnimationFrame(tweens.baton);delete tweens.baton;}this.bcur=target.s;this.setBaton(target.s,target.show,target.up,target.label);}
+    commonUpdate(this,st,prev,anim);
+    this.renderMath(st);
+  },
+  frames(st){
+    return st.stack.map(id=>{const nd=this.trace.nodes[id];
+      return{id,title:`factorial(${nd.k})`,sub:nd.k<=1?'n ≤ 1 → return 1':(st.status[id+1]===2?`n × result = ${nd.k} × ${short(st.value[id+1])}`:`${nd.k} × factorial(${nd.k-1}) — waiting…`)};});
+  },
+  poppedInfo(po){const nd=this.trace.nodes[po.id];return{title:`factorial(${nd.k})`,ret:short(po.value)};},
+  renderMath(st){
+    const tr=this.trace,down=[],up=[];
+    for(let i=0;i<st.s;i++){const e=tr.events[i];
+      if(e.t==='call'&&e.k>1)down.push({i,h:`factorial(${e.k}) = ${e.k} × factorial(${e.k-1})`});
+      else if(e.t==='base')down.push({i,h:`factorial(1) = 1 <span class="tg">base case</span>`});
+      else if(e.t==='return')up.push({i,h:e.k>1?`factorial(${e.k}) = ${e.k} × ${fmt(e.sub)} = <b>${fmt(e.value)}</b>`:`factorial(1) = <b>1</b>`});}
+    const li=a=>a.map(x=>`<li class="${x.i===st.s-1?'now':''}">${x.h}</li>`).join('')||'<li style="color:#94a3b8">—</li>';
+    const done=st.status[0]===2;
+    this.ui.math.innerHTML=`
+      <div class="mrow"><span class="ml">Definition</span> <code>n! = n × (n−1)!</code> and <code>1! = 1</code> (base case)</div>
+      <div class="mrow"><span class="ml">Unrolled</span> ${this.n}! = ${this.n>5?`${this.n} × ${this.n-1} × ${this.n-2} × … × 1`:Array.from({length:this.n},(_,i)=>this.n-i).join(' × ')}</div>
+      <div class="two"><div><h4>⬇ Going down (expanding)</h4><ul class="eqs eqbox">${li(down)}</ul></div>
+      <div><h4>⬆ Coming back (multiplying)</h4><ul class="eqs eqbox">${li(up)}</ul></div></div>
+      ${done?`<div class="result">${this.n}! = ${fmt(tr.nodes[0].value)}</div>`:`<div class="note" style="margin-top:8px">Calls so far: ${st.calls} of ${this.n} · returned: ${st.returns}</div>`}`;
+  }
+};
+
+/* =====================================================================
+   PROBLEM 2 — Exponentiation · Compound Interest (money and cash)
+   ===================================================================== */
+const Exp={
+  key:'exp',title:'2 · Exponentiation — Compound Interest',P:1000,R:5,n:10,mode:'lin',inputsClass:'compact',
+  blurb:'Compound interest is exponentiation in disguise: every year the balance is multiplied by the growth factor <code>x = 1 + r</code>, so after <i>n</i> years <code>A = P · (1 + r)ⁿ = P · power(x, n)</code>. The recursion mirrors the money: the balance after <i>n</i> years is one more year of interest on the balance after <i>n−1</i> years — all the way back to the <b>base case</b>, year 0, where you simply own your original principal. Calls travel back in time; the returns make the cash grow. Switch to <b>Halving</b> to see the fast version.',
+  legend:'<span><i style="background:#60a5fa"></i>call (deeper)</span><span><i style="background:#f59e0b"></i>base case</span><span><i style="background:#34d399"></i>return (unwind)</span><span>bar height = call-stack depth</span>',
+  codes:{
+    lin:['def power(x, n):                    # x = 1 + interest rate','    if n == 0:','        return 1                    # base case: 0 years, no growth','    return x * power(x, n - 1)      # one more year of interest','# then: balance = principal * power(1 + rate, years)'],
+    fast:['def power(x, n):                    # x = 1 + interest rate','    if n == 0:','        return 1                    # base case: 0 years, no growth','    half = power(x, n // 2)         # solve for half the years','    if n % 2 == 0:','        return half * half          # even: two equal halves','    return x * half * half          # odd: one extra year','# then: balance = principal * power(1 + rate, years)']},
+  codeTitle:'Recursive function',mathTitle:'Mathematical calculations',hasStack:true,
+  inputsHTML(){
+    return numInp('Principal $','P',100,10000,this.P,'$100–10,000',100)+numInp('Rate %','R',1,20,this.R,'1–20% a year')+numInp('Years','n',1,30,this.n,'1–30')+
+      `<span class="seg" id="expSeg"><label class="${this.mode==='lin'?'on':''}"><input type="radio" name="expmode" data-in="mode" value="lin" ${this.mode==='lin'?'checked':''}>Year by year</label><label class="${this.mode==='fast'?'on':''}"><input type="radio" name="expmode" data-in="mode" value="fast" ${this.mode==='fast'?'checked':''}>Halving</label></span>`;
+  },
+  setParam(k,v){
+    if(k==='mode')this.mode=v;else this[k]=v;
+    $$('#expSeg label').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked));
+    this.rebuild();
+  },
+  idleText(){
+    const P$='$'+this.P.toLocaleString('en-US');
+    return `Press <b>Play</b> or <b>Next Step</b>. We want the balance of ${P$} after ${this.n} year${this.n>1?'s':''} at ${this.R}% a year. `+(this.mode==='fast'
+      ?'Each call <b>halves</b> the number of years until year 0 (your original money — the base case); on the way back the growth factor is squared.'
+      :'Each call goes back <b>one year</b> until year 0 (your original money — the base case); on the way back every return adds one year of interest.');
+  },
+  delay(ev){return ev&&ev.t==='base'?950:820;},
+  rebuild(){
+    stopPlay();this.trace=traceExp(this.P,this.R,this.n,this.mode==='fast');this.s=0;
+    this.buildLeft();setCode(this.ui.code,this.codes[this.mode]);buildTimeline(this);buildLog(this);
+    this.render(0,false);syncCtl(this);
+  },
+  buildLeft(){
+    const tr=this.trace,nodes=tr.nodes,n=this.n,P=this.P,R=this.R,xs=tr.xs,box=this.ui.vis;box.innerHTML='';
+    const svg=S('svg',{viewBox:'0 0 820 504',role:'img','aria-label':'Compound interest: balance after each year'},box);
+    const defs=S('defs',{},svg);
+    const pat=S('pattern',{id:'billsPat',width:10,height:5,patternUnits:'userSpaceOnUse'},defs);
+    S('line',{x1:0,y1:4.5,x2:10,y2:4.5,stroke:'rgba(255,255,255,.4)','stroke-width':1},pat);
+    const X0=30,W=760,cw=W/(n+1),base=400,H=262;
+    Object.assign(this,{X0,cw,base,H});
+    this.F=Number(BigInt(P)*nodes[0].value)/Number(100n**BigInt(n));
+    // header board
+    S('use',{href:'#bill',x:26,y:20,width:50,height:28},svg);
+    this.t1=S('text',{x:88,y:32,class:'xin1'},svg);
+    this.t2=S('text',{x:88,y:62,class:'xin2'},svg);
+    S('text',{x:794,y:24,class:'svgnote','text-anchor':'end'},svg).textContent=`P = $${P.toLocaleString('en-US')} · r = ${R}% a year · n = ${n} year${n>1?'s':''}`;
+    S('text',{x:794,y:44,class:'xin3','text-anchor':'end'},svg).textContent='A = P · (1 + r)ⁿ';
+    this.t3=S('text',{x:794,y:66,class:'xin3','text-anchor':'end'},svg);
+    S('line',{x1:20,y1:base,x2:800,y2:base,stroke:'#cbd5e1','stroke-width':1.5},svg);
+    // one column of cash per year
+    const retIdx={};tr.events.forEach((e,i)=>{if(e.t==='return')retIdx[e.id]=i;});
+    this.col={};
+    for(let k=0;k<=n;k++){
+      const x=X0+k*cw,nid=tr.expNode[k],g=S('g',{class:'xcol pend'},svg),bw=cw*.76,bx=x+cw*.12;
+      const c={g,k,nid};
+      c.gh=S('rect',{x:bx,y:base-16,width:bw,height:16,rx:3,class:'gh'},g);
+      if(nid!==undefined){
+        const bal=P*Number(nodes[nid].value)/Number(100n**BigInt(k));
+        const ht=Math.max(3,bal/this.F*H),hp=Math.min(ht,Math.max(2,P/this.F*H));
+        Object.assign(c,{bal,ht,hp});
+        c.pr=S('rect',{x:bx,y:base,width:bw,height:0,rx:2,class:'pr'},g);
+        c.it=S('rect',{x:bx,y:base,width:bw,height:0,rx:2,class:'in'},g);
+        c.st=S('rect',{x:bx,y:base,width:bw,height:0,rx:2,fill:'url(#billsPat)',class:'strip'},g);
+        const r=clamp(cw*.3,4,11);c.r=r;
+        c.coin=S('g',{class:'coin',opacity:0},g);
+        S('circle',{cx:0,cy:0,r},c.coin);S('text',{x:0,y:(r*.36).toFixed(2),'font-size':(r*1.1).toFixed(1)},c.coin).textContent='$';
+        c.amt=S('text',{x:x+cw/2,y:base,class:'amt',opacity:0},g);c.amt.textContent=shortMoney(bal);
+        c.qm=S('text',{x:x+cw/2,y:base-22,class:'qm',opacity:0},g);c.qm.textContent='?';
+        const ti=S('title',{},g);ti.textContent=`Year ${k}: balance $${ratStr(BigInt(P)*nodes[nid].value,100n**BigInt(k),2)} — click to jump`;
+        g.addEventListener('click',()=>seek(this,retIdx[nid]+1,false));
+      }
+      if(cw>=18||k%5===0||k===n)S('text',{x:x+cw/2,y:base+15,class:'axis'},svg).textContent=k;
+      this.col[k]=c;
+    }
+    S('text',{x:410,y:base+42,class:'svgnote','text-anchor':'middle'},svg).textContent='year k  (a column = balance after k years, split into principal and interest earned)';
+    this.ptr=S('g',{class:'ptr',opacity:0},svg);S('polygon',{points:'0,0 -6,9 6,9'},this.ptr);
+    // exponent chips, in call order
+    const cnt=nodes.length,gap=4,chw=Math.min(46,(W-(cnt-1)*gap)/cnt),tot=cnt*chw+(cnt-1)*gap,cx0=(820-tot)/2,cy=460;
+    S('text',{x:410,y:455,class:'svgnote','text-anchor':'middle'},svg).textContent='exponent k of every recursive call, in the order the calls are made';
+    this.chip={};
+    nodes.forEach((nd,i)=>{
+      const g=S('g',{class:'chip'},svg);g.style.cursor='pointer';
+      S('rect',{x:cx0+i*(chw+gap),y:cy,width:chw,height:24,rx:5},g);
+      S('text',{x:cx0+i*(chw+gap)+chw/2,y:cy+16.5},g).textContent=nd.k;
+      g.addEventListener('click',()=>seek(this,tr.callIdx[nd.id]+1,false));
+      this.chip[nd.id]=g;
+    });
+    // legend
+    let lx=40;
+    const L=[['#15803d','principal',0],['#f59e0b','interest earned',0],['#2563eb','call open, waiting',1]];
+    if(tr.fast)L.push(['#94a3b8','year not needed (skipped)',1]);
+    L.forEach(([c,t,d])=>{
+      S('rect',{x:lx,y:487,width:12,height:12,rx:2,fill:d?'#fff':c,stroke:c,'stroke-width':1.5,'stroke-dasharray':d?'3 2':'0'},svg);
+      S('text',{x:lx+17,y:497,class:'svgnote'},svg).textContent=t;lx+=t.length*6.2+46;
+    });
+    // travelling token (cash bill for a return, blue dot for a call)
+    this.tok=S('g',{class:'xtok',opacity:0},svg);
+    this.tokBill=S('use',{href:'#bill',x:-18,y:-10,width:36,height:20},this.tok);
+    this.tokDot=S('circle',{cx:0,cy:0,r:7,fill:'#2563eb',stroke:'#fff','stroke-width':2},this.tok);
+    this.tokT=S('text',{x:0,y:-17,class:'xtl'},this.tok);
+  },
+  drawCol(k,f){
+    const c=this.col[k];if(!c||c.nid===undefined)return;
+    const base=this.base,hp=c.hp*f,hi=Math.max(0,(c.ht-c.hp)*f),ht=c.ht*f,on=f>0.02;
+    c.pr.setAttribute('y',(base-hp).toFixed(1));c.pr.setAttribute('height',hp.toFixed(1));
+    c.it.setAttribute('y',(base-hp-hi).toFixed(1));c.it.setAttribute('height',hi.toFixed(1));
+    c.st.setAttribute('y',(base-ht).toFixed(1));c.st.setAttribute('height',ht.toFixed(1));
+    c.coin.setAttribute('opacity',on?1:0);
+    c.coin.setAttribute('transform',`translate(${(this.X0+(k+.5)*this.cw).toFixed(1)} ${(base-ht-c.r*.4).toFixed(1)})`);
+    c.amt.setAttribute('opacity',on&&c.lbl?1:0);c.amt.setAttribute('y',(base-ht-c.r*1.4-4).toFixed(1));
+  },
+  render(prev,anim){
+    const tr=this.trace,nodes=tr.nodes,n=this.n,P=this.P,xs=tr.xs,fast=tr.fast;
+    const st=derive(tr,this.s),ev=st.last,top=st.stack[st.stack.length-1];
+    const P$='$'+P.toLocaleString('en-US'),B=k=>100n**BigInt(k);
+    const Mu=(v,k)=>ratStr(v,B(k),4),Money=(v,k)=>'$'+ratStr(BigInt(P)*v,B(k),2);
+    const evK=ev?nodes[ev.id].k:-1,stepAnim=anim&&this.s-prev===1;
+    const growK=(stepAnim&&ev&&(ev.t==='base'||(ev.t==='return'&&ev.k>0)))?ev.k:-1;
+    this.doneNow={};
+    for(let k=0;k<=n;k++){
+      const c=this.col[k],nid=c.nid;let cls='xcol',f=0;
+      if(nid===undefined)cls+=' skip';
+      else{
+        const status=st.status[nid],done=status===2||(k===0&&st.bases>0);
+        if(done){cls+=' done';f=1;this.doneNow[k]=true;}
+        else if(status===1)cls+=nid===top?' cur':' wait';
+        else cls+=' pend';
+        if(ev&&((ev.t==='return'&&ev.id===nid)||(ev.t==='base'&&k===0)))cls+=' just';
+        c.lbl=this.cw>=36||k===0||k===n||k===evK;
+        c.qm.setAttribute('opacity',(!done&&status===1)?1:0);
+        this.drawCol(k,k===growK?0:f);
+      }
+      c.g.setAttribute('class',cls);
+    }
+    if(growK>=0)tween('grow',this.dur*0.9,e=>this.drawCol(growK,e));
+    else if(tweens.grow){cancelAnimationFrame(tweens.grow);delete tweens.grow;}
+    // pointer under the active column
+    if(top!==undefined){const x=this.X0+(nodes[top].k+.5)*this.cw;this.ptr.style.transform=`translate(${x.toFixed(1)}px,${this.base+19}px)`;this.ptr.setAttribute('opacity',1);}
+    else this.ptr.setAttribute('opacity',0);
+    nodes.forEach(nd=>{const s=st.status[nd.id];this.chip[nd.id].setAttribute('class','chip '+(s===0?'':s===2?'done':(nd.id===top?'active':'wait')));});
+    // header board
+    let a,b;
+    if(!ev){a=`${P$} × power(${xs}, ${n})`;b='= ?   press Play';}
+    else if(ev.t==='call'){const k=ev.k;a=`power(${xs}, ${k})`;b=k===0?'n == 0  →  base case':(fast?`needs power(${xs}, ${k>>1})`:`${xs} × power(${xs}, ${k-1})`);}
+    else if(ev.t==='base'){a=`power(${xs}, 0) = 1`;b=`balance = ${Money(1n,0)}`;}
+    else{const k=ev.k;a=k===0?`power(${xs}, 0) = 1`:`power(${xs}, ${k}) = ${Mu(ev.value,k)}`;b=`balance = ${Money(ev.value,k)}`;}
+    this.t1.textContent=a;this.t2.textContent=b;
+    const fin=st.status[0]===2;
+    this.t3.textContent=fin?`✔ final balance ${Money(nodes[0].value,n)}`:'';
+    this.t3.setAttribute('class','xin3 ok');
+    // travelling token
+    const nd0=ev?nodes[ev.id]:null;
+    if(stepAnim&&ev&&nd0&&((ev.t==='call'&&nd0.parent!==null)||(ev.t==='return'&&ev.k>0))){
+      let fromK,toK,lab;const call=ev.t==='call';
+      if(call){fromK=nodes[nd0.parent].k;toK=nd0.k;lab=fast?'half the years':'1 year back';}
+      else{fromK=nodes[nd0.children[0]].k;toK=nd0.k;lab=fast?(nd0.k&1?`squared × ${xs}`:'squared'):`× ${xs}`;}
+      const cxk=k=>this.X0+(k+.5)*this.cw,yk=k=>(this.doneNow[k]&&this.col[k].ht!==undefined)?this.base-this.col[k].ht-this.col[k].r*2-14:this.base-30;
+      const x1=cxk(fromK),x2=cxk(toK),y1=call?this.base-30:yk(fromK),y2=call?this.base-30:yk(toK);
+      this.tokBill.setAttribute('opacity',call?0:1);this.tokDot.setAttribute('opacity',call?1:0);
+      this.tokT.textContent=lab;this.tok.setAttribute('opacity',1);
+      tween('tok',this.dur*0.9,e=>{this.tok.setAttribute('transform',`translate(${(x1+(x2-x1)*e).toFixed(1)} ${(y1+(y2-y1)*e-34*Math.sin(Math.PI*e)).toFixed(1)})`);},()=>this.tok.setAttribute('opacity',0));
+    }else{if(tweens.tok){cancelAnimationFrame(tweens.tok);delete tweens.tok;}this.tok.setAttribute('opacity',0);}
+    commonUpdate(this,st,prev,anim);
+    this.renderMath(st);
+  },
+  frames(st){
+    const tr=this.trace,nodes=tr.nodes,xs=tr.xs,B=k=>100n**BigInt(k);
+    return st.stack.map(id=>{
+      const nd=nodes[id];let sub;
+      if(nd.k===0)sub='n == 0 → return 1';
+      else{
+        const c=nd.children[0],childDone=c!==undefined&&st.status[c]===2;
+        if(!tr.fast)sub=childDone?`${xs} × ${ratStr(nodes[c].value,B(nodes[c].k),4)} = ?`:`${xs} × power(${xs}, ${nd.k-1}) — waiting…`;
+        else sub=childDone?`half = ${ratStr(nodes[c].value,B(nodes[c].k),4)}  →  combine`:`needs power(${xs}, ${nd.k>>1}) — waiting…`;
+      }
+      return{id,title:`power(${xs}, ${nd.k})`,sub};
+    });
+  },
+  poppedInfo(po){const nd=this.trace.nodes[po.id];return{title:`power(${this.trace.xs}, ${nd.k})`,ret:ratStr(po.value,100n**BigInt(nd.k),4)};},
+  renderMath(st){
+    const tr=this.trace,nodes=tr.nodes,xs=tr.xs,fast=tr.fast,P=this.P,n=this.n,R=this.R,ev=st.last;
+    const B=k=>100n**BigInt(k),P$='$'+P.toLocaleString('en-US');
+    const Mu=(v,k)=>ratStr(v,B(k),4),Money=(v,k)=>'$'+ratStr(BigInt(P)*v,B(k),2),Int$=(v,k)=>'$'+ratStr(BigInt(P)*(v-B(k)),B(k),2);
+    const down=[],up=[];let muls=0;
+    for(let i=0;i<st.s;i++){const e=tr.events[i];
+      if(e.t==='call'&&e.k>0)down.push({i,h:fast?`power(${xs}, ${e.k}) = power(${xs}, ${e.k>>1})²${e.k&1?' × '+xs:''}`:`power(${xs}, ${e.k}) = ${xs} × power(${xs}, ${e.k-1})`});
+      else if(e.t==='base')down.push({i,h:`power(${xs}, 0) = 1 <span class="tg">base case</span>`});
+      else if(e.t==='return'){
+        if(e.k===0)up.push({i,h:`power(${xs}, 0) = <b>1</b>`});
+        else{const sub=nodes[e.id].sub,h=fast?e.k>>1:e.k-1;
+          up.push({i,h:fast?`power(${xs}, ${e.k}) = ${Mu(sub,h)}²${e.k&1?' × '+xs:''} = <b>${Mu(e.value,e.k)}</b>`:`power(${xs}, ${e.k}) = ${xs} × ${Mu(sub,h)} = <b>${Mu(e.value,e.k)}</b>`});
+          muls+=fast?1+(e.k&1):1;}
+      }
+    }
+    const li=a=>a.map(x=>`<li class="${x.i===st.s-1?'now':''}">${x.h}</li>`).join('')||'<li style="color:#94a3b8">—</li>';
+    let eq;
+    if(!ev)eq=`A = P · (1 + r)ⁿ = ${P$} × ${xs}<sup>${n}</sup> = ?`;
+    else if(ev.t==='call')eq=ev.k===0?'n = 0  →  base case':(fast?`power(${xs}, ${ev.k}) = power(${xs}, ${ev.k>>1})²${ev.k&1?' × '+xs:''} = ?`:`power(${xs}, ${ev.k}) = ${xs} × power(${xs}, ${ev.k-1}) = ?`);
+    else if(ev.t==='base')eq=`power(${xs}, 0) = 1  →  ${P$} × 1 = ${Money(1n,0)}`;
+    else eq=ev.k===0?`power(${xs}, 0) = 1`:`power(${xs}, ${ev.k}) = ${Mu(ev.value,ev.k)}  →  ${P$} × ${Mu(ev.value,ev.k)} = ${Money(ev.value,ev.k)}`;
+    let rows='';
+    for(let k=0;k<=n;k++){
+      const id=tr.expNode[k];if(id===undefined)continue;
+      if(!(st.status[id]===2||(k===0&&st.bases>0)))continue;
+      const v=nodes[id].value,isNow=ev&&nodes[ev.id].k===k&&(ev.t==='return'||ev.t==='base');
+      rows+=`<tr class="${isNow?'now':''}"><td>${k}</td><td>${Mu(v,k)}</td><td>${Money(v,k)}</td><td>${Int$(v,k)}</td></tr>`;
+    }
+    const ml=mulCount(n,false),mf=mulCount(n,true),totalM=fast?mf:ml;
+    let dF=0,kk=n;while(kk>0){kk>>=1;dF++;}
+    const fin=st.status[0]===2;
+    this.ui.math.innerHTML=`
+      <div class="mrow"><span class="ml">Formula</span> <code>A = P · (1 + r)ⁿ</code> → ${P$} × ${xs}<sup>${n}</sup></div>
+      <div class="mrow"><span class="ml">Growth x</span> x = 1 + r = 1 + ${R}/100 = <b>${xs}</b> &nbsp; <span class="ml" style="min-width:0">Recursion</span> ${fast?'<code>power(x, n) = power(x, n÷2)² · (x if n odd)</code>':'<code>power(x, n) = x · power(x, n−1)</code>'}, <code>power(x, 0) = 1</code></div>
+      <div class="bigeq">${eq}</div>
+      <div class="two"><div><h4>⬇ Going back in time (expanding)</h4><ul class="eqs eqbox">${li(down)}</ul></div>
+      <div><h4>⬆ Growing forward (multiplying)</h4><ul class="eqs eqbox">${li(up)}</ul></div></div>
+      <h4 style="margin:10px 0 4px;font-size:13px">Balance after each computed year</h4>
+      <div class="tbox"><table class="tbl"><thead><tr><th>Year k</th><th>Factor x<sup>k</sup></th><th>Balance</th><th>Interest earned</th></tr></thead><tbody>${rows||'<tr><td colspan="4" style="color:#94a3b8">nothing computed yet</td></tr>'}</tbody></table></div>
+      <div class="note" style="margin-top:6px">Multiplications so far: <b>${muls}</b> of ${totalM}. Factors are shown rounded to 4 decimals; all arithmetic is exact and the balances are rounded to the cent.</div>
+      ${fin?`<div class="result">After ${n} year${n>1?'s':''}: ${Money(nodes[0].value,n)} <span class="note" style="font-weight:600">(interest earned ${Int$(nodes[0].value,n)})</span></div>`:''}
+      <div class="callout"><b>Why halve the years?</b> Year by year needs <b>${ml}</b> multiplications and ${n+1} stacked calls for ${n} years. Halving needs only <b>${mf}</b> multiplications and ${dF+1} calls — it grows like log₂ n. You are watching the <b>${fast?'halving':'year-by-year'}</b> version; switch the method above to compare.</div>`;
+    const tb=$('.tbox',this.ui.math);if(tb)tb.scrollTop=tb.scrollHeight;
+  }
+};
+
+/* =====================================================================
+   PROBLEM 2a — Fibonacci · Rabbit population
+   ===================================================================== */
+const FibR={
+  key:'fibr',title:'3 · Fibonacci — The Rabbit Problem',months:12,
+  blurb:'A newborn pair needs one month to mature; every adult pair then produces one new pair each month; rabbits never die. The number of pairs follows <code>F(m) = F(m−1) + F(m−2)</code> — a recursive definition that already hides inside the rabbits. Step through the months, then open the <b>Recursive call tree</b> tab to see how a computer evaluates it.',
+  legend:'<span><i style="background:#60a5fa"></i>one month per step</span><span>bar height = log₂(pairs): exponential growth looks like a straight rise</span>',
+  code:['A, B = 0, 1                  # month 1: one newborn pair','for month in range(2, N + 1):','    new_babies = A               # every adult pair breeds','    A = A + B                    # last month’s babies grow up','    B = new_babies','total = A + B                    # = F(month)  →  F(m) = F(m-1) + F(m-2)'],
+  codeTitle:'Rules of the rabbit meadow',mathTitle:'Dependence on the two previous months',hasStack:false,
+  inputsHTML(){return numInp('Months','months',12,40,this.months,'12–40 (default 12)');},
+  setParam(k,v){if(k==='months'){this.months=v;this.rebuild();FibT.refreshNote&&FibT.refreshNote();}},
+  idleText(){return `Month 0: an empty meadow. Press <b>Play</b> to watch one newborn pair turn into <b>F(${this.months}) = ${fmt(this.trace.F[this.months])}</b> pairs over ${this.months} months.`;},
+  delay(){return 760;},
+  rebuild(){
+    stopPlay();this.trace=traceRabbits(this.months);this.s=0;
+    this.buildLeft();setCode(this.ui.code,this.code);buildTimeline(this);buildLog(this);
+    this.render(0,false);syncCtl(this);
+  },
+  buildLeft(){
+    const M=this.months,box=this.ui.vis;box.innerHTML='';
+    const svg=S('svg',{viewBox:'0 0 820 580',role:'img','aria-label':'Rabbit population by month'},box);
+    S('rect',{x:6,y:6,width:808,height:312,rx:14,fill:'#f0fdf4',stroke:'#bbf7d0'},svg);
+    this.mTitle=S('text',{x:26,y:42,class:'mTitle'},svg);
+    this.mStat=S('text',{x:26,y:66,class:'mStat'},svg);
+    this.mScale=S('text',{x:796,y:306,class:'mScale','text-anchor':'end'},svg);
+    this.iconG=S('g',{},svg);
+    // legend
+    const lg=S('g',{transform:'translate(560 40)'},svg);
+    [['adult','adult pair (can breed)',0],['baby','baby pair (needs a month)',26]].forEach(([c,t,y])=>{
+      const g=S('g',{class:'rb '+c},lg);g.style.transform=`translate(8px,${y}px) scale(${c==='adult'?.55:.38})`;
+      const inn=S('g',{transform:'translate(-20,-20)'},g);S('use',{href:'#rabbit',width:40,height:40},inn);
+      S('text',{x:26,y:y+4,class:'mScale'},lg).textContent=t;});
+    // chart
+    this.cx0=44;this.cw=752/M;this.cH=150;this.cBase=548;
+    S('text',{x:26,y:344,class:'mStat'},svg).textContent='Pairs of rabbits at the end of each month';
+    this.chartEq=S('text',{x:26,y:366,class:'mScale'},svg);
+    S('line',{x1:36,y1:this.cBase,x2:804,y2:this.cBase,stroke:'#cbd5e1','stroke-width':1.5},svg);
+    this.bars=[null];
+    for(let m=1;m<=M;m++){
+      const r=S('rect',{x:this.cx0+(m-1)*this.cw+1,width:Math.max(this.cw-2,1),rx:2,y:this.cBase,height:0,class:'bar-r',fill:'#bfdbfe'},svg);
+      this.bars.push(r);
+    }
+    const stepA=Math.ceil(M/10);
+    for(let m=1;m<=M;m++)if(m===1||m%stepA===0||m===M)S('text',{x:this.cx0+(m-.5)*this.cw,y:this.cBase+16,class:'axis'},svg).textContent=m;
+    S('text',{x:420,y:this.cBase+34,class:'axis'},svg).textContent='month';
+    this.curLbl=S('text',{x:0,y:0,class:'mStat','text-anchor':'middle'},svg);
+    const lg2=[['#2563eb','F(m): this month'],['#f59e0b','F(m−1)'],['#fcd34d','F(m−2)'],['#bfdbfe','earlier months']];
+    let lx=300;lg2.forEach(([c,t])=>{S('rect',{x:lx,y:376,width:11,height:11,rx:2,fill:c},svg);S('text',{x:lx+16,y:386,class:'mScale'},svg).textContent=t;lx+=t.length*6.3+34;});
+  },
+  layout(A,B){let k=1;while(Math.ceil(A/k)+Math.ceil(B/k)>60)k++;return{k,ia:Math.ceil(A/k),ib:Math.ceil(B/k)};},
+  render(prev,anim){
+    const s=this.s,tr=this.trace,M=this.months,row=s>0?tr.rows[s]:null;
+    const st=derive(tr,s);
+    this.iconG.innerHTML='';
+    if(!row){this.mTitle.textContent='Month 0';this.mStat.textContent='the meadow is empty — press Play to release the first pair';this.mScale.textContent='';}
+    else{
+      this.mTitle.textContent=`Month ${row.m}`;
+      this.mStat.textContent=`${fmt(row.A)} adult + ${fmt(row.B)} baby = ${fmt(row.T)} pair${row.T===1?'':'s'}`;
+      const {k,ia,ib}=this.layout(row.A,row.B);
+      this.mScale.textContent=k>1?`1 icon ≈ ${fmt(k)} pairs`:'';
+      const pr=s>1?tr.rows[s-1]:null,pa=pr?Math.ceil(pr.A/k):0;
+      const total=ia+ib;
+      for(let i=0;i<total;i++){
+        const adult=i<ia,col=i%15,rw=Math.floor(i/15);
+        const cx=46+col*52+(adult?0:0),cy=116+rw*54,sc=adult?.95:.6;
+        const g=S('g',{class:'rb '+(adult?'adult':'baby')},this.iconG);
+        const tf=`translate(${cx}px,${cy}px) scale(${sc})`;g.style.transform=tf;
+        const inn=S('g',{transform:'translate(-20,-20)'},g);S('use',{href:'#rabbit',width:40,height:40},inn);
+        if(anim&&g.animate&&!REDUCE){
+          const dur=Math.max(250,this.dur||500);
+          if(!adult)g.animate([{transform:`translate(${cx}px,${cy}px) scale(0)`,opacity:0},{transform:`translate(${cx}px,${cy}px) scale(${sc*1.45})`,opacity:1,offset:.6},{transform:tf,opacity:1}],{duration:dur,easing:'ease-out'});
+          else if(pr&&i>=pa)g.animate([{transform:`translate(${cx}px,${cy}px) scale(.6)`},{transform:`translate(${cx}px,${cy}px) scale(${sc*1.35})`,offset:.55},{transform:tf}],{duration:dur,easing:'ease-out'});
+        }
+      }
+    }
+    // bar chart
+    const maxT=row?row.T:1;
+    for(let m=1;m<=M;m++){
+      const r=this.bars[m];
+      if(m<=s){const h=Math.max(2,tr.rows[m].T/maxT*this.cH);
+        r.setAttribute('y',(this.cBase-h).toFixed(1));r.setAttribute('height',h.toFixed(1));
+        r.setAttribute('fill',m===s?'#2563eb':m===s-1?'#f59e0b':m===s-2?'#fcd34d':'#bfdbfe');}
+      else{r.setAttribute('y',this.cBase);r.setAttribute('height',0);}
+    }
+    if(row){
+      const h=Math.max(2,this.cH);const x=this.cx0+(s-.5)*this.cw;
+      this.curLbl.textContent=fmt(row.T);this.curLbl.setAttribute('x',clamp(x,60,760));this.curLbl.setAttribute('y',this.cBase-h-8);
+      const T1=s>=2?tr.rows[s-1].T:0,T2=s>=3?tr.rows[s-2].T:0;
+      this.chartEq.textContent=s===1?'F(1) = 1  (the starting pair)':`F(${s}) = F(${s-1}) + F(${s-2}) = ${fmt(T1)} + ${fmt(T2)} = ${fmt(row.T)}`;
+    }else{this.curLbl.textContent='';this.chartEq.textContent='';}
+    commonUpdate(this,st,prev,anim);
+    this.renderMath();
+  },
+  renderMath(){
+    const s=this.s,tr=this.trace,row=s>0?tr.rows[s]:null;
+    const T1=s>=2?tr.rows[s-1].T:0,T2=s>=3?tr.rows[s-2].T:0;
+    let eq;
+    if(!row)eq='F(m) = F(m−1) + F(m−2),  F(0) = 0,  F(1) = 1';
+    else if(s===1)eq='F(1) = 1   ← starting pair (base case of the definition)';
+    else eq=`F(${s}) = F(${s-1}) + F(${s-2}) = ${fmt(T1)} + ${fmt(T2)} = ${fmt(row.T)}`;
+    let rows='';
+    for(let m=1;m<=s;m++){const r=tr.rows[m];rows+=`<tr class="${m===s?'now':''}"><td>${m}</td><td>${fmt(r.A)}</td><td>${fmt(r.B)}</td><td>${fmt(r.T)}</td></tr>`;}
+    this.ui.math.innerHTML=`
+      <div class="bigeq">${eq}</div>
+      <div class="mrow"><span class="ml">Why?</span> new baby pairs this month = adults last month = F(m−2); pairs that existed last month = F(m−1). Total = F(m−1) + F(m−2).</div>
+      <div class="mrow"><span class="ml">Adults</span> A(m) = A(m−1) + B(m−1) &nbsp; <span class="ml" style="min-width:0">Babies</span> B(m) = A(m−1)</div>
+      <div class="tbox"><table class="tbl"><thead><tr><th>Month</th><th>Adult pairs</th><th>Baby pairs</th><th>Total F(m)</th></tr></thead><tbody>${rows||'<tr><td colspan="4" style="color:#94a3b8">no months yet</td></tr>'}</tbody></table></div>
+      ${s===this.months?`<div class="result">After ${this.months} months: F(${this.months}) = ${fmt(tr.F[this.months])} pairs</div>`:''}`;
+    const tb=$('.tbox',this.ui.math);if(tb)tb.scrollTop=tb.scrollHeight;
+  }
+};
+
+/* =====================================================================
+   PROBLEM 2b — Fibonacci · recursive call tree
+   ===================================================================== */
+const callsNaive=n=>{let a=0,b=1;for(let i=0;i<n+1;i++){[a,b]=[b,a+b];}return 2*a-1;}; // 2·F(n+1) − 1
+const FibT={
+  key:'fibt',title:'3 · Fibonacci — Recursive Call Tree',n:5,mode:'naive',
+  blurb:'How does a computer evaluate <code>F(n) = F(n−1) + F(n−2)</code>? Each call spawns two more until it hits the base cases <code>F(0)=0</code>, <code>F(1)=1</code>; then the results are added on the way back up. Watch how the same subproblems get recomputed — and how <b>memoization</b> removes the repeated work.',
+  legend:'<span><i style="background:#60a5fa"></i>call</span><span><i style="background:#f59e0b"></i>base case</span><span><i style="background:#2dd4bf"></i>cache hit</span><span><i style="background:#34d399"></i>return</span><span>bar height = call-stack depth</span>',
+  hasStack:true,codeTitle:'Recursive function',mathTitle:'Calculations & repeated work',
+  codes:{naive:['def fib(n):','    if n <= 1:','        return n                # base cases: fib(0)=0, fib(1)=1','    a = fib(n - 1)              # left subproblem','    b = fib(n - 2)              # right subproblem','    return a + b                # combine the two answers'],
+         memo:['memo = {}','def fib(n):','    if n <= 1:','        return n                # base case','    if n in memo:','        return memo[n]          # cache hit: reuse, no recursion','    a = fib(n - 1)','    b = fib(n - 2)','    memo[n] = a + b             # remember the answer','    return memo[n]']},
+  inputsHTML(){return numInp('Trace F(n), n =','n',2,10,this.n,'2–10 (a full tree grows too fast beyond this)')+`<span class="seg" id="modeSeg"><label class="on"><input type="radio" name="mode" data-in="mode" value="naive" checked>Naive</label><label><input type="radio" name="mode" data-in="mode" value="memo">Memoized</label></span>`;},
+  setParam(k,v){
+    if(k==='n')this.n=v;else if(k==='mode')this.mode=v;
+    $$('#modeSeg label').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked));
+    this.rebuild();
+  },
+  idleText(){return `Press <b>Play</b> or <b>Next Step</b> to trace <code>fib(${this.n})</code> ${this.mode==='memo'?'with memoization':'with plain recursion'}. The tree grows downward as calls are made, and values flow back up as calls return.`;},
+  delay(ev){return ev&&ev.t==='base'?640:ev&&ev.t==='hit'?640:700;},
+  rebuild(){
+    stopPlay();this.trace=traceFib(this.n,this.mode==='memo');this.s=0;
+    this.buildLeft();setCode(this.ui.code,this.codes[this.mode]);buildTimeline(this);buildLog(this);
+    this.render(0,false);syncCtl(this);
+  },
+  buildLeft(){
+    const tr=this.trace,nodes=tr.nodes,box=this.ui.vis;box.innerHTML='';
+    let leaf=0;
+    const lay=id=>{const nd=nodes[id];if(!nd.children.length)nd.lx=leaf++;else{nd.children.forEach(lay);nd.lx=(nodes[nd.children[0]].lx+nodes[nd.children[nd.children.length-1]].lx)/2;}};
+    lay(0);
+    const DX=42,DY=60,PAD=34,R=17,maxD=Math.max(...nodes.map(x=>x.depth));
+    const natW=Math.max(leaf-1,0)*DX+2*PAD,W=Math.max(natW,300),off=(W-natW)/2,H=maxD*DY+2*PAD+24;
+    nodes.forEach(nd=>{nd.px=off+PAD+nd.lx*DX;nd.py=PAD+nd.depth*DY;});
+    this.W=W;this.H=H;this.R=R;
+    const wrap=document.createElement('div');wrap.className='treewrap';box.appendChild(wrap);this.ui.treewrap=wrap;
+    const svg=S('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Recursive call tree'},wrap);
+    svg.style.minWidth=W+'px';svg.style.maxWidth=Math.max(W*1.5,560)+'px';svg.style.margin='0 auto';
+    this.svg=svg;
+    const gE=S('g',{},svg),gN=S('g',{},svg),gT=S('g',{},svg);
+    this.edge={};this.nel={};
+    nodes.forEach(nd=>{
+      if(nd.parent===null)return;const p=nodes[nd.parent];
+      this.edge[nd.id]=S('line',{x1:p.px,y1:p.py+R,x2:nd.px,y2:nd.py-R,class:'edge pend'},gE);
+    });
+    nodes.forEach(nd=>{
+      const g=S('g',{class:'nd pend'},gN);g.dataset.id=nd.id;
+      const sh=nd.k<=1?S('rect',{x:nd.px-R,y:nd.py-R+2,width:2*R,height:2*R-4,rx:8,class:'sh'},g):S('circle',{cx:nd.px,cy:nd.py,r:R,class:'sh'},g);
+      S('text',{x:nd.px,y:nd.py+4,class:'nl'},g).textContent=`F(${nd.k})`;
+      const v=S('text',{x:nd.px,y:nd.py+R+14,class:'nv'},g);
+      const b=S('text',{x:nd.px+R-3,y:nd.py-R+4,class:'nb'},g);
+      g.addEventListener('click',()=>seek(this,this.trace.callIdx[nd.id]+1,false));
+      this.nel[nd.id]={g,v,b};
+    });
+    this.tok=S('g',{class:'token',opacity:0},gT);
+    this.tokC=S('circle',{r:10,cx:0,cy:0,fill:'#2563eb'},this.tok);this.tokT=S('text',{x:0,y:4},this.tok);
+    // dependency strip + legend
+    const hd=document.createElement('div');hd.className='vishead';hd.textContent='Each F(k) depends on the two values before it';box.appendChild(hd);
+    const strip=document.createElement('div');strip.className='dep-strip';box.appendChild(strip);this.dep=[];
+    for(let k=0;k<=this.n;k++){const d=document.createElement('div');d.className='dep';d.innerHTML=`F(${k})<b>?</b>`;strip.appendChild(d);this.dep.push(d);}
+    const lg=document.createElement('div');lg.className='legendrow';
+    lg.innerHTML=`<span><i style="border-color:#2563eb;background:#eff6ff"></i>waiting on stack</span><span><i style="border-color:#f59e0b;background:#fde68a"></i>running</span><span><i style="border-color:#16a34a;background:#dcfce7"></i>returned</span><span><i style="border-color:#ea580c;background:#fff"></i>repeated subproblem (×n)</span><span><i style="border-color:#7c3aed;background:#fff;border-radius:4px"></i>base case</span>${this.mode==='memo'?'<span><i style="border-color:#0d9488;background:#ccfbf1;border-style:dashed"></i>cache hit</span>':''}<span>pale = upcoming call</span>`;
+    box.appendChild(lg);
+  },
+  render(prev,anim){
+    const tr=this.trace,nodes=tr.nodes,st=derive(tr,this.s),ev=st.last,top=st.stack[st.stack.length-1];
+    nodes.forEach(nd=>{
+      const status=st.status[nd.id],el=this.nel[nd.id];let cls='nd';
+      if(status===0)cls+=' pend';else if(status===1)cls+=nd.id===top?' cur':' open';else cls+=' done';
+      if(status>0&&nd.kind==='base')cls+=' base';
+      if(status>0&&nd.kind==='hit')cls+=' hit';
+      const rep=st.rep[nd.id]||0;
+      if(status>0&&rep>1&&this.mode==='naive')cls+=' rep';
+      el.g.setAttribute('class',cls);
+      el.v.textContent=status===2?(nd.kind==='hit'?`${fmt(st.value[nd.id])} ⚡`:fmt(st.value[nd.id])):'';
+      el.b.textContent=(status>0&&rep>1&&this.mode==='naive')?`×${rep}`:'';
+      const ed=this.edge[nd.id];if(ed)ed.setAttribute('class','edge '+(status===0?'pend':status===1?'called':'ret'));
+    });
+    // dependency strip
+    const known={};nodes.forEach(nd=>{if(st.status[nd.id]===2&&known[nd.k]===undefined)known[nd.k]=st.value[nd.id];});
+    this.dep.forEach((d,k)=>{
+      let c='dep';
+      if(known[k]!==undefined)c+=' known';
+      if(ev&&ev.t==='return'&&ev.k>=2){if(k===ev.k)c+=' out';else if(k===ev.k-1||k===ev.k-2)c+=' in';}
+      else if(top!==undefined&&nodes[top].k===k)c+=' cur';
+      d.className=c;d.querySelector('b').textContent=known[k]!==undefined?fmt(known[k]):'?';
+    });
+    // token travelling along the edge (call goes down, result comes up)
+    const nd0=ev?nodes[ev.id]:null;
+    if(anim&&this.s-prev===1&&ev&&nd0&&nd0.parent!==null&&(ev.t==='call'||ev.t==='return')){
+      const p=nodes[nd0.parent],down=ev.t==='call';
+      const a=down?p:nd0,b=down?nd0:p;
+      this.tokC.setAttribute('fill',down?'#2563eb':'#16a34a');this.tokT.textContent=down?'':short(ev.value);
+      this.tokC.setAttribute('r',down?7:12);
+      this.tok.setAttribute('opacity',1);
+      tween('tok',this.dur*0.9,e=>{this.tok.setAttribute('transform',`translate(${a.px+(b.px-a.px)*e} ${a.py+(b.py-a.py)*e})`);},()=>this.tok.setAttribute('opacity',0));
+    }else{if(tweens.tok){cancelAnimationFrame(tweens.tok);delete tweens.tok;}this.tok.setAttribute('opacity',0);}
+    // keep the active node in view
+    const fid=ev?ev.id:0,fn=nodes[fid],w=this.ui.treewrap;
+    if(w&&w.clientWidth){
+      const sx=this.svg.clientWidth/this.W,sy=this.svg.clientHeight/this.H;
+      const lx=fn.px*sx+this.svg.offsetLeft-w.clientWidth/2,ly=fn.py*sy-w.clientHeight/2;
+      if(anim&&w.scrollTo)w.scrollTo({left:Math.max(0,lx),top:Math.max(0,ly),behavior:'smooth'});else{w.scrollLeft=Math.max(0,lx);w.scrollTop=Math.max(0,ly);}
+    }
+    commonUpdate(this,st,prev,anim);
+    this.renderMath(st,known);
+  },
+  frames(st){
+    const tr=this.trace;
+    return st.stack.map(id=>{const nd=tr.nodes[id],lo=st.locals[id];
+      let sub;
+      if(nd.k<=1)sub='n ≤ 1 → base case';
+      else if(nd.kind==='hit'&&st.status[id]===1)sub='found in memo';
+      else sub=`a = ${lo&&lo.a!==null?fmt(lo.a):'?'} · b = ${lo&&lo.b!==null?fmt(lo.b):'?'}`;
+      return{id,title:`fib(${nd.k})`,sub};});
+  },
+  poppedInfo(po){const nd=this.trace.nodes[po.id];return{title:`fib(${nd.k})`,ret:fmt(po.value)};},
+  refreshNote(){if(this.ui&&this.ui.math&&this.trace)this.renderMath(derive(this.trace,this.s),{});},
+  renderMath(st,known){
+    const tr=this.trace,nodes=tr.nodes,top=st.stack[st.stack.length-1],ev=st.last;
+    let eq;
+    if(!ev)eq=`fib(${this.n}) = fib(${this.n-1}) + fib(${this.n-2}) = ? + ?`;
+    else if(ev.t==='return'){eq=ev.k<=1?`fib(${ev.k}) = ${ev.k}   (base case)`:(ev.a!==undefined?`fib(${ev.k}) = fib(${ev.k-1}) + fib(${ev.k-2}) = ${fmt(ev.a)} + ${fmt(ev.b)} = ${fmt(ev.value)}`:`fib(${ev.k}) = ${fmt(ev.value)}  (from the cache)`);}
+    else{const nd=nodes[top],lo=st.locals[top];
+      eq=nd.k<=1?`fib(${nd.k}) = ${nd.k}   (base case)`:(nd.kind==='hit'?`fib(${nd.k}) → memo[${nd.k}] = ${fmt(nd.value)}`:`fib(${nd.k}) = fib(${nd.k-1}) + fib(${nd.k-2}) = ${lo.a!==null?fmt(lo.a):'?'} + ${lo.b!==null?fmt(lo.b):'?'}`);}
+    // per-subproblem table
+    let rows='';
+    for(let k=this.n;k>=0;k--){
+      const c=st.cnt[k]||0,v=known[k];
+      const isNow=ev&&nodes[ev.id].k===k;
+      rows+=`<tr class="${isNow?'now':''} ${c>1&&this.mode==='naive'?'rep':''}"><td>fib(${k})</td><td>${c}${c>1&&this.mode==='naive'?' ↻':''}</td><td>${v!==undefined?fmt(v):'—'}</td></tr>`;
+    }
+    const distinct=Object.keys(st.cnt).length,repeated=st.calls-distinct;
+    const tot=tr.nodes.length,M=FibR.months;
+    const mAll=callsNaive(M);
+    const memoCalls=2*M-1;
+    this.ui.math.innerHTML=`
+      <div class="mrow"><span class="ml">Recurrence</span> <code>F(n) = F(n−1) + F(n−2)</code>; &nbsp;<code>F(0)=0</code>, <code>F(1)=1</code></div>
+      <div class="bigeq">${eq}</div>
+      <div class="two"><div>
+        <div class="tbox"><table class="tbl"><thead><tr><th>Subproblem</th><th>Calls</th><th>Value</th></tr></thead><tbody>${rows}</tbody></table></div>
+      </div><div>
+        <div class="mrow"><span class="ml">Calls</span> <b>${st.calls}</b> of ${tot}</div>
+        <div class="mrow"><span class="ml">Base cases</span> <b>${st.bases}</b></div>
+        ${this.mode==='memo'?`<div class="mrow"><span class="ml">Cache hits</span> <b>${st.hits}</b></div><div class="mrow"><span class="ml">memo</span> <code>{${Object.keys(st.memo).sort((a,b)=>a-b).map(k=>`${k}:${fmt(st.memo[k])}`).join(', ')}}</code></div>`
+          :`<div class="mrow"><span class="ml">Repeated</span> <b class="${repeated>0?'warn':''}">${repeated}</b> call${repeated===1?'':'s'} recomputed something already seen</div>`}
+        <div class="note">Naive calls for F(n) = 2·F(n+1) − 1 = ${fmt(callsNaive(this.n))}. Memoized: 2n − 1 = ${2*this.n-1}.</div>
+      </div></div>
+      <div class="callout" style="border-color:#ea580c;background:#fff7ed">📈 <b>Why this matters for ${M} months:</b> plain recursion would need <b>${fmt(mAll)}</b> calls to get F(${M}); memoization needs only <b>${memoCalls}</b>. That is why the tree here is limited to n ≤ 10 — the number of calls grows like 1.618<sup>n</sup>.</div>
+      ${st.status[0]===2?`<div class="result">fib(${this.n}) = ${fmt(tr.nodes[0].value)}</div>`:''}`;
+  }
+};
+
+/* =====================================================================
+   PROBLEM 3 — Tower of Hanoi
+   ===================================================================== */
+const Hanoi={
+  key:'hanoi',title:'4 · Tower of Hanoi — Recursive Disk Movement',n:3,
+  blurb:'To move the biggest disk, first move everything above it out of the way (a smaller Hanoi problem), move the big disk, then rebuild the tower on top of it (another smaller Hanoi problem). The same idea repeats until a single disk is left — the base case.',
+  legend:'<span><i style="background:#60a5fa"></i>call</span><span><i style="background:#f59e0b"></i>base case (a move)</span><span><i style="background:#a78bfa"></i>move of a larger disk</span><span><i style="background:#34d399"></i>return</span><span>bar height = call-stack depth</span>',
+  code:['def hanoi(n, src, aux, dst):','    if n == 1:','        move(1, src, dst)            # base case','        return','    hanoi(n - 1, src, dst, aux)      # ① clear n−1 disks onto aux','    move(n, src, dst)                # ② move the biggest disk','    hanoi(n - 1, aux, src, dst)      # ③ rebuild them on top'],
+  codeTitle:'Recursive function',hasStack:true,
+  inputsHTML(){return numInp('Disks','n',1,8,this.n,'1–8 (default 3)');},
+  setParam(k,v){if(k==='n'){this.n=v;this.rebuild();}},
+  idleText(){return `Goal: move all ${this.n} disk${this.n>1?'s':''} from <b>A (Source)</b> to <b>C (Destination)</b>, never putting a larger disk on a smaller one. Press <b>Play</b> to watch the recursion decide every move.`;},
+  delay(ev){return ev&&(ev.t==='base'||ev.t==='move')?900:ev&&ev.t==='call'?520:480;},
+  rebuild(){
+    stopPlay();this.trace=traceHanoi(this.n);this.s=0;
+    this.buildLeft();setCode(this.ui.code,this.code);buildTimeline(this);buildLog(this);
+    this.render(0,false);syncCtl(this);
+  },
+  diskW(d){return 36+(d-1)*(this.n>1?174/(this.n-1):0);},
+  diskXY(d,rod,idx){const w=this.diskW(d);return{x:this.rodX[rod]-w/2,y:290-22*(idx+1)+1};},
+  buildLeft(){
+    const n=this.n,tr=this.trace,box=this.ui.vis;box.innerHTML='';
+    const h1=document.createElement('div');h1.className='vishead';h1.textContent='The puzzle';box.appendChild(h1);
+    const svg=S('svg',{viewBox:'0 0 780 372',role:'img','aria-label':'Tower of Hanoi'},box);this.svg=svg;
+    S('rect',{x:20,y:290,width:740,height:16,rx:6,fill:'#cbd5e1'},svg);
+    this.rodX={A:140,B:390,C:640};this.rodEl={};this.pill={};
+    ['A','B','C'].forEach(r=>{
+      const x=this.rodX[r];
+      this.rodEl[r]=S('rect',{x:x-6,y:100,width:12,height:190,rx:5,class:'rod'},svg);
+      S('text',{x,y:330,class:'rodname','text-anchor':'middle'},svg).textContent=`${r} · ${NAMES[r]}`;
+      const g=S('g',{class:'pill'},svg);S('rect',{x:x-66,y:338,width:132,height:22,rx:11},g);
+      this.pill[r]={g,t:S('text',{x,y:353},g)};
+    });
+    this.disk={};
+    for(let d=n;d>=1;d--){
+      const w=this.diskW(d),g=S('g',{class:'disk'},svg);
+      S('rect',{x:0,y:0,width:w,height:20,rx:7,fill:DISK_COLORS[d-1]},g);
+      S('text',{x:w/2,y:14.5,'text-anchor':'middle'},g).textContent=d;
+      this.disk[d]=g;
+    }
+    this.mvLabel=S('text',{x:390,y:30,class:'mvlabel'},svg);
+    // subproblem timeline (icicle)
+    const h2=document.createElement('div');h2.className='vishead';h2.textContent='Subproblem timeline — each bar is one recursive call, spanning the moves it performs';box.appendChild(h2);
+    const total=tr.total,cw=768/total,rowH=24,H=n*rowH+60;
+    const isvg=S('svg',{viewBox:`0 0 780 ${H}`,role:'img','aria-label':'Subproblem timeline'},box);this.isvg=isvg;
+    this.ic={};
+    tr.nodes.forEach(nd=>{
+      const x=6+nd.mStart*cw,w=Math.max((nd.mEnd-nd.mStart)*cw-1.2,1);
+      const r=S('rect',{x:x.toFixed(2),y:nd.depth*rowH+4,width:w.toFixed(2),height:rowH-4,rx:3,class:'ic pend'},isvg);
+      const ti=S('title',{},r);ti.textContent=`hanoi(${nd.k}, ${nd.src}, ${nd.aux}, ${nd.dst}) — click to jump to this call`;
+      r.addEventListener('click',()=>seek(this,tr.callIdx[nd.id]+1,false));
+      let lab=null;if(w>=70)lab=`hanoi(${nd.k})`;else if(w>=18)lab=`${nd.k}`;
+      if(lab)S('text',{x:(x+w/2).toFixed(2),y:nd.depth*rowH+19,class:'ict'},isvg).textContent=lab;
+      this.ic[nd.id]=r;
+    });
+    const my=n*rowH+14;
+    S('text',{x:6,y:my+2,class:'svgnote'},isvg).textContent='moves in order (colour = disk):';
+    this.cells=[null];
+    for(let i=1;i<=total;i++)this.cells.push(S('rect',{x:(6+(i-1)*cw).toFixed(2),y:my+8,width:Math.max(cw-.6,.8).toFixed(2),height:22,class:'mvcell',fill:'#e2e8f0',opacity:.25},isvg));
+    this.cellDisk=[null];
+    tr.events.forEach(e=>{if(e.t==='move'||e.t==='base'){this.cells[e.moveNo].setAttribute('fill',DISK_COLORS[e.disk-1]);const t=S('title',{},this.cells[e.moveNo]);t.textContent=`move #${e.moveNo}: disk ${e.disk} ${e.src} → ${e.dst}`;}});
+    this.head=S('line',{y1:0,y2:my+34,stroke:'#1d4ed8','stroke-width':2,'stroke-dasharray':'4 3'},isvg);
+    this.cw=cw;
+  },
+  posMap(st){const m={};['A','B','C'].forEach(r=>st.rods[r].forEach((d,i)=>{m[d]={rod:r,idx:i};}));return m;},
+  render(prev,anim){
+    const tr=this.trace,n=this.n,st=derive(tr,this.s),ev=st.last;
+    const topId=st.stack.length?st.stack[st.stack.length-1]:0,top=tr.nodes[topId];
+    const roles={};roles[top.src]='src';roles[top.aux]='aux';roles[top.dst]='dst';
+    const RN={src:'SOURCE of this call',aux:'AUXILIARY of this call',dst:'DESTINATION of this call'};
+    ['A','B','C'].forEach(r=>{
+      this.rodEl[r].setAttribute('class','rod '+roles[r]);
+      this.pill[r].g.setAttribute('class','pill '+roles[r]);this.pill[r].t.textContent=RN[roles[r]];
+    });
+    // disks
+    const pos=this.posMap(st),activeK=st.stack.length?top.k:n;
+    const movingDisk=ev&&(ev.t==='move'||ev.t==='base')?ev.disk:null;
+    let prevPos=null;
+    if(anim&&Math.abs(this.s-prev)===1)prevPos=this.posMap(derive(tr,prev));
+    for(let d=1;d<=n;d++){
+      const g=this.disk[d],p=pos[d],xy=this.diskXY(d,p.rod,p.idx);
+      g.setAttribute('class','disk'+(d>activeK?' dim':'')+(d===movingDisk?' moving':''));
+      g.style.transform=`translate(${xy.x}px,${xy.y}px)`;
+      if(prevPos&&(prevPos[d].rod!==p.rod)&&g.animate&&!REDUCE){
+        const q=this.diskXY(d,prevPos[d].rod,prevPos[d].idx),lift=48;
+        g.animate([{transform:`translate(${q.x}px,${q.y}px)`},{transform:`translate(${q.x}px,${lift}px)`,offset:.3},{transform:`translate(${xy.x}px,${lift}px)`,offset:.7},{transform:`translate(${xy.x}px,${xy.y}px)`}],{duration:Math.max(300,this.dur||600),easing:'ease-in-out'});
+      }
+    }
+    this.mvLabel.textContent=movingDisk?`Move #${ev.moveNo}: disk ${ev.disk}   ${ev.src} → ${ev.dst}`:'';
+    // icicle
+    tr.nodes.forEach(nd=>{const s=st.status[nd.id];this.ic[nd.id].setAttribute('class','ic '+(s===0?'pend':s===2?'done':(nd.id===topId?'cur':'open')));});
+    for(let i=1;i<this.cells.length;i++)this.cells[i].setAttribute('opacity',i<=st.moves?1:.25);
+    const hx=6+st.moves*this.cw;this.head.setAttribute('x1',hx);this.head.setAttribute('x2',hx);
+    commonUpdate(this,st,prev,anim);
+    this.renderStrategy(st,top,topId);
+    this.renderFormula(st,top);
+  },
+  phaseDots(nd,st){
+    const ph=this.phases(nd,st);
+    return nd.k===1?`<span class="ph ${ph[0]}">●</span> move disk 1`:ph.map((c,i)=>`<span class="ph ${c}">${['①','②','③'][i]}</span>`).join('');
+  },
+  phases(nd,st){
+    const open=st.status[nd.id]===1;
+    if(nd.k===1)return[st.moveDone[nd.id]?'done':(open?'next':'todo')];
+    const c0=nd.children[0],c1=nd.children[1];
+    const raw=[
+      c0===undefined||st.status[c0]===0?'todo':st.status[c0]===1?'run':'done',
+      st.moveDone[nd.id]?'done':'todo',
+      c1===undefined||st.status[c1]===0?'todo':st.status[c1]===1?'run':'done'];
+    if(st.status[nd.id]===2)return['done','done','done'];
+    if(open){const i=raw.findIndex(x=>x!=='done');if(i>=0&&raw[i]==='todo'&&!raw.includes('run'))raw[i]='next';}
+    return raw;
+  },
+  frames(st){
+    return st.stack.map(id=>{const nd=this.trace.nodes[id];
+      return{id,title:`hanoi(${nd.k}, ${nd.src}, ${nd.aux}, ${nd.dst})`,sub:this.phaseDots(nd,st)};});
+  },
+  poppedInfo(po){const nd=this.trace.nodes[po.id];return{title:`hanoi(${nd.k}, ${nd.src}, ${nd.aux}, ${nd.dst})`,ret:`✔ ${diskRange(nd.k)} on ${nd.dst}`};},
+  renderStrategy(st,top,topId){
+    const k=top.k,tot=this.trace.total,solved=st.status[0]===2;
+    const sig=`hanoi(<b>${k}</b>, <span class="r-src">${top.src}</span>, <span class="r-aux">${top.aux}</span>, <span class="r-dst">${top.dst}</span>)`;
+    let items;
+    if(k===1){
+      const ph=this.phases(top,st)[0];
+      items=`<li class="${ph}"><b class="pn">●</b><span><b>Base case.</b> Move disk 1 from <span class="r-src">${top.src}</span> to <span class="r-dst">${top.dst}</span> — nothing is above it, nothing to split.</span></li>`;
+    }else{
+      const ph=this.phases(top,st);
+      items=`<li class="${ph[0]}"><b class="pn">1</b><span><b>①</b> <code>hanoi(${k-1}, ${top.src}, ${top.dst}, ${top.aux})</code> — move ${diskRange(k-1)} from <span class="r-src">${top.src}</span> onto <span class="r-aux">${top.aux}</span>, out of the way.</span></li>
+        <li class="${ph[1]}"><b class="pn">2</b><span><b>②</b> move <b>disk ${k}</b> from <span class="r-src">${top.src}</span> to <span class="r-dst">${top.dst}</span>.</span></li>
+        <li class="${ph[2]}"><b class="pn">3</b><span><b>③</b> <code>hanoi(${k-1}, ${top.aux}, ${top.src}, ${top.dst})</code> — move ${diskRange(k-1)} from <span class="r-aux">${top.aux}</span> onto <span class="r-dst">${top.dst}</span>.</span></li>`;
+    }
+    this.ui.math.innerHTML=`
+      <div class="callsig">${st.stack.length?'Active call: ':(solved?'Finished: ':'Next call: ')}${sig}</div>
+      <ul class="phases">${items}</ul>
+      <div class="note" style="margin:6px 0 0"><span class="r-src">■ source</span> &nbsp;<span class="r-aux">■ auxiliary</span> &nbsp;<span class="r-dst">■ destination</span> — the roles of the three rods change with every recursive call, but the strategy never does.</div>
+      <div class="callout"><b>Why must the smaller subproblem come first?</b> The biggest disk of a group lies underneath all the smaller ones, and it may only move onto an empty rod or a larger disk. So the smaller disks have to be moved off first (①), only then can the big disk travel (②), and finally the small disks are rebuilt on top of it (③). Solving ① and ③ is <i>exactly</i> a smaller copy of the same puzzle.</div>
+      <div class="note" style="margin-top:8px">Subproblem colours in the timeline: <b style="color:#16a34a">green</b> = completed · <b style="color:#b45309">amber</b> = active · <b style="color:#2563eb">blue</b> = started, waiting on a sub-call · dashed grey = upcoming.</div>`;
+  },
+  renderFormula(st,top){
+    const n=this.n,tot=this.trace.total,pct=(st.moves/tot*100).toFixed(1);
+    let rows='';let T=0;
+    for(let i=1;i<=n;i++){T=i===1?1:2*T+1;rows+=`<tr class="${st.stack.length&&top.k===i?'now':''}"><td>T(${i})</td><td>${i===1?'1':`2·T(${i-1}) + 1 = 2·${fmt((Math.pow(2,i-1)-1))} + 1`}</td><td>${fmt(T)}</td></tr>`;}
+    this.ui.formula.innerHTML=`
+      <div class="formula">T(n) = 2·T(n−1) + 1 &nbsp;⇒&nbsp; T(n) = 2<sup>n</sup> − 1</div>
+      <div class="mrow">Minimum moves for <b>${n}</b> disk${n>1?'s':''}: 2<sup>${n}</sup> − 1 = <b>${fmt(tot)}</b> <span class="note">(proven optimal — every extra disk doubles the work, plus one)</span></div>
+      <div class="prog"><div style="width:${pct}%"></div></div>
+      <div class="mrow">Moves made: <b>${st.moves}</b> of ${tot}${st.status[0]===2?` — <span style="color:#16a34a;font-weight:800">solved!</span>`:''}${st.illegal?' <span class="warn">illegal move detected</span>':''}</div>
+      <div class="tbox"><table class="tbl"><thead><tr><th>Size</th><th>Recurrence</th><th>Moves</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="note" style="margin-top:4px">The highlighted row is the size of the subproblem currently running.</div>`;
+  }
+};
+
+/* =====================================================================
+   Controller: shells, tabs, play / step / reset
+   ===================================================================== */
+const Probs={fact:Fact,exp:Exp,fibr:FibR,fibt:FibT,hanoi:Hanoi};
+let tab='fact',sub='fibr';
+const activeKey=()=>tab==='fib'?sub:tab;
+
+function mount(p){
+  const sec=document.createElement('section');sec.className='prob';sec.id='sec-'+p.key;sec.hidden=true;
+  const stackCard=p.hasStack?`<div class="card"><h3>Call stack <span class="sub">top = running call</span></h3><div class="stack"></div></div>`:'';
+  const mathCard=p.key==='hanoi'
+    ?`<div class="card mathcard"><h3>Current recursive subproblem</h3><div class="math"></div></div>`
+    :`<div class="card mathcard"><h3>${p.mathTitle}</h3><div class="math"></div></div>`;
+  const formulaCard=p.key==='hanoi'?`<div class="card"><h3>Move count &amp; minimum-move formula</h3><div class="formula-box"></div></div>`:'';
+  sec.innerHTML=`
+    <div class="intro"><h2>${p.title}</h2><p>${p.blurb}</p></div>
+    <div class="sticky">
+      <div class="bar">
+        <div class="inputs ${p.inputsClass||''}">${p.inputsHTML()}</div>
+        <div class="ctrl">
+          <button class="btn" data-a="reset" title="Reset (R)">⟲ Reset</button>
+          <button class="btn" data-a="prev" title="Previous step (←)">◀ Prev</button>
+          <button class="btn primary" data-a="play" title="Play / pause (Space)">▶ Play</button>
+          <button class="btn" data-a="next" title="Next step (→)">Next ▶</button>
+          <label class="speed">Speed <input type="range" min="0" max="5" value="${speedIdx}" data-in="speed"><b class="spv">${SPEEDS[speedIdx]}×</b></label>
+          <span class="stepno"></span>
+        </div>
+      </div>
+      <div class="tlbox"><svg class="timeline" preserveAspectRatio="none"></svg><div class="tllegend"><b style="color:#0f172a">Execution timeline</b> <span style="color:#94a3b8">(click to jump)</span> ${p.legend}</div></div>
+    </div>
+    <div class="cols">
+      <div class="left"><div class="info"></div><div class="vis card"></div></div>
+      <div class="right">
+        <div class="card"><h3>${p.codeTitle}</h3><div class="codebox"></div></div>
+        ${mathCard}
+        ${formulaCard}
+        <div class="two2${p.hasStack?'':' one'}">${stackCard}<div class="card"><h3>Execution steps <span class="sub">click a row to jump</span></h3><div class="log"></div></div></div>
+      </div>
+    </div>`;
+  $('#stage').appendChild(sec);
+  p.sec=sec;
+  p.ui={info:$('.info',sec),vis:$('.vis',sec),tl:$('svg.timeline',sec),code:$('.codebox',sec),math:$('.math',sec),stack:$('.stack',sec),log:$('.log',sec),formula:$('.formula-box',sec)};
+  p.dur=500;
+  sec.addEventListener('click',e=>{
+    const b=e.target.closest('[data-a]');if(!b||b.tagName!=='BUTTON')return;
+    const a=b.dataset.a;
+    if(a==='reset'){stopPlay();seek(p,0,false);}
+    else if(a==='prev'){stopPlay();seek(p,p.s-1,false);}
+    else if(a==='next'){stopPlay();seek(p,p.s+1,true);}
+    else if(a==='play'){if(playing)stopPlay();else startPlay(p);}
+  });
+  const onIn=(t,force)=>{
+    if(!t.dataset||!t.dataset.in)return;
+    const key=t.dataset.in;
+    if(key==='speed'){speedIdx=+t.value;$$('input[data-in="speed"]').forEach(x=>x.value=speedIdx);$$('.spv').forEach(x=>x.textContent=SPEEDS[speedIdx]+'×');return;}
+    if(t.type==='radio'){if(!force)p.setParam(key,t.value);return;}
+    const lo=+t.min,hi=+t.max;let v=parseInt(t.value,10);if(isNaN(v))return;v=clamp(v,lo,hi);
+    $$(`[data-in="${key}"]`,sec).forEach(x=>{if(x!==t||x.type==='range'||force)x.value=v;});
+    p.setParam(key,v);
+  };
+  sec.addEventListener('input',e=>onIn(e.target,false));
+  sec.addEventListener('change',e=>onIn(e.target,true));
+}
+
+function syncCtl(p){
+  const sec=p.sec,N=p.trace.N;
+  $('.stepno',sec).textContent=`Step ${p.s} / ${N}`;
+  const pb=$('[data-a=play]',sec);
+  pb.textContent=playing&&activeKey()===p.key?'❚❚ Pause':(p.s>=N&&N>0?'↻ Replay':'▶ Play');
+  $('[data-a=prev]',sec).disabled=p.s<=0;
+  $('[data-a=next]',sec).disabled=p.s>=N;
+  $('[data-a=reset]',sec).disabled=p.s<=0&&!playing;
+}
+function seek(p,s,anim){
+  s=clamp(s,0,p.trace.N);const prev=p.s;p.s=s;
+  const ev=s>0?p.trace.events[s-1]:null;
+  p.dur=playing?p.delay(ev)/SPEEDS[speedIdx]*0.8:Math.min(650,p.delay(ev)*0.75);
+  p.render(prev,!!anim&&Math.abs(s-prev)===1);
+  syncCtl(p);
+}
+function stopPlay(){
+  const was=playing;playing=false;clearTimeout(timer);
+  if(was){const p=Probs[activeKey()];if(p&&p.sec)syncCtl(p);}
+}
+function startPlay(p){
+  if(p.s>=p.trace.N)seek(p,0,false);
+  playing=true;syncCtl(p);loop(p,350);
+}
+function loop(p,wait){
+  clearTimeout(timer);
+  timer=setTimeout(()=>{
+    if(!playing||activeKey()!==p.key)return;
+    seek(p,p.s+1,true);
+    if(p.s>=p.trace.N){playing=false;syncCtl(p);return;}
+    loop(p,p.delay(p.trace.events[p.s-1])/SPEEDS[speedIdx]);
+  },wait);
+}
+function setStick(){
+  const p=Probs[activeKey()];if(!p||!p.sec)return;
+  const st=$('.sticky',p.sec);if(st)p.sec.style.setProperty('--stick',st.offsetHeight+'px');
+}
+function syncSections(){
+  const k=activeKey();
+  Object.keys(Probs).forEach(x=>{Probs[x].sec.hidden=(x!==k);});
+  $('#fibsub').hidden=tab!=='fib';
+  const p=Probs[k];if(p){syncCtl(p);p.render(p.s,false);}
+  setStick();
+}
+function showTab(t){stopPlay();tab=t;$$('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));syncSections();}
+function showSub(s){stopPlay();sub=s;$$('.stab').forEach(b=>b.classList.toggle('on',b.dataset.sub===s));syncSections();}
+
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)showTab(b.dataset.tab);});
+$('#fibsub').addEventListener('click',e=>{const b=e.target.closest('.stab');if(b)showSub(b.dataset.sub);});
+document.addEventListener('keydown',e=>{
+  if(e.target!==document.body||e.ctrlKey||e.metaKey||e.altKey)return;
+  const p=Probs[activeKey()];
+  if(e.key===' '){e.preventDefault();if(playing)stopPlay();else startPlay(p);}
+  else if(e.key==='ArrowRight'){e.preventDefault();stopPlay();seek(p,p.s+1,true);}
+  else if(e.key==='ArrowLeft'){e.preventDefault();stopPlay();seek(p,p.s-1,false);}
+  else if(e.key==='r'||e.key==='R'){stopPlay();seek(p,0,false);}
+});
+window.addEventListener('resize',setStick);
+
+/* ---- init ---- */
+Object.keys(Probs).forEach(k=>mount(Probs[k]));
+Object.keys(Probs).forEach(k=>Probs[k].rebuild());
+syncSections();
+
+window.__RP={traceExp,mulCount,ratStr,traceFact,traceFib,traceRabbits,traceHanoi,derive,callsNaive,Probs,seek,showTab,showSub,startPlay,stopPlay};
+})();
+</script>
+</body>
+</html>
