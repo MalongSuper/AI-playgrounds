@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Genetic Algorithm Playground</title>
+<style>
+:root{--ink:#14213d;--muted:#667085;--line:#e4e7ec;--soft:#f7f9fc;--blue:#2563eb;--blue-s:#eaf1ff;--green:#15803d;--green-s:#e8f7ee;--red:#d92d20;--red-s:#fdecea;--amber:#d97706;--amber-s:#fff4e0;--orange:#ea580c}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:14px 20px 0;border-bottom:1px solid var(--line)}
+h1{font-size:20px;margin:0 0 10px}
+h3{font-size:13px;margin:0 0 8px}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{border:0;background:none;padding:9px 14px;font:inherit;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
+main{padding:14px 20px 40px;max-width:1500px;margin:0 auto}
+.tab{display:none}.tab.active{display:block}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff;margin-bottom:12px;min-width:0}
+.config{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;background:var(--soft)}
+.config label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:3px}
+input,select{font:inherit;color:var(--ink);border:1px solid #cfd4dc;border-radius:6px;padding:5px 7px;background:#fff}
+input[type=number]{width:78px}
+input[type=range]{padding:0;border:0}
+input.bad{border-color:var(--red);background:var(--red-s)}
+button.btn{font:inherit;font-weight:600;border:1px solid #cfd4dc;background:#fff;color:var(--ink);border-radius:7px;padding:6px 12px;cursor:pointer}
+button.btn:hover{border-color:var(--blue)}
+button.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;min-width:92px}
+button.btn:disabled{opacity:.4;cursor:default}
+.error{color:var(--red);font-size:12px;width:100%}.error:empty{display:none}
+.warn{color:#b45309;font-size:12px;width:100%}.warn:empty{display:none}
+details.full{width:100%}summary{cursor:pointer;font-weight:600;color:var(--blue)}
+.player{display:flex;flex-wrap:wrap;gap:8px;align-items:center;position:sticky;top:0;z-index:20;box-shadow:0 2px 8px rgba(16,24,40,.06)}
+.player .scrub{flex:1;min-width:140px}
+.player .count{font-variant-numeric:tabular-nums;color:var(--muted);min-width:150px}
+.player label{flex-direction:row;align-items:center;gap:5px;font-size:12px;color:var(--muted);display:flex}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:12px;align-items:start}
+@media(max-width:1020px){.layout{grid-template-columns:minmax(0,1fr)}.player{position:static}}
+.cvw{width:100%}.cvw canvas{display:block}
+.popwrap{max-height:520px;overflow:auto}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.stat{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:1px 12px}
+.stat b{display:block;font-size:16px;font-variant-numeric:tabular-nums}.stat span{font-size:11px;color:var(--muted)}
+.phases{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.phases span{border:1px solid var(--line);border-radius:99px;padding:1px 10px;font-size:12px;color:var(--muted)}
+.phases span.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+.phases span.past{background:var(--blue-s);color:var(--blue);border-color:#c7d8ff}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.phase{display:inline-block;background:var(--blue-s);color:var(--blue);border-radius:99px;padding:2px 10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.msg{margin:8px 0;font-weight:600}
+.calc{background:var(--soft);border-radius:7px;padding:8px 10px;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto}
+.calc:empty{display:none}
+.code{font:12px ui-monospace,Menlo,Consolas,monospace}
+.code div{white-space:pre-wrap;padding:1px 6px;border-radius:4px}
+.code div.on{background:var(--amber-s);box-shadow:inset 3px 0 var(--amber)}
+.result{border:2px dashed var(--line);color:var(--muted)}
+.result.done{border:2px solid var(--green);background:var(--green-s);color:var(--ink)}
+.big{font-size:26px;font-weight:800;color:var(--green)}
+table{border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+th,td{border:1px solid var(--line);padding:3px 8px;text-align:center;white-space:nowrap}th{background:var(--soft)}
+td input[type=number]{width:62px;padding:2px 4px}
+.scroll{overflow:auto}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin-right:5px}
+.cars{margin-top:8px;max-height:230px}
+.cars td{text-align:left}
+</style>
+</head>
+<body>
+<header>
+  <h1>Genetic Algorithm Playground</h1>
+  <nav role="tablist">
+    <button data-tab="ks" aria-selected="true">1 · Toolbox (0/1 Knapsack)</button>
+    <button data-tab="tsp" aria-selected="false">2 · Pizza Delivery (TSP)</button>
+    <button data-tab="vrp" aria-selected="false">3 · Cars (VRP)</button>
+  </nav>
+</header>
+<main>
+  <section class="tab active" id="tab-ks"></section>
+  <section class="tab" id="tab-tsp"></section>
+  <section class="tab" id="tab-vrp"></section>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const ri=(r,a,b)=>a+Math.floor(r()*(b-a+1));
+const inRange=(v,a,b)=>/^\d+$/.test(String(v).trim())&&+v>=a&&+v<=b;
+const CA='#2563eb',CB='#ea580c';
+const PHASES=['Population','Fitness','Selection','Crossover','Mutation','Next generation'];
+const shuffle=(a,r)=>{for(let i=a.length-1;i>0;i--){const j=ri(r,0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* order crossover (OX) for permutations: a slice of one parent, the rest in the other parent's order */
+function oxCross(a,b,r){
+  const n=a.length;let c1=ri(r,0,n-1),c2=ri(r,0,n-1);if(c1>c2)[c1,c2]=[c2,c1];c2++;
+  const mk=(p,q)=>{
+    const g=Array(n),src=Array(n).fill(1),used=new Set();
+    for(let i=c1;i<c2;i++){g[i]=p[i];src[i]=0;used.add(p[i])}
+    let k=0;for(let i=0;i<n;i++){if(i>=c1&&i<c2)continue;while(used.has(q[k]))k++;g[i]=q[k++]}
+    return[g,src];
+  };
+  const[g1,s1]=mk(a,b),[g2,s2]=mk(b,a);
+  return{c:[g1,g2],src:[s1,s2.map(v=>1-v)],cuts:[c1,c2]};
+}
+function swapMutate(g,r,rate){
+  if(r()>=rate||g.length<2)return{g,pos:[]};
+  const n=g.length,i=ri(r,0,n-1);let j=ri(r,0,n-2);if(j>=i)j++;
+  const h=g.slice();[h[i],h[j]]=[h[j],h[i]];return{g:h,pos:[i,j]};
+}
+
+/* inversion mutation: reverse a stretch of the route (a 2-opt move) */
+function invMutate(g,r,rate){
+  if(r()>=rate||g.length<2)return{g,pos:[]};
+  const n=g.length;let i=ri(r,0,n-2),j=ri(r,i+1,n-1);
+  const h=g.slice(0,i).concat(g.slice(i,j+1).reverse(),g.slice(j+1));return{g:h,pos:[i,j]};
+}
+function makeSelector(pop,method,rng){
+  const n=pop.length;
+  if(method==='tournament')return()=>{let b=-1;for(let k=0;k<3;k++){const i=ri(rng,0,n-1);if(b<0||pop[i].f>pop[b].f)b=i}return b};
+  let w;
+  if(method==='roulette'){const fs=pop.map(x=>x.f),mn=Math.min(...fs),mx=Math.max(...fs);w=fs.map(f=>f-mn+(mx-mn)*.05+1e-12)}
+  else{w=Array(n);[...pop.keys()].sort((a,b)=>pop[a].f-pop[b].f).forEach((i,k)=>w[i]=k+1)}
+  const tot=w.reduce((a,b)=>a+b,0);
+  return()=>{let x=rng()*tot;for(let i=0;i<n;i++){x-=w[i];if(x<=0)return i}return n-1};
+}
+
+/* Runs the whole GA up front and records every phase of every generation, so the player can step both ways. */
+function evolve(P,pr){
+  const rng=mulberry(pr.seed),min=!!P.min,better=(a,b)=>min?a<b-1e-9:a>b+1e-9;
+  const mk=g=>({g,f:P.fit(g),v:P.value(g)});
+  let pop=[];for(let i=0;i<pr.pop;i++)pop.push(mk(P.rand(rng)));
+  const gens=[];let best=null,bestGen=0,evals=pop.length,reason='max';
+  for(let gen=0;;gen++){
+    const vs=pop.map(x=>x.v),rec={gen,pop,evals,
+      best:min?Math.min(...vs):Math.max(...vs),worst:min?Math.max(...vs):Math.min(...vs),avg:vs.reduce((a,b)=>a+b,0)/vs.length};
+    rec.bi=vs.indexOf(rec.best);gens.push(rec);
+    if(!best||better(rec.best,best.v)){best={...pop[rec.bi],gen};bestGen=gen}
+    rec.bestEver=best.v;
+    if(gen-bestGen>=pr.patience){reason='converged';break}
+    if(gen>=pr.maxGen){reason='max';break}
+    const sel=makeSelector(pop,pr.sel,rng),nk=pr.pop-pr.elite,pairs=[],kids=[],cnt=Array(pop.length).fill(0);
+    while(kids.length<nk){
+      const a=sel();let b=sel();for(let t=0;t<6&&b===a;t++)b=sel();
+      pairs.push([a,b]);cnt[a]++;cnt[b]++;
+      const crossed=rng()<pr.cross/100;
+      const r=crossed?P.cross(pop[a].g,pop[b].g,rng):{c:[pop[a].g.slice(),pop[b].g.slice()],src:[pop[a].g.map(()=>0),pop[b].g.map(()=>1)],cuts:[]};
+      for(let h=0;h<2&&kids.length<nk;h++){
+        const g0=r.c[h],m=P.mutate(g0,rng,pr.mut/100);
+        kids.push({...mk(m.g),g0,src:r.src[h],cuts:r.cuts,crossed,pair:[a,b],pos:m.pos});
+      }
+    }
+    const elites=[...pop.keys()].sort((x,y)=>pop[y].f-pop[x].f).slice(0,pr.elite);
+    Object.assign(rec,{pairs,sel:cnt,kids,elites});
+    pop=elites.map(i=>({...pop[i],elite:true})).concat(kids.map(k=>({g:k.g,f:k.f,v:k.v})));
+    evals+=kids.length;
+  }
+  return{gens,best,reason,evals,pr};
+}
+const labs={};
+function fit(cv,H){
+  const W=Math.max(200,cv.parentElement.clientWidth),d=window.devicePixelRatio||1;
+  if(cv._w!==W||cv._h!==H||cv._d!==d){cv.style.width=W+'px';cv.style.height=H+'px';cv.width=Math.round(W*d);cv.height=Math.round(H*d);cv._w=W;cv._h=H;cv._d=d}
+  const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);return[c,W];
+}
+const PSEUDO=['population = random chromosomes','repeat until converged or max generations:','  evaluate the fitness of each chromosome','  select parents (tournament / roulette / rank)','  crossover pairs of parents with probability pc','  mutate the children with rate pm','  population = elites + children   (next generation)','return the best chromosome ever found'];
+const PH_LINE=[0,2,3,4,5,6];
+
+function createLab(key,P){
+  const id=s=>key+'-'+s,el=s=>$(id(s));
+  $('tab-'+key).innerHTML=`<div class="card config">${P.config}</div>
+<div class="card config" id="${id('ga')}"></div>
+<div class="card player" id="${id('player')}"></div>
+<div class="layout"><div>
+<div class="card"><div class="stats" id="${id('stats')}"></div><div class="cvw"><canvas id="${id('main')}"></canvas></div><div id="${id('extra')}"></div></div>
+<div class="card"><h3>Population: chromosomes and their fitness</h3><div class="phases" id="${id('phases')}"></div><div class="cvw popwrap"><canvas id="${id('pop')}"></canvas></div>
+<div class="legend"><span><i style="background:${CA}"></i>gene from parent A</span><span><i style="background:${CB}"></i>gene from parent B</span><span><i style="background:#fff;border:2px solid #d92d20"></i>mutated gene</span><span>★ elite (kept unchanged)</span><span>Click a row to show it above</span></div></div>
+<div class="card"><h3>Convergence: the population improves over generations</h3><div class="cvw"><canvas id="${id('chart')}"></canvas></div></div>
+</div><aside id="${id('side')}"><div class="card"><h3>Execution: current step</h3><span class="phase"></span><div class="msg" aria-live="polite"></div><div class="calc"></div></div>
+<div class="card"><h3>Pseudocode</h3><div class="code">${PSEUDO.map(l=>`<div>${l}</div>`).join('')}</div></div>
+<div class="card result"><h3>Final result</h3><div class="body"></div></div></aside></div>`;
+  const L={key,P,seed:Math.floor(Math.random()*1e9),step:0,run:null,pr:null,tStart:0,animMs:650,pin:null,timer:null,active:false,rows:[],fast:false,last:0};
+  labs[key]=L;
+  const cvMain=el('main'),cvPop=el('pop'),cvCh=el('chart'),side=el('side');
+
+  /* ---- GA parameter panel ---- */
+  const F=[['pop','Population size (6–60)',6,60,24],['maxGen','Max generations (10–500)',10,500,150],['cross','Crossover rate % (0–100)',0,100,85],['mut',P.mutLabel,0,P.mutMax,P.mutDef],['elite','Elites kept (0–5)',0,5,2],['patience','Stop after no gain (10–100 gens)',10,100,40]];
+  el('ga').innerHTML=F.map(([k,l,a,b,d])=>`<label>${l}<input type="number" id="${id(k)}" min="${a}" max="${b}" value="${d}"></label>`).join('')+
+   `<label>Selection<select id="${id('sel')}"><option value="tournament">Tournament (best of 3)</option><option value="roulette">Roulette wheel</option><option value="rank">Rank-based</option></select></label>
+    <button class="btn" id="${id('newrun')}" title="Same settings, different random numbers">New random run</button><button class="btn" id="${id('defaults')}">Default settings</button><div class="error" id="${id('err')}"></div>`;
+  function readParams(){
+    const pr={seed:L.seed,sel:el('sel').value};let bad=null;
+    for(const[k,l,a,b]of F){const e=el(k);if(!inRange(e.value,a,b)){e.classList.add('bad');bad=bad||`${l.replace(/ \(.*$/,'')} must be a whole number from ${a} to ${b}.`}else{e.classList.remove('bad');pr[k]=+e.value}}
+    if(!bad&&pr.elite>=pr.pop)bad='Elites must be fewer than the population size.';
+    el('err').textContent=bad||'';return bad?null:pr;
+  }
+
+  /* ---- player ---- */
+  el('player').innerHTML=`<button class="btn" data-a="reset">⟲ Reset</button><button class="btn" data-a="prev">◀ Previous</button><button class="btn primary" data-a="play">▶ Play</button><button class="btn" data-a="next">Next ▶</button><button class="btn" data-a="gen">Next generation ⏩</button><button class="btn" data-a="end">Jump to result ⏭</button>
+  <select aria-label="Speed"><option value="1500">0.5×</option><option value="800" selected>1×</option><option value="400">2×</option><option value="200">4×</option><option value="80">10×</option><option value="30">30×</option></select>
+  <label><input type="checkbox"> one generation per tick</label><input type="range" class="scrub" min="0" value="0" aria-label="Step"><span class="count"></span>`;
+  const pl=el('player'),btn={};pl.querySelectorAll('button').forEach(b=>{btn[b.dataset.a]=b;b.onclick=()=>act(b.dataset.a)});
+  const speed=pl.querySelector('select'),scrub=pl.querySelector('.scrub'),count=pl.querySelector('.count');
+  pl.querySelector('input[type=checkbox]').onchange=e=>L.fast=e.target.checked;
+  speed.onchange=()=>{if(L.timer){pause();play()}};
+  scrub.oninput=()=>{pause();go(+scrub.value)};
+  const pos=()=>{const G=L.run.gens.length-1;return L.step>=G*6?{gen:G,ph:6,G}:{gen:Math.floor(L.step/6),ph:L.step%6,G}};
+  const total=()=>(L.run.gens.length-1)*6+1;
+  function play(){
+    if(L.step>=total()-1)go(0);
+    btn.play.textContent='❚❚ Pause';L.animMs=Math.min(650,+speed.value*.85);
+    L.timer=setInterval(()=>{go(L.fast?Math.min(total()-1,(Math.floor(L.step/6)+1)*6+5):L.step+1);if(L.step>=total()-1)pause()},+speed.value);
+  }
+  function pause(){clearInterval(L.timer);L.timer=null;btn.play.textContent='▶ Play';L.animMs=650}
+  function act(a){
+    if(a==='play'){L.timer?pause():play();return}
+    pause();
+    go(a==='reset'?0:a==='prev'?L.step-1:a==='next'?L.step+1:a==='gen'?(Math.floor(L.step/6)+1)*6:total()-1);
+  }
+  L.pause=pause;L.act=act;
+
+  function go(i){L.step=clamp(i,0,total()-1);L.tStart=performance.now();L.pin=null;panels()}
+  function reload(){
+    const pr=readParams();if(!pr)return;pause();
+    L.pr=pr;P.prepare&&P.prepare();L.run=evolve(P,pr);scrub.max=total()-1;L.step=0;go(0);
+  }
+  L.reload=reload;
+  el('newrun').onclick=()=>{L.seed=Math.floor(Math.random()*1e9);reload()};
+  el('defaults').onclick=()=>{F.forEach(([k,,,,d])=>el(k).value=d);el('sel').value='tournament';reload()};
+  el('ga').addEventListener('change',reload);
+
+  /* ---- text panels ---- */
+  const fmt=v=>P.fmtV(v);
+  function explain(gen,ph){
+    const run=L.run,rec=run.gens[gen],pr=L.pr,u=P.unit;
+    if(ph===6)return{msg:run.reason==='converged'?`Converged: the best ${u} has not improved for ${pr.patience} generations.`:`Stopped: reached the limit of ${pr.maxGen} generations.`,
+      calc:`best chromosome found in generation ${run.best.gen}\nevaluations: ${run.evals}\ngenerations run: ${gen}`};
+    if(ph===0)return{msg:`Generation ${gen}: ${pr.pop} candidate solutions (chromosomes)${gen?' formed from the previous generation.':' created at random.'}`,
+      calc:`chromosome 1 = ${P.genomeText(rec.pop[0].g)}\n${P.describe(rec.pop[0].g)}`};
+    if(ph===1)return{msg:`Fitness evaluation: score every chromosome by its ${u}.`,
+      calc:`best     ${fmt(rec.best)}  (chromosome ${rec.bi+1})\naverage  ${P.fmtV(rec.avg,1)}\nworst    ${fmt(rec.worst)}${P.fitNote?'\n'+P.fitNote(rec):''}\nbest ever so far: ${fmt(rec.bestEver)}`};
+    if(ph===2){const distinct=rec.sel.filter(c=>c>0).length;
+      return{msg:`Selection (${{tournament:'tournament of 3',roulette:'roulette wheel',rank:'rank-based'}[pr.sel]}): ${rec.pairs.length} pairs of parents are chosen; fitter chromosomes are picked more often.`,
+      calc:`${distinct} different chromosomes became parents\npairs: ${rec.pairs.slice(0,8).map(p=>`(${p[0]+1}, ${p[1]+1})`).join(' ')}${rec.pairs.length>8?' …':''}`};}
+    if(ph===3){const x=rec.kids.filter(k=>k.crossed).length,k=rec.kids.find(k=>k.crossed);
+      return{msg:`Crossover: ${x} of ${rec.kids.length} children combine genes from two parents (rate ${pr.cross}%); the rest are plain copies.`,
+      calc:k?`child ${rec.kids.indexOf(k)+1}: parents ${k.pair[0]+1} (blue) and ${k.pair[1]+1} (orange)\n${P.crossNote(k)}`:'No child was crossed in this generation.'};}
+    if(ph===4){const ms=rec.kids.filter(k=>k.pos.length),k=ms[0];
+      return{msg:`Mutation: ${ms.length} of ${rec.kids.length} children changed at random. Then every child is evaluated.`,
+      calc:k?`child ${rec.kids.indexOf(k)+1}: ${P.mutNote(k)}\nbefore: ${P.genomeText(k.g0)}\nafter:  ${P.genomeText(k.g)}`:'Nothing mutated this time.'};}
+    const nx=run.gens[gen+1],d=nx.best,old=rec.best;
+    return{msg:`Next generation: ${rec.elites.length} elite(s) survive unchanged, the ${rec.kids.length} children fill the rest.`,
+      calc:`generation best: ${fmt(old)} → ${fmt(d)}  (${(P.min?d<old-1e-9:d>old+1e-9)?'improved':Math.abs(d-old)<1e-9?'unchanged':'worse'})\nbest ever: ${fmt(nx.bestEver)}`};
+  }
+  const sideQ=s=>side.querySelector(s);
+  function panels(){
+    const{gen,ph,G}=pos(),run=L.run,rec=run.gens[gen],fin=ph===6;
+    scrub.value=L.step;count.textContent=fin?`Generation ${G} · Result`:`Generation ${gen} · ${PHASES[ph]}`;
+    btn.prev.disabled=btn.reset.disabled=L.step===0;btn.next.disabled=btn.end.disabled=btn.gen.disabled=L.step>=total()-1;
+    el('phases').innerHTML=PHASES.map((p,i)=>`<span class="${fin||i<ph?'past':''}${!fin&&i===ph?' on':''}">${i+1}. ${p}</span>`).join('')+(fin?'<span class="on">Converged</span>':'');
+    const cur=fin?run.best.v:rec.best;
+    el('stats').innerHTML=[['Generation',`${gen} / ${G}`],['Best in generation',fmt(rec.best)],['Best ever',fmt(rec.bestEver)],['Average',P.fmtV(rec.avg,1)],['Evaluations',rec.evals]].map(([a,b])=>`<div class="stat"><span>${a}</span><b>${b}</b></div>`).join('');
+    const ex=explain(gen,ph);
+    sideQ('.phase').textContent=fin?'Result':PHASES[ph];sideQ('.msg').textContent=ex.msg;sideQ('.calc').textContent=ex.calc;
+    const line=fin?7:(ph===0&&gen>0?1:PH_LINE[ph]);
+    sideQ('.code').childNodes.forEach((d,i)=>d.classList.toggle('on',i===line||(i===1&&!fin&&ph>0)));
+    sideQ('.result').classList.toggle('done',fin);
+    sideQ('.result .body').innerHTML=fin?P.result(run.best,run)+`<br><small>Found in generation ${run.best.gen} · ${run.evals} evaluations · ${run.reason==='converged'?'stopped: converged':'stopped: max generations'}</small>`:'Still evolving. The answer appears after the last step.';
+  }
+
+  /* ---- canvases ---- */
+  function view(){
+    if(L.pin)return L.pin;const{gen,ph}=pos();
+    if(ph===6)return L.run.best.g;
+    const r=L.run.gens[ph===5?gen+1:gen];return r.pop[r.bi].g;
+  }
+  function drawMain(time,dt){
+    const H=P.mainH(cvMain.parentElement.clientWidth||600),[c,W]=fit(cvMain,H);c.clearRect(0,0,W,H);
+    const g=view();P.draw(c,W,H,g,time,dt);
+    if(P.extra){const k=g.join(',');if(L.extraKey!==k){L.extraKey=k;el('extra').innerHTML=P.extra(g)}}
+  }
+  const RH=20,HEAD=26;
+  function popRows(){
+    const{gen,ph}=pos(),rec=L.run.gens[gen];
+    if(ph===6||ph<=2)return{kind:'pop',rows:rec.pop};
+    if(ph<=4)return{kind:'kids',rows:rec.kids};
+    return{kind:'next',rows:L.run.gens[gen+1].pop};
+  }
+  function drawPop(t,now){
+    const{gen,ph}=pos(),rec=L.run.gens[gen],{kind,rows}=popRows();L.rows=rows;
+    const H=HEAD+rows.length*RH+6,[c,W]=fit(cvPop,H);c.clearRect(0,0,W,H);
+    const wide=W>=520,X0=wide?74:56,XB0=wide?W-196:W-112,XB1=wide?W-72:W-44,n=rows[0].g.length,cw=(XB0-12-X0)/n;
+    const fs=rows.map(r=>r.f),fmin=Math.min(...fs),fmax=Math.max(...fs);
+    const frac=r=>P.frac?P.frac(r):.06+.94*(fmax>fmin?(r.f-fmin)/(fmax-fmin):.5);
+    c.font='bold 11px system-ui';c.fillStyle='#667085';c.textBaseline='middle';
+    c.fillText(kind==='kids'?'Parents':'#',4,13);c.fillText('Chromosome (one cell per gene)',X0,13);c.fillText('Fitness',XB0,13);
+    rows.forEach((r,i)=>{
+      const y=HEAD+i*RH,rowT=clamp(t*1.6-i/rows.length*.6,0,1);
+      let dx=0,dy=0,al=1;
+      if(kind==='pop'&&ph===0){al=rowT;dx=-18*(1-rowT)}
+      if(kind==='kids'&&ph===3){al=rowT;dx=30*(1-rowT)}
+      if(kind==='next'){al=.3+.7*rowT;dy=12*(1-rowT)}
+      c.globalAlpha=al;c.save();c.translate(dx,dy);
+      const selN=kind==='pop'&&ph===2?rec.sel[i]:0;
+      if(selN){c.fillStyle=`rgba(217,119,6,${.14+.1*Math.sin(now/200+i)})`;c.fillRect(2,y,W-4,RH-1)}
+      if(kind==='pop'&&ph===1&&i===rec.bi&&t>.9){c.fillStyle='#e8f7ee';c.fillRect(2,y,W-4,RH-1)}
+      if(r.g===L.pin){c.strokeStyle=CA;c.lineWidth=2;c.strokeRect(2,y,W-4,RH-1)}
+      c.fillStyle='#14213d';c.font='11px system-ui';c.textAlign='left';
+      c.fillText(kind==='kids'?`${r.pair[0]+1}×${r.pair[1]+1}`:(r.elite?'★ ':'')+(i+1),4,y+RH/2);
+      if(selN){c.fillStyle='#b45309';c.font='bold 11px system-ui';c.fillText('×'+selN,34,y+RH/2)}
+      if(kind==='kids'){c.fillStyle='#98a2b3';c.fillText(r.crossed?'cross':'copy',X0-28,y+RH/2)}
+      const g=kind==='kids'&&ph===3?r.g0:r.g;
+      for(let k=0;k<n;k++){
+        const cell=P.cell(g,k),x=X0+k*cw;
+        c.fillStyle=kind==='kids'?(r.src[k]?CB:CA):cell.fill;
+        c.fillRect(x,y+2,Math.max(1,cw-1),RH-4);
+        if(cw>=13){c.fillStyle=kind==='kids'||cell.dark?'#fff':'#14213d';c.font='10px system-ui';c.textAlign='center';c.fillText(cell.text,x+cw/2,y+RH/2+.5);c.textAlign='left'}
+        if(kind==='kids'&&ph===4&&r.pos.includes(k)){c.fillStyle=`rgba(217,45,32,${.3+.3*Math.sin(now/110)})`;c.fillRect(x,y+2,Math.max(1,cw-1),RH-4);c.strokeStyle='#d92d20';c.lineWidth=2;c.strokeRect(x,y+1,Math.max(1,cw-1),RH-2)}
+      }
+      if(kind==='kids'&&ph===3&&r.crossed){c.strokeStyle='#14213d';c.lineWidth=2;for(const cut of r.cuts){const x=X0+cut*cw;c.beginPath();c.moveTo(x,y);c.lineTo(x,y+RH);c.stroke()}}
+      const show=kind==='kids'?(ph===4?t:0):(ph===0?0:ph===1&&kind==='pop'?t:1);
+      if(show>0){
+        c.fillStyle='#eef0f4';c.fillRect(XB0,y+4,XB1-XB0,RH-8);
+        const f=frac(r);c.fillStyle=`hsl(${Math.round(f*120)},62%,46%)`;c.fillRect(XB0,y+4,(XB1-XB0)*f*show,RH-8);
+        if(show>.6){const bad=P.bad&&P.bad(r);c.fillStyle=bad?'#d92d20':'#14213d';c.font='11px system-ui';c.fillText(P.fmtRow(r),XB1+5,y+RH/2)}
+      }
+      c.restore();c.globalAlpha=1;
+    });
+  }
+  cvPop.onclick=e=>{const i=Math.floor((e.offsetY-HEAD)/RH);if(L.rows[i]){L.pin=L.pin===L.rows[i].g?null:L.rows[i].g}};
+  function drawChart(t){
+    const gs=L.run.gens,G=gs.length-1,{gen,ph}=pos(),H=230,[c,W]=fit(cvCh,H);c.clearRect(0,0,W,H);
+    const m={l:52,r:14,t:30,b:34},pw=W-m.l-m.r,phh=H-m.t-m.b;
+    const B=gs.map(r=>r.best),A=gs.map(r=>r.avg),Wr=gs.map(r=>r.worst),refs=[P.baseline,P.optimum].filter(v=>v!=null);
+    let lo,hi;if(P.min){hi=Math.max(B[0],...refs)*1.08;lo=Math.min(...B,...refs)*.92}else{lo=0;hi=Math.max(...B,...refs)*1.1}
+    if(hi<=lo)hi=lo+1;
+    const X=i=>m.l+pw*i/Math.max(1,G),Y=v=>m.t+phh*(1-(v-lo)/(hi-lo));
+    c.font='11px system-ui';c.textBaseline='middle';
+    for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4,y=Y(v);c.strokeStyle='#eef0f4';c.lineWidth=1;c.beginPath();c.moveTo(m.l,y);c.lineTo(W-m.r,y);c.stroke();c.fillStyle='#667085';c.textAlign='right';c.fillText(Math.round(v),m.l-6,y)}
+    c.textAlign='center';[0,.5,1].forEach(q=>c.fillText(Math.round(G*q),X(G*q),H-m.b+14));c.fillText('generation',m.l+pw/2,H-8);
+    let end=ph===6?G:ph===0?gen-1:ph<5?gen:gen+1;if(ph===1||ph===5)end=end-1+t;
+    c.save();c.beginPath();c.rect(m.l,m.t,pw,phh);c.clip();
+    const ref=(v,col,lab,right,up)=>{if(v==null||!lab)return;c.setLineDash([6,4]);c.strokeStyle=col;c.lineWidth=1.5;c.beginPath();c.moveTo(m.l,Y(v));c.lineTo(W-m.r,Y(v));c.stroke();c.setLineDash([]);c.fillStyle=col;c.textAlign=right?'right':'left';c.fillText(lab+' '+P.fmtV(v),right?W-m.r-4:m.l+pw*.42,Y(v)+(up?-8:8))};
+    ref(P.baseline,'#667085',P.baselineName,false,P.min);ref(P.optimum,'#7c3aed',P.optimumName,true,!P.min);
+    const line=(arr,col,w)=>{
+      if(end<0)return;c.strokeStyle=col;c.lineWidth=w;c.beginPath();const k=Math.floor(end);
+      for(let i=0;i<=k;i++)i?c.lineTo(X(i),Y(arr[i])):c.moveTo(X(i),Y(arr[i]));
+      if(end>k&&k<G){const f=end-k;c.lineTo(X(end),Y(arr[k]+(arr[k+1]-arr[k])*f))}c.stroke();
+      const ke=Math.min(G,k),ye=end>k&&k<G?Y(arr[k]+(arr[k+1]-arr[k])*(end-k)):Y(arr[ke]);c.fillStyle=col;c.beginPath();c.arc(X(Math.max(0,Math.min(end,G))),ye,3.5,0,7);c.fill();
+    };
+    line(Wr,'#cbd5e1',1.5);line(A,'#2563eb',2);line(B,'#15803d',3);
+    c.restore();
+    if(end>=L.run.best.gen&&ph>=1){c.fillStyle='#7c3aed';c.textAlign='center';c.fillText('▼ best found',X(L.run.best.gen),m.t-8)}
+    c.textAlign='left';[['#15803d','best'],['#2563eb','average'],['#cbd5e1','worst']].forEach(([col,l],i)=>{c.fillStyle=col;c.fillRect(m.l+8+i*84,6,14,4);c.fillStyle='#14213d';c.fillText(l,m.l+26+i*84,9)});
+  }
+  cvMain.onclick=e=>{P.onMainClick&&P.onMainClick(e.offsetX,e.offsetY,cvMain._w)};
+  L.frame=now=>{
+    if(!L.active)return;
+    const dt=Math.min(.1,(now-L.last)/1000);L.last=now;
+    drawMain(now/1000,dt);const t=ease(clamp((now-L.tStart)/L.animMs,0,1));drawPop(t,now);drawChart(t);
+    requestAnimationFrame(L.frame);
+  };
+  L.start=()=>{if(L.active)return;L.active=true;L.last=performance.now();L.tStart=performance.now();requestAnimationFrame(L.frame)};
+  L.stop=()=>{L.active=false;pause()};
+  return L;
+}
+
+const tabKeys=['ks','tsp','vrp'];
+function showTab(key){
+  tabKeys.forEach(k=>{labs[k]&&(k===key?labs[k].start():labs[k].stop())});
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===key));
+  document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('active',s.id==='tab-'+key));
+  window.activeKey=key;
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+document.addEventListener('keydown',e=>{
+  if(/INPUT|SELECT|TEXTAREA|BUTTON|SUMMARY/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
+  const a={ArrowLeft:'prev',ArrowRight:'next',' ':'play'}[e.key],L=labs[window.activeKey];
+  if(a&&L){e.preventDefault();L.act(a)}
+});
+/* ================= 1. TOOLBOX (0/1 KNAPSACK) ================= */
+const TOOLCOL=['#ef4444','#f59e0b','#10b981','#3b82f6','#8b5cf6','#ec4899','#14b8a6','#84cc16'];
+const TOOLNAME=['Hammer','Wrench','Screwdriver','Pliers','Saw','Tape','Drill','Level'];
+function drawTool(c,type,x,y,s,col){
+  c.save();c.translate(x,y);c.scale(s/40,s/40);c.fillStyle=col;c.strokeStyle=col;c.lineCap='round';c.lineJoin='round';
+  const rr=(a,b,w,h,r)=>{c.beginPath();c.roundRect(a,b,w,h,r);c.fill()};
+  if(type===0){c.fillStyle='#92400e';rr(-3,-6,6,28,2);c.fillStyle=col;rr(-17,-19,27,11,2);c.beginPath();c.moveTo(-17,-19);c.lineTo(-22,-10);c.lineTo(-17,-8);c.fill()}
+  else if(type===1){c.fillStyle=col;rr(-3.5,-8,7,30,3);c.beginPath();c.arc(0,-13,10,0,7);c.fill();c.fillStyle='#fff';c.fillRect(-3.5,-26,7,12)}
+  else if(type===2){c.fillStyle=col;rr(-6,2,12,19,5);c.fillStyle='#94a3b8';c.fillRect(-1.6,-19,3.2,22);c.fillRect(-3,-21,6,4)}
+  else if(type===3){c.lineWidth=5;c.beginPath();c.moveTo(-11,21);c.lineTo(5,-8);c.moveTo(11,21);c.lineTo(-5,-8);c.stroke();c.fillStyle='#64748b';c.beginPath();c.ellipse(0,-14,8,8,0,0,7);c.fill();c.fillStyle='#fff';c.fillRect(-2,-23,4,8)}
+  else if(type===4){c.beginPath();c.moveTo(-20,-6);c.lineTo(10,-6);c.lineTo(10,6);c.lineTo(-20,6);c.closePath();c.fillStyle='#cbd5e1';c.fill();c.fillStyle='#94a3b8';for(let k=0;k<8;k++){c.beginPath();c.moveTo(-19+k*4,6);c.lineTo(-17+k*4,11);c.lineTo(-15+k*4,6);c.fill()}c.fillStyle=col;rr(10,-9,10,18,3)}
+  else if(type===5){c.beginPath();c.arc(-2,0,14,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(-2,0,6,0,7);c.fill();c.fillStyle='#facc15';c.fillRect(8,8,14,6)}
+  else if(type===6){c.fillStyle=col;rr(-19,-10,30,13,4);rr(-12,2,9,19,3);c.fillStyle='#64748b';c.fillRect(11,-7,7,7);c.fillRect(18,-4,4,1.6)}
+  else{c.fillStyle=col;rr(-20,-7,40,14,3);c.fillStyle='#e0f2fe';c.fillRect(-6,-3.5,12,7);c.fillStyle='#16a34a';c.beginPath();c.arc(0,0,2.4,0,7);c.fill()}
+  c.restore();
+}
+
+const KSP=(()=>{
+  const EX=[[12,40],[25,75],[18,30],[32,88],[9,22],[41,95],[15,35],[28,62],[7,18],[36,70],[22,55],[19,45],[11,28],[30,80],[14,26]];
+  let items=EX.map(([w,p])=>({w,p})),cap=100,st=[],stKey='';
+  const P={min:false,unit:'profit',mutLabel:'Mutation rate per gene % (0–30)',mutMax:30,mutDef:3,baselineName:'greedy by ratio',optimumName:'optimum (DP)',
+    config:`<label>Tools (5–25)<input type="number" id="ks-n" min="5" max="25" value="15"></label>
+    <label>Toolbox capacity (10–200)<input type="number" id="ks-cap" min="10" max="200" value="100"></label>
+    <button class="btn" id="ks-rand">Randomize tools</button><button class="btn" id="ks-ex">Restore example</button><div class="error" id="ks-perr"></div>
+    <details class="full"><summary>Edit tool weights and profits (integers 1–100)</summary><div class="scroll" id="ks-edit" style="max-height:240px;margin-top:8px"></div></details>`};
+  const info=g=>{let w=0,p=0;g.forEach((b,i)=>{if(b){w+=items[i].w;p+=items[i].p}});return{w,p,ok:w<=cap}};
+  P.value=g=>{const x=info(g);return x.ok?x.p:0};P.fit=P.value;
+  P.fmtV=(v,d=0)=>d?v.toFixed(d):String(Math.round(v));
+  P.fmtRow=r=>{const x=info(r.g);return x.ok?String(x.p):'over '+x.w};
+  P.bad=r=>!info(r.g).ok;
+  P.frac=r=>clamp(r.v/(P.optimum||1),0,1);
+  P.rand=r=>{const g=items.map(()=>0);let w=0;for(const i of shuffle(items.map((_,i)=>i),r))if(r()<.5&&w+items[i].w<=cap){g[i]=1;w+=items[i].w}return g};
+  P.cross=(a,b,r)=>{
+    const n=a.length,c1=ri(r,1,n-2),c2=ri(r,c1+1,n-1),mk=(x,y)=>[x.map((v,i)=>i>=c1&&i<c2?y[i]:v),x.map((_,i)=>i>=c1&&i<c2?1:0)];
+    const[g1,s1]=mk(a,b),[g2,s2]=mk(b,a);return{c:[g1,g2],src:[s1,s2.map(v=>1-v)],cuts:[c1,c2]};
+  };
+  P.mutate=(g,r,rate)=>{const pos=[],h=g.map((v,i)=>r()<rate?(pos.push(i),1-v):v);return{g:h,pos}};
+  P.cell=(g,i)=>g[i]?{fill:TOOLCOL[i%8],text:'1',dark:true}:{fill:'#e9ecf1',text:'0'};
+  P.genomeText=g=>g.join('');
+  P.describe=g=>{const x=info(g);return `tools ${g.map((b,i)=>b?i+1:0).filter(Boolean).join(', ')||'none'}\nweight ${x.w} / ${cap}  profit ${x.p}${x.ok?'':'  → overweight, fitness 0'}`};
+  P.fitNote=rec=>`${rec.pop.filter(x=>!info(x.g).ok).length} of ${rec.pop.length} are overweight (fitness 0)`;
+  P.crossNote=k=>`two-point crossover: cut after gene ${k.cuts[0]} and after gene ${k.cuts[1]}\n${k.src[0]===0?'outer genes from A, middle from B':'outer genes from B, middle from A'}`;
+  P.mutNote=k=>`gene${k.pos.length>1?'s':''} ${k.pos.map(i=>i+1).join(', ')} flipped (0↔1)`;
+  P.prepare=()=>{
+    const d=Array(cap+1).fill(0);for(const{w,p}of items)for(let c=cap;c>=w;c--)d[c]=Math.max(d[c],d[c-w]+p);P.optimum=d[cap];
+    let w=0,p=0;for(const i of items.map((_,i)=>i).sort((a,b)=>items[b].p/items[b].w-items[a].p/items[a].w))if(w+items[i].w<=cap){w+=items[i].w;p+=items[i].p}P.baseline=p;
+  };
+  P.result=best=>{const x=info(best.g),ids=best.g.map((b,i)=>b?i+1:0).filter(Boolean);
+    return `<div class="big">Profit ${x.p}</div>Weight ${x.w} of ${cap}<br>Tools: ${ids.join(', ')||'none'}<br><small>Optimum (dynamic programming): ${P.optimum} · GA reached ${Math.round(100*x.p/P.optimum)}%</small>`};
+
+  /* ---- drawing ---- */
+  function lay(W){
+    const vert=W<640,n=items.length,gw=vert?W:Math.floor(W*.56),cols=Math.max(3,Math.floor(gw/86)),cardW=Math.floor(gw/cols),cardH=76,rows=Math.ceil(n/cols),gridH=rows*cardH+8;
+    if(vert)return{vert,cols,cardW,cardH,gridH,tb:{x:8,y:gridH+6,w:W-16,h:300},H:gridH+316};
+    const th=Math.max(310,gridH-4);return{vert,cols,cardW,cardH,gridH,tb:{x:gw+6,y:4,w:W-gw-12,h:th},H:th+12};
+  }
+  P.mainH=W=>lay(W).H;
+  P.draw=(c,W,H,g,time,dt)=>{
+    const Ly=lay(W),n=items.length,x=info(g),tb=Ly.tb,body={x:tb.x,y:tb.y+34,w:tb.w,h:tb.h-34};
+    const key=n+':'+W;if(key!==stKey){stKey=key;st=[]}
+    const home=i=>({x:(i%Ly.cols)*Ly.cardW+Ly.cardW/2,y:Math.floor(i/Ly.cols)*Ly.cardH+30});
+    const tcols=Math.max(3,Math.floor((body.w-20)/62)),trows=Math.ceil(n/tcols),sw=(body.w-20)/tcols,sh=Math.min(50,(body.h-76)/trows);
+    let slot=0;const shake=x.ok?0:Math.sin(time*40)*2.5;
+    /* toolbox */
+    c.save();c.translate(shake,0);
+    c.strokeStyle='#374151';c.lineWidth=9;c.beginPath();c.arc(body.x+body.w/2,body.y,Math.min(70,body.w*.25),Math.PI,0);c.stroke();
+    c.fillStyle=x.ok?'#dc2626':'#991b1b';c.beginPath();c.roundRect(body.x,body.y,body.w,body.h,14);c.fill();
+    c.fillStyle='#fff7f5';c.beginPath();c.roundRect(body.x+8,body.y+8,body.w-16,body.h-62,8);c.fill();
+    c.fillStyle='#9ca3af';c.fillRect(body.x+body.w*.2-8,body.y-4,16,12);c.fillRect(body.x+body.w*.8-8,body.y-4,16,12);
+    const gy=body.y+body.h-40,gw=body.w-28,f=Math.min(1,x.w/cap);
+    c.fillStyle='#fff';c.font='bold 12px system-ui';c.textAlign='left';c.textBaseline='middle';c.fillText(`weight ${x.w} / ${cap}`,body.x+14,gy-9);
+    c.fillStyle='rgba(255,255,255,.35)';c.beginPath();c.roundRect(body.x+14,gy,gw,14,7);c.fill();
+    c.fillStyle=x.ok?'#4ade80':'#fde047';c.beginPath();c.roundRect(body.x+14,gy,Math.max(10,gw*f),14,7);c.fill();
+    c.textAlign='right';c.fillText(`profit ${x.ok?x.p:x.p+' (overweight → 0)'}`,body.x+body.w-14,gy-9);
+    c.restore();
+    c.fillStyle='#14213d';c.font='bold 13px system-ui';c.textAlign='center';c.fillText('Toolbox',body.x+body.w/2,tb.y+12);
+    /* tool cards */
+    for(let i=0;i<n;i++){
+      const h=home(i),cx=h.x-Ly.cardW/2+3,cy=h.y-30+2;
+      c.fillStyle=g[i]?'#f2f4f7':'#fff';c.strokeStyle=g[i]?'#d0d5dd':'#e4e7ec';c.setLineDash(g[i]?[4,3]:[]);c.lineWidth=1.5;
+      c.beginPath();c.roundRect(cx,cy,Ly.cardW-6,Ly.cardH-6,8);c.fill();c.stroke();c.setLineDash([]);
+      c.fillStyle=g[i]?'#98a2b3':'#14213d';c.font='11px system-ui';c.textAlign='center';c.fillText(`#${i+1} w${items[i].w} · p${items[i].p}`,h.x,h.y+31);
+    }
+    /* moving tools */
+    for(let i=0;i<n;i++){
+      const h=home(i);let tx=h.x,ty=h.y-3,s=30;
+      if(g[i]){const cc=slot%tcols,rr=Math.floor(slot/tcols);slot++;tx=body.x+10+sw*(cc+.5)+shake;ty=body.y+16+sh*(rr+.5);s=Math.min(32,sh-4)}
+      let p=st[i];if(!p)p=st[i]={x:h.x,y:h.y-3,s:30};
+      const k=1-Math.exp(-dt*7);p.x+=(tx-p.x)*k;p.y+=(ty-p.y)*k;p.s+=(s-p.s)*k;
+      const lift=g[i]?0:0;drawTool(c,i%8,p.x,p.y+lift,p.s,TOOLCOL[i%8]);
+      if(g[i]&&Math.hypot(tx-p.x,ty-p.y)<3){c.fillStyle='#667085';c.font='9px system-ui';c.textAlign='center';c.fillText(String(items[i].w),p.x,p.y+p.s/2+4)}
+    }
+    if(!x.ok){c.save();c.translate(body.x+body.w/2,body.y+body.h/2-20);c.rotate(-.2);c.strokeStyle='#d92d20';c.lineWidth=3;c.fillStyle='rgba(255,255,255,.9)';c.beginPath();c.roundRect(-70,-16,140,32,6);c.fill();c.stroke();c.fillStyle='#d92d20';c.font='bold 16px system-ui';c.textAlign='center';c.fillText('OVERWEIGHT',0,1);c.restore()}
+  };
+
+  /* ---- inputs ---- */
+  const lab=createLab('ks',P);
+  const err=m=>$('ks-perr').textContent=m,rnItem=()=>({w:rnd(5,45),p:rnd(10,100)});
+  function editor(){
+    $('ks-n').value=items.length;
+    $('ks-edit').innerHTML='<table><tr><th>Tool</th><th>Weight</th><th>Profit</th></tr>'+items.map((it,i)=>`<tr><td>${TOOLNAME[i%8]} #${i+1}</td>${['w','p'].map(k=>`<td><input type="number" min="1" max="100" value="${it[k]}" data-i="${i}" data-k="${k}" aria-label="Tool ${i+1} ${k==='w'?'weight':'profit'}"></td>`).join('')}</tr>`).join('')+'</table>';
+  }
+  $('ks-edit').onchange=e=>{const t=e.target;
+    if(!inRange(t.value,1,100)){t.classList.add('bad');err('Weights and profits must be whole numbers from 1 to 100.');return}
+    t.classList.remove('bad');err('');items[t.dataset.i][t.dataset.k]=+t.value;lab.reload()};
+  $('ks-n').onchange=e=>{
+    if(!inRange(e.target.value,5,25)){e.target.classList.add('bad');err('Number of tools must be from 5 to 25.');return}
+    e.target.classList.remove('bad');err('');const n=+e.target.value;while(items.length<n)items.push(rnItem());items.length=n;editor();lab.reload()};
+  $('ks-cap').onchange=e=>{
+    if(!inRange(e.target.value,10,200)){e.target.classList.add('bad');err('Capacity must be a whole number from 10 to 200.');return}
+    e.target.classList.remove('bad');err('');cap=+e.target.value;lab.reload()};
+  $('ks-rand').onclick=()=>{items=items.map(rnItem);err('');editor();lab.reload()};
+  $('ks-ex').onclick=()=>{items=EX.map(([w,p])=>({w,p}));cap=100;$('ks-cap').value=100;err('');editor();lab.reload()};
+  editor();lab.reload();
+  return{P,lab,get items(){return items},get cap(){return cap}};
+})();
+/* ================= 2. PIZZA DELIVERY (TSP) ================= */
+function drawHouse(c,x,y,done,label,s=1){
+  c.save();c.translate(x,y);c.scale(s,s);
+  c.fillStyle=done?'#bbf7d0':'#fef3c7';c.strokeStyle='#92400e';c.lineWidth=1.2;c.fillRect(-8,-6,16,12);c.strokeRect(-8,-6,16,12);
+  c.fillStyle=done?'#16a34a':'#b45309';c.beginPath();c.moveTo(-10,-6);c.lineTo(0,-15);c.lineTo(10,-6);c.closePath();c.fill();
+  c.fillStyle='#7c2d12';c.fillRect(-2,0,4,6);c.fillStyle='#93c5fd';c.fillRect(3,-4,3,3);
+  c.restore();
+  if(label!=null){c.fillStyle='#14213d';c.font='bold 11px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(label,x,y+17*s)}
+}
+function drawPizza(c,x,y,r){
+  c.fillStyle='#fbbf24';c.beginPath();c.arc(x,y,r,0,7);c.fill();c.strokeStyle='#b45309';c.lineWidth=1.2;c.stroke();
+  c.fillStyle='#dc2626';[[-.4,-.3],[.35,-.2],[0,.4]].forEach(([a,b])=>{c.beginPath();c.arc(x+a*r,y+b*r,r*.2,0,7);c.fill()});
+}
+function drawRider(c,x,y,dir,t){
+  c.save();c.translate(x,y);c.scale(dir,1);
+  c.fillStyle='#1f2937';[-10,10].forEach(wx=>{c.beginPath();c.arc(wx,5,5.5,0,7);c.fill();c.fillStyle='#9ca3af';c.beginPath();c.arc(wx,5,2,0,7);c.fill();c.fillStyle='#1f2937'});
+  c.fillStyle='#ef4444';c.beginPath();c.roundRect(-12,-4,24,6,3);c.fill();c.fillRect(8,-14,3,11);c.fillStyle='#374151';c.fillRect(5,-15,9,2.5);
+  c.fillStyle='#2563eb';c.beginPath();c.roundRect(-5,-17,8,14,3);c.fill();
+  c.strokeStyle='#2563eb';c.lineWidth=3;c.beginPath();c.moveTo(1,-14);c.lineTo(8,-13);c.stroke();
+  c.fillStyle='#f1c27d';c.beginPath();c.arc(-1,-22,4.5,0,7);c.fill();c.fillStyle='#ef4444';c.beginPath();c.arc(-1,-23,5,Math.PI,0);c.fill();
+  c.fillStyle='#fff';c.strokeStyle='#92400e';c.lineWidth=1.2;c.beginPath();c.roundRect(-18,-21+Math.sin(t*14)*.6,12,12,2);c.fill();c.stroke();c.fillStyle='#dc2626';c.fillRect(-15,-18,6,1.6);
+  c.restore();
+}
+
+const TSPP=(()=>{
+  const EX=[[20,20],[35,75],[48,30],[60,85],[30,50],[95,15],[110,40],[125,80],[90,70],[135,25],[105,90],[70,62]];
+  const SHOP={x:75,y:50},M=24;
+  let houses=EX.map(([x,y])=>({x,y})),D=[],anim={key:'',t0:0};
+  const P={min:true,unit:'tour length',mutLabel:'Mutation rate per child % (0–100)',mutMax:100,mutDef:30,baselineName:'nearest neighbour',optimumName:'optimal (Held–Karp)',
+    config:`<label>Houses (3–20)<input type="number" id="tsp-n" min="3" max="20" value="12"></label>
+    <button class="btn" id="tsp-rand">Randomize houses</button><button class="btn" id="tsp-ex">Restore example</button>
+    <span style="color:var(--muted);font-size:12px">Click the map to add a house; click a house to remove it.</span><div class="error" id="tsp-perr"></div>`};
+  const len=g=>{let s=D[0][g[0]];for(let i=0;i<g.length-1;i++)s+=D[g[i]][g[i+1]];return s+D[g[g.length-1]][0]};
+  P.value=len;P.fit=g=>1/len(g);
+  P.fmtV=(v,d=1)=>v.toFixed(d);P.fmtRow=r=>r.v.toFixed(1);
+  P.rand=r=>shuffle(houses.map((_,i)=>i+1),r);
+  P.cross=oxCross;P.mutate=invMutate;
+  P.cell=(g,i)=>({fill:`hsl(${Math.round((g[i]-1)/houses.length*300)},62%,52%)`,text:String(g[i]),dark:true});
+  P.genomeText=g=>g.join(' ');
+  P.describe=g=>`route: Shop → ${g.join(' → ')} → Shop\nlength ${len(g).toFixed(1)}`;
+  P.crossNote=k=>`order crossover: genes ${k.cuts[0]+1}–${k.cuts[1]} are copied from ${k.src[k.cuts[0]]===0?'A (blue)':'B (orange)'};\nthe other houses follow in the other parent's order`;
+  P.mutNote=k=>`inversion mutation: the stretch from position ${k.pos[0]+1} to ${k.pos[1]+1} is reversed`;
+  P.prepare=()=>{
+    const pts=[SHOP,...houses],n=houses.length;D=pts.map(a=>pts.map(b=>Math.hypot(a.x-b.x,a.y-b.y)));
+    const seen=new Set(),tour=[];let cur=0;while(tour.length<n){let b=-1;for(let j=1;j<=n;j++)if(!seen.has(j)&&(b<0||D[cur][j]<D[cur][b]))b=j;seen.add(b);tour.push(b);cur=b}
+    P.baseline=len(tour);
+    if(n<=12){const Mk=1<<n,dp=new Float64Array(Mk*n).fill(Infinity);for(let i=0;i<n;i++)dp[(1<<i)*n+i]=D[0][i+1];
+      for(let m=1;m<Mk;m++)for(let l=0;l<n;l++){const v=dp[m*n+l];if(v===Infinity||!(m>>l&1))continue;for(let k=0;k<n;k++){if(m>>k&1)continue;const nm=m|1<<k,nv=v+D[l+1][k+1];if(nv<dp[nm*n+k])dp[nm*n+k]=nv}}
+      let b=Infinity;for(let i=0;i<n;i++)b=Math.min(b,dp[(Mk-1)*n+i]+D[i+1][0]);P.optimum=b}else P.optimum=null;
+  };
+  P.result=best=>`<div class="big">${best.v.toFixed(1)}</div>Shop → ${best.g.join(' → ')} → Shop<br><small>Nearest neighbour: ${P.baseline.toFixed(1)} (GA is ${(100*(1-best.v/P.baseline)).toFixed(1)}% shorter)${P.optimum!=null?`<br>Optimal (exact search): ${P.optimum.toFixed(1)} · GA is ${(100*(best.v/P.optimum-1)).toFixed(1)}% above it`:'<br>Too many houses for the exact search (limit 12).'}</small>`;
+
+  const geo=W=>{const s=Math.min((W-2*M)/150,4.6);return{s,ox:(W-150*s)/2,oy:M,H:Math.round(100*s+2*M)}};
+  P.mainH=W=>geo(W).H;
+  P.draw=(c,W,H,g,time)=>{
+    const{s,ox,oy}=geo(W),X=x=>ox+x*s,Y=y=>oy+y*s,key=g.join(',');
+    if(anim.key!==key){anim.key=key;anim.t0=time}
+    c.fillStyle='#eef3ea';c.fillRect(ox,oy,150*s,100*s);c.strokeStyle='#dde5d6';c.lineWidth=1;
+    for(let v=0;v<=150;v+=10){c.beginPath();c.moveTo(X(v),Y(0));c.lineTo(X(v),Y(100));c.stroke()}
+    for(let v=0;v<=100;v+=10){c.beginPath();c.moveTo(X(0),Y(v));c.lineTo(X(150),Y(v));c.stroke()}
+    const path=[SHOP,...g.map(i=>houses[i-1]),SHOP],cum=[0];for(let i=1;i<path.length;i++)cum.push(cum[i-1]+Math.hypot(path[i].x-path[i-1].x,path[i].y-path[i-1].y));
+    const L=cum[cum.length-1],u=((time-anim.t0)*42)%(L+30),uu=Math.min(u,L);
+    c.strokeStyle='rgba(37,99,235,.75)';c.lineWidth=3;c.lineJoin='round';c.beginPath();path.forEach((p,i)=>i?c.lineTo(X(p.x),Y(p.y)):c.moveTo(X(p.x),Y(p.y)));c.stroke();
+    for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],mx=X((a.x+b.x)/2),my=Y((a.y+b.y)/2),an=Math.atan2(b.y-a.y,b.x-a.x);
+      c.save();c.translate(mx,my);c.rotate(an);c.fillStyle='#2563eb';c.beginPath();c.moveTo(6,0);c.lineTo(-4,-5);c.lineTo(-4,5);c.fill();c.restore()}
+    g.forEach((h,k)=>{const p=houses[h-1],done=cum[k+1]<=uu;drawHouse(c,X(p.x),Y(p.y),done,h);if(done){const pop=clamp((uu-cum[k+1])/6,0,1);drawPizza(c,X(p.x)+14,Y(p.y)-14-4*pop,5+3*(1-pop)*0+3*pop)}});
+    /* pizza shop */
+    const sx=X(SHOP.x),sy=Y(SHOP.y);c.fillStyle='#fff';c.strokeStyle='#7f1d1d';c.lineWidth=1.5;c.fillRect(sx-17,sy-9,34,20);c.strokeRect(sx-17,sy-9,34,20);
+    for(let k=0;k<6;k++){c.fillStyle=k%2?'#fff':'#dc2626';c.fillRect(sx-18+k*6,sy-18,6,10)}c.strokeRect(sx-18,sy-18,36,10);
+    c.fillStyle='#7f1d1d';c.font='bold 9px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText('PIZZA',sx,sy+3);c.fillStyle='#14213d';c.font='bold 11px system-ui';c.fillText('Shop',sx,sy+24);
+    /* driver */
+    let i=1;while(i<cum.length-1&&cum[i]<uu)i++;const a=path[i-1],b=path[i],f=cum[i]>cum[i-1]?(uu-cum[i-1])/(cum[i]-cum[i-1]):0;
+    const dx=(b.x-a.x)||1,px=a.x+(b.x-a.x)*f,py=a.y+(b.y-a.y)*f;drawRider(c,X(px),Y(py)-4,dx>=0?1:-1,time);
+    c.fillStyle='#14213d';c.font='bold 13px system-ui';c.textAlign='left';c.textBaseline='top';c.fillText(`Tour length ${L.toFixed(1)}  ·  ${g.length} houses`,8,6);
+    c.fillStyle='#667085';c.font='11px system-ui';c.fillText('The driver follows the chromosome from left to right, then returns to the shop.',8,H-18);
+  };
+  P.onMainClick=(mx,my,W)=>{
+    const{s,ox,oy}=geo(W),lx=(mx-ox)/s,ly=(my-oy)/s;if(lx<0||ly<0||lx>150||ly>100)return;
+    const hit=houses.findIndex(h=>Math.hypot(h.x-lx,h.y-ly)*s<14);
+    if(hit>=0){if(houses.length<=3){err('At least 3 houses are needed.');return}houses.splice(hit,1)}
+    else{if(houses.length>=20){err('At most 20 houses.');return}if(Math.hypot(lx-SHOP.x,ly-SHOP.y)*s<26)return;houses.push({x:Math.round(clamp(lx,4,146)),y:Math.round(clamp(ly,4,96))})}
+    err('');$('tsp-n').value=houses.length;lab.reload();
+  };
+  const lab=createLab('tsp',P);
+  const err=m=>$('tsp-perr').textContent=m;
+  const rh=()=>{for(let t=0;t<200;t++){const h={x:rnd(6,144),y:rnd(6,94)};if(Math.hypot(h.x-SHOP.x,h.y-SHOP.y)>14&&houses.every(o=>Math.hypot(o.x-h.x,o.y-h.y)>7))return h}return{x:rnd(6,144),y:rnd(6,94)}};
+  $('tsp-n').onchange=e=>{
+    if(!inRange(e.target.value,3,20)){e.target.classList.add('bad');err('Number of houses must be from 3 to 20.');return}
+    e.target.classList.remove('bad');err('');const n=+e.target.value;while(houses.length<n)houses.push(rh());houses.length=n;lab.reload()};
+  $('tsp-rand').onclick=()=>{const n=houses.length;houses=[];for(let i=0;i<n;i++)houses.push(rh());err('');lab.reload()};
+  $('tsp-ex').onclick=()=>{houses=EX.map(([x,y])=>({x,y}));$('tsp-n').value=12;err('');lab.reload()};
+  lab.reload();
+  return{P,lab,get houses(){return houses},get D(){return D}};
+})();
+/* ================= 3. CARS (VRP) ================= */
+function drawCar(c,x,y,dir,col,lit){
+  c.save();c.translate(x,y);c.scale(dir,1);
+  c.fillStyle='rgba(0,0,0,.15)';c.beginPath();c.ellipse(0,8,15,3,0,0,7);c.fill();
+  c.fillStyle=col;c.beginPath();c.roundRect(-14,-5,28,11,3);c.fill();
+  c.beginPath();c.roundRect(-8,-11,16,8,3);c.fill();
+  c.fillStyle='#e0f2fe';c.fillRect(-6,-9.5,5,5);c.fillRect(1,-9.5,5,5);
+  c.fillStyle='#111827';[-8,8].forEach(wx=>{c.beginPath();c.arc(wx,6,3.6,0,7);c.fill()});
+  c.fillStyle=lit?'#fde047':'#fff';c.fillRect(12,-2,3,3);
+  c.restore();
+}
+const VRPP=(()=>{
+  const DEPOT={x:75,y:50};
+  const EX=[[20,20,8],[35,75,12],[48,30,6],[60,85,10],[30,50,9],[95,15,7],[110,40,14],[125,80,5],[90,70,11],[135,25,9],[105,90,8],[70,62,6],[15,85,10],[55,10,7],[130,55,12]];
+  let cust=EX.map(([x,y,d])=>({x,y,d})),V=4,CAP=40,D=[],memo=new WeakMap(),anim={key:'',t0:0};
+  const P={min:true,unit:'total distance',mutLabel:'Mutation rate per child % (0–100)',mutMax:100,mutDef:30,baselineName:'nearest neighbour',optimumName:'',
+    config:`<label>Customers (3–30)<input type="number" id="vrp-n" min="3" max="30" value="15"></label>
+    <label>Cars in fleet (1–20)<input type="number" id="vrp-v" min="1" max="20" value="4"></label>
+    <label>Capacity per car (20–100)<input type="number" id="vrp-cap" min="20" max="100" value="40"></label>
+    <button class="btn" id="vrp-rand">Randomize customers</button><button class="btn" id="vrp-ex">Restore example</button>
+    <span style="color:var(--muted);font-size:12px">Click the map to add a customer (demand 1–20); click a customer to remove it.</span>
+    <div class="error" id="vrp-perr"></div><div class="warn" id="vrp-warn"></div>
+    <details class="full"><summary>Edit customer demands (integers 1–20)</summary><div class="scroll" id="vrp-edit" style="max-height:220px;margin-top:8px"></div></details>`};
+  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  /* chromosome = order of customers; cars are filled in that order until the next customer does not fit */
+  function decode(g){
+    let r=memo.get(g);if(r)return r;
+    const routes=[];let cur=null,load=0;
+    for(const id of g){const d=cust[id-1].d;if(!cur||load+d>CAP){cur=[];routes.push(cur);load=0}cur.push(id);load+=d}
+    const loads=routes.map(rt=>rt.reduce((s,id)=>s+cust[id-1].d,0));
+    const dists=routes.map(rt=>{let s=D[0][rt[0]];for(let i=0;i<rt.length-1;i++)s+=D[rt[i]][rt[i+1]];return s+D[rt[rt.length-1]][0]});
+    const total=dists.reduce((a,b)=>a+b,0),extra=Math.max(0,routes.length-V),pen=extra*1000;
+    r={routes,loads,dists,total,extra,pen,value:total+pen};memo.set(g,r);return r;
+  }
+  P.value=g=>decode(g).value;P.fit=g=>1/decode(g).value;
+  P.fmtV=(v,d=1)=>v.toFixed(d);P.fmtRow=r=>{const x=decode(r.g);return x.extra?`${x.routes.length} cars!`:x.total.toFixed(1)};
+  P.bad=r=>decode(r.g).extra>0;
+  P.rand=r=>shuffle(cust.map((_,i)=>i+1),r);
+  P.cross=oxCross;P.mutate=invMutate;
+  const col=k=>`hsl(${Math.round(k*137.5)%360},70%,${k%2?40:48}%)`;
+  P.cell=(g,i)=>{const x=decode(g);let k=0;for(;k<x.routes.length;k++)if(x.routes[k].includes(g[i]))break;return{fill:col(k),text:String(g[i]),dark:true}};
+  P.genomeText=g=>g.join(' ');
+  P.describe=g=>{const x=decode(g);return x.routes.map((rt,k)=>`car ${k+1}: Depot → ${rt.join(' → ')} → Depot  (load ${x.loads[k]}/${CAP}, ${x.dists[k].toFixed(1)})`).join('\n')+`\ntotal ${x.total.toFixed(1)}${x.extra?`  + penalty ${x.pen} (${x.extra} car(s) over the fleet)`:''}`};
+  P.fitNote=rec=>{const o=rec.pop.filter(x=>decode(x.g).extra>0).length;return `${o} of ${rec.pop.length} need more than ${V} cars (penalty)`};
+  P.crossNote=k=>`order crossover: genes ${k.cuts[0]+1}–${k.cuts[1]} are copied from ${k.src[k.cuts[0]]===0?'A (blue)':'B (orange)'};\nthe other customers follow in the other parent's order`;
+  P.mutNote=k=>`inversion mutation: the stretch from position ${k.pos[0]+1} to ${k.pos[1]+1} is reversed`;
+  P.prepare=()=>{
+    const pts=[DEPOT,...cust];D=pts.map(a=>pts.map(b=>dist(a,b)));memo=new WeakMap();
+    const left=new Set(cust.map((_,i)=>i+1)),seq=[];let cur=0,load=0;
+    while(left.size){let b=-1;for(const j of left)if(load+cust[j-1].d<=CAP&&(b<0||D[cur][j]<D[cur][b]))b=j;
+      if(b<0){cur=0;load=0;continue}left.delete(b);seq.push(b);load+=cust[b-1].d;cur=b}
+    P.baseline=decode(seq).value;P.optimum=null;
+  };
+  P.result=best=>{const x=decode(best.g);return `<div class="big">${x.total.toFixed(1)}</div>${x.routes.length} car${x.routes.length>1?'s':''} used of ${V}<br>${x.routes.map((rt,k)=>`<span class="dot" style="background:${col(k)}"></span>${rt.join('→')} (${x.loads[k]}/${CAP})`).join('<br>')}<br><small>Nearest neighbour: ${P.baseline.toFixed(1)} (GA is ${(100*(1-best.v/P.baseline)).toFixed(1)}% shorter)</small>`};
+  P.extra=g=>{const x=decode(g);return `<div class="scroll cars"><table class="wide" style="width:100%"><tr><th>Car</th><th>Route</th><th>Load</th><th>Distance</th></tr>${x.routes.map((rt,k)=>`<tr><td><span class="dot" style="background:${col(k)}"></span>${k+1}${k>=V?' ⚠':''}</td><td>Depot → ${rt.join(' → ')} → Depot</td><td>${x.loads[k]} / ${CAP}</td><td>${x.dists[k].toFixed(1)}</td></tr>`).join('')}</table></div>`};
+
+  const M=24,geo=W=>{const s=Math.min((W-2*M)/150,4.6);return{s,ox:(W-150*s)/2,oy:M,H:Math.round(100*s+2*M)}};
+  P.mainH=W=>geo(W).H;
+  P.draw=(c,W,H,g,time)=>{
+    const{s,ox,oy}=geo(W),X=x=>ox+x*s,Y=y=>oy+y*s,key=g.join(',')+CAP+V;
+    if(anim.key!==key){anim.key=key;anim.t0=time}
+    const x=decode(g),T=time-anim.t0;
+    c.fillStyle='#eef3ea';c.fillRect(ox,oy,150*s,100*s);c.strokeStyle='#dde5d6';c.lineWidth=1;
+    for(let v=0;v<=150;v+=10){c.beginPath();c.moveTo(X(v),Y(0));c.lineTo(X(v),Y(100));c.stroke()}
+    for(let v=0;v<=100;v+=10){c.beginPath();c.moveTo(X(0),Y(v));c.lineTo(X(150),Y(v));c.stroke()}
+    const served=new Set(),cars=[];
+    x.routes.forEach((rt,k)=>{
+      const path=[DEPOT,...rt.map(id=>cust[id-1]),DEPOT],cum=[0];for(let i=1;i<path.length;i++)cum.push(cum[i-1]+dist(path[i-1],path[i]));
+      const L=cum[cum.length-1],u=(T*36)%(L+25),uu=Math.min(u,L),bad=k>=V;
+      c.strokeStyle=bad?'#d92d20':col(k);c.globalAlpha=.8;c.lineWidth=3;c.lineJoin='round';if(bad)c.setLineDash([6,5]);
+      c.beginPath();path.forEach((p,i)=>i?c.lineTo(X(p.x),Y(p.y)):c.moveTo(X(p.x),Y(p.y)));c.stroke();c.setLineDash([]);c.globalAlpha=1;
+      rt.forEach((id,i)=>{if(cum[i+1]<=uu)served.add(id)});
+      let i=1;while(i<cum.length-1&&cum[i]<uu)i++;const a=path[i-1],b=path[i],f=cum[i]>cum[i-1]?(uu-cum[i-1])/(cum[i]-cum[i-1]):0;
+      cars.push({x:X(a.x+(b.x-a.x)*f),y:Y(a.y+(b.y-a.y)*f)-5,dir:(b.x-a.x)>=0?1:-1,col:bad?'#d92d20':col(k),lit:true,load:x.loads[k]});
+    });
+    cust.forEach((p,i)=>{drawHouse(c,X(p.x),Y(p.y),served.has(i+1),i+1);c.fillStyle='#b45309';c.font='bold 10px system-ui';c.textAlign='left';c.textBaseline='middle';c.fillText('d'+p.d,X(p.x)+11,Y(p.y)-8)});
+    const dx=X(DEPOT.x),dy=Y(DEPOT.y);c.fillStyle='#e5e7eb';c.strokeStyle='#374151';c.lineWidth=1.5;c.fillRect(dx-22,dy-12,44,24);c.strokeRect(dx-22,dy-12,44,24);
+    c.fillStyle='#374151';c.beginPath();c.moveTo(dx-25,dy-12);c.lineTo(dx,dy-22);c.lineTo(dx+25,dy-12);c.closePath();c.fill();c.fillStyle='#9ca3af';c.fillRect(dx-12,dy-4,24,16);
+    c.fillStyle='#14213d';c.font='bold 11px system-ui';c.textAlign='center';c.fillText('Depot',dx,dy+26);
+    cars.forEach(k=>drawCar(c,k.x,k.y,k.dir,k.col,k.lit));
+    c.fillStyle='#14213d';c.font='bold 13px system-ui';c.textAlign='left';c.textBaseline='top';
+    c.fillText(`Total ${x.total.toFixed(1)}  ·  ${x.routes.length} car${x.routes.length>1?'s':''} of ${V}${x.extra?'  ·  over fleet! +'+x.pen:''}`,8,6);
+    c.fillStyle='#667085';c.font='11px system-ui';c.fillText('Customers are served in chromosome order; a new car starts when the next customer does not fit.',8,H-18);
+  };
+  P.onMainClick=(mx,my,W)=>{
+    const{s,ox,oy}=geo(W),lx=(mx-ox)/s,ly=(my-oy)/s;if(lx<0||ly<0||lx>150||ly>100)return;
+    const hit=cust.findIndex(h=>Math.hypot(h.x-lx,h.y-ly)*s<14);
+    if(hit>=0){if(cust.length<=3){err('At least 3 customers are needed.');return}cust.splice(hit,1)}
+    else{if(cust.length>=30){err('At most 30 customers.');return}if(Math.hypot(lx-DEPOT.x,ly-DEPOT.y)*s<30)return;cust.push({x:Math.round(clamp(lx,4,146)),y:Math.round(clamp(ly,4,96)),d:rnd(1,20)})}
+    err('');refresh();
+  };
+  const lab=createLab('vrp',P);
+  const err=m=>$('vrp-perr').textContent=m;
+  /* the fleet must be able to carry everything, otherwise no valid plan exists */
+  function feasible(){
+    const tot=cust.reduce((a,c)=>a+c.d,0);let msg='';
+    const need=Math.ceil(tot/CAP);
+    if(need>V){
+      if(need<=20){V=need;msg=`Total demand ${tot} needs at least ${need} cars of capacity ${CAP}: fleet raised to ${V}.`}
+      else{V=20;CAP=Math.min(100,Math.ceil(tot/20));msg=`Total demand ${tot} does not fit 20 cars: capacity raised to ${CAP}.`}
+    }
+    $('vrp-v').value=V;$('vrp-cap').value=CAP;$('vrp-warn').textContent=msg;
+  }
+  function editor(){
+    $('vrp-n').value=cust.length;
+    $('vrp-edit').innerHTML='<table><tr><th>Customer</th><th>Demand</th></tr>'+cust.map((c,i)=>`<tr><td>#${i+1}</td><td><input type="number" min="1" max="20" value="${c.d}" data-i="${i}" aria-label="Customer ${i+1} demand"></td></tr>`).join('')+'</table>';
+  }
+  function refresh(){feasible();editor();lab.reload()}
+  $('vrp-edit').onchange=e=>{const t=e.target;
+    if(!inRange(t.value,1,20)){t.classList.add('bad');err('Demands must be whole numbers from 1 to 20.');return}
+    t.classList.remove('bad');err('');cust[t.dataset.i].d=+t.value;feasible();lab.reload()};
+  const rc=()=>{for(let t=0;t<200;t++){const h={x:rnd(6,144),y:rnd(6,94),d:rnd(1,20)};if(Math.hypot(h.x-DEPOT.x,h.y-DEPOT.y)>14&&cust.every(o=>Math.hypot(o.x-h.x,o.y-h.y)>7))return h}return{x:rnd(6,144),y:rnd(6,94),d:rnd(1,20)}};
+  const num=(id,a,b,label,fn)=>{$(id).onchange=e=>{
+    if(!inRange(e.target.value,a,b)){e.target.classList.add('bad');err(`${label} must be a whole number from ${a} to ${b}.`);return}
+    e.target.classList.remove('bad');err('');fn(+e.target.value);feasible();editor();lab.reload()}};
+  num('vrp-n',3,30,'Number of customers',n=>{while(cust.length<n)cust.push(rc());cust.length=n});
+  num('vrp-v',1,20,'Cars',n=>V=n);
+  num('vrp-cap',20,100,'Capacity',n=>CAP=n);
+  $('vrp-rand').onclick=()=>{const n=cust.length;cust=[];for(let i=0;i<n;i++)cust.push(rc());err('');refresh()};
+  $('vrp-ex').onclick=()=>{cust=EX.map(([x,y,d])=>({x,y,d}));V=4;CAP=40;err('');refresh()};
+  refresh();
+  return{P,lab,decode,get cust(){return cust},get D(){return D},get V(){return V},get CAP(){return CAP}};
+})();
+
+/* ---- start ---- */
+showTab('ks');
+
+</script>
+</body>
+</html>
