@@ -8,15 +8,17 @@ A single-file, dependency-free HTML app for exploring game theory. Save `game_th
 
 ### Games
 
-| Core | More |
-|---|---|
-| Prisoner's Dilemma, Coordination, Battle of the Sexes, Matching Pennies | Stag Hunt, Chicken, Rock Paper Scissors, Investment (3×3), Custom Matrix Lab |
+The library lists ten games in one grid, ordered by strategy count (fewest first) with the Custom Matrix Lab last:
 
-Every game can be resized from 2×2 to 10×10, with a different strategy count per player. You can rename strategies, edit or randomize payoffs, and reset to defaults. Inputs are validated (numbers from −1000 to 1000).
+- **2×2:** Prisoner's Dilemma, Coordination, Battle of the Sexes, Matching Pennies, Stag Hunt, Chicken, Hawk-Dove (the standard ESS example: the mixed strategy at 2/3 Hawk is the ESS).
+- **3×3:** Rock Paper Scissors, Investment.
+- **Custom Matrix Lab:** 2 to 10 strategies per player, chosen independently. This is the only game with strategy-count controls.
+
+Every other game keeps its own fixed strategies. You can rename strategies, edit payoffs, randomize them within a chosen range (−5 to 5, 0 to 10, or −20 to 20), and reset to defaults. The engine itself still handles any matrix up to 10×10. Inputs are validated (numbers from −1000 to 1000).
 
 ### Concepts
 
-1. **Payoff Matrix**: edit, resize, inspect a profile, and compare individual incentives with the collective outcome.
+1. **Payoff Matrix**: edit or randomize payoffs, inspect a profile, and compare individual incentives with the collective outcome.
 2. **Best Response**: fix an opponent strategy, see all optimal replies (including ties), step through best-response dynamics, and view best-response curves for 2×2 games.
 3. **Nash Equilibrium**: all pure equilibria, a table of unilateral deviations, and a comparison with alternative outcomes.
 4. **Multiple Nash Equilibria**: lists every pure equilibrium and explains how they differ. If there is one or none, it says why, and does not invent more.
@@ -37,7 +39,7 @@ Every game can be resized from 2×2 to 10×10, with a different strategy count p
 | Engine (`GT`) | Pure functions with no DOM: best responses, pure and mixed Nash, dominance, ESS test, replicator models |
 | UI helpers | Number validation, bar charts, the editable payoff-matrix component |
 | Game library | One config object per game (name, rules, strategies, payoffs, SVG art, pose function) |
-| State and navigation | Active game, library, overview, concept switching, reset and resize |
+| State and navigation | Active game, library, overview, concept switching, and reset |
 | Concept modules | One render function per concept |
 | Wiring | Event handlers and start-up |
 

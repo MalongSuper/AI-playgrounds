@@ -217,10 +217,7 @@ label.field select{max-width:100%;min-width:0}
     <p><b>Game theory</b> studies decisions whose outcomes depend on what other decision-makers do. Pick a game below; it stays active while you move between concepts such as best responses, Nash equilibria and evolutionary dynamics, and every analysis uses that game's own payoffs.</p>
     <button class="btn" id="lib-resume" hidden></button>
   </div>
-  <h3>Classic games</h3>
-  <div class="lib" id="lib-core"></div>
-  <h3>More games</h3>
-  <div class="lib" id="lib-more"></div>
+  <div class="lib" id="lib-all"></div>
 </section>
 
 <!-- ================= GAME WORKSPACE ================= -->
@@ -247,10 +244,8 @@ label.field select{max-width:100%;min-width:0}
     <div class="card">
       <div id="mx-intro"></div>
       <div class="bar">
-        <label class="field"><span class="p1">Player 1 strategies</span><select id="mx-m"></select></label>
-        <label class="field"><span class="p2">Player 2 strategies</span><select id="mx-n"></select></label>
-        <label class="field">Generate names<select id="mx-names"><option value="letters">Letters</option><option value="numbers">Numbers</option><option value="prices">Price levels</option><option value="actions">Actions</option></select></label>
-        <button class="btn" id="mx-rename">Apply names</button>
+        <label class="field lab-only" hidden><span class="p1">Player 1 strategies</span><select id="mx-m"></select></label>
+        <label class="field lab-only" hidden><span class="p2">Player 2 strategies</span><select id="mx-n"></select></label>
         <label class="field">Random range<select id="mx-range"><option value="5">−5 to 5</option><option value="10" selected>0 to 10</option><option value="20">−20 to 20</option></select></label>
         <button class="btn primary" id="mx-random">Randomize payoffs</button>
         <button class="btn" id="mx-reset">Reset to default</button>
@@ -1111,6 +1106,41 @@ function poseChicken(q, i, j, g) {
   caption(q, i, j, g);
 }
 
+/* ---------- 6b. Hawk-Dove ---------- */
+/* A bird centred on its body. Two overlays are faded in/out: "h" = hawk look, "d" = dove look. */
+const bird = (key, color, dir) => `<g data-k="${key}" class="mover"><g transform="scale(${dir},1)" stroke="#0f172a" stroke-width="3" stroke-linejoin="round">
+  <path d="M-30 8Q-54 4 -64 -10Q-42 -8 -30 -10Z" fill="${color}"/>
+  <path d="M-8 26V46M10 26V46M-16 46H-2M2 46H18" fill="none" stroke-linecap="round"/>
+  <ellipse rx="34" ry="26" fill="${color}"/>
+  <path d="M-16 -2Q4 -24 26 0Q8 18 -16 -2Z" fill="#0f172a" fill-opacity=".28" stroke="none"/>
+  <circle cx="30" cy="-22" r="16" fill="${color}"/>
+  <path d="M42 -26L63 -18L42 -10Z" fill="#facc15"/>
+  <g data-k="${key}h"><circle cx="35" cy="-25" r="3.5" fill="#fff" stroke="none"/><circle cx="36" cy="-25" r="1.6" fill="#0f172a" stroke="none"/>
+    <path d="M26 -38L45 -29" stroke="#dc2626" stroke-width="5" stroke-linecap="round"/>
+    <path d="M-8 46L-14 56M10 46L16 56" stroke="#dc2626" stroke-width="4" stroke-linecap="round" fill="none"/></g>
+  <g data-k="${key}d"><path d="M29 -25Q35 -20 41 -25" fill="none" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M46 -14Q62 6 80 -2" fill="none" stroke="#65a30d" stroke-width="3.5" stroke-linecap="round"/>
+    <ellipse cx="64" cy="3" rx="8" ry="4" transform="rotate(-30 64 3)" fill="#84cc16" stroke-width="2"/>
+    <ellipse cx="76" cy="-9" rx="8" ry="4" transform="rotate(-70 76 -9)" fill="#84cc16" stroke-width="2"/></g>
+  </g></g>`;
+const ART_HAWKDOVE = svgOpen('A hawk and a dove contesting a piece of food') + `
+  <rect x="12" y="232" width="616" height="48" rx="10" fill="#365314"/>
+  ${tree(52, 96, 1.1)}${tree(588, 100, 1.1)}
+  <g stroke="#0f172a" stroke-width="3"><circle cx="320" cy="212" r="26" fill="#22c55e"/><path d="M304 196Q296 212 304 228M320 188V236M336 196Q344 212 336 228" fill="none" stroke="#166534" stroke-width="3"/></g>
+  ${sign(320, 20, 'WHO GETS THE FOOD?', 190)}
+  <g data-k="boom" style="transition:opacity .4s"><path class="a-glow" d="M320 120L333 150L366 138L351 168L386 180L350 190L362 222L332 204L318 236L306 204L274 218L290 188L254 174L290 166L276 134L308 150Z" fill="#facc15" stroke="#dc2626" stroke-width="4"/></g>
+  ${bird('b1', '#2563eb', 1)}${bird('b2', '#ea580c', -1)}
+  <text data-k="meet" x="320" y="98" text-anchor="middle" font-size="17" font-weight="800" fill="#fff"></text>` + svgCaption;
+function poseHawkDove(q, i, j, g) {
+  const hawk = [i === 0, j === 0];
+  [1, 2].forEach((p, k) => { q(`b${p}h`).style.opacity = hawk[k] ? 1 : 0; q(`b${p}d`).style.opacity = hawk[k] ? 0 : 1; });
+  place(q, 'b1', i === 0 ? (j === 0 ? 236 : 262) : (j === 0 ? 76 : 186), 194);
+  place(q, 'b2', j === 0 ? (i === 0 ? 404 : 378) : (i === 0 ? 564 : 454), 194);
+  q('boom').style.opacity = i === 0 && j === 0 ? 1 : 0;
+  q('meet').textContent = i === 0 && j === 0 ? 'Fight! Both are hurt' : i === 1 && j === 1 ? 'They share the food' : 'Hawk takes it all';
+  caption(q, i, j, g);
+}
+
 /* ---------- 7. Rock Paper Scissors ---------- */
 const hand = (key, color) => `<g stroke="#0f172a" stroke-width="3" stroke-linejoin="round">
   <rect x="-64" y="-24" width="44" height="48" rx="8" fill="${color}"/>
@@ -1171,55 +1201,61 @@ const bothPlayers = (a, b) => [{name:'Player 1', role:a}, {name:'Player 2', role
 const sameCells = M => M.map((r, i) => r.map((v, j) => [v, M[j][i]]));
 
 const GAMES = [
-  {id:'pd', tag:'Game A', name:'Prisoner\'s Dilemma', blurb:'Two suspects, separate rooms: stay silent or betray?',
+  {id:'pd', name:'Prisoner\'s Dilemma', blurb:'Two suspects, separate rooms: stay silent or betray?',
     scenario:'Two suspects are arrested and interrogated separately. Neither knows what the other will say.',
     rules:['Choose at the same time, with no communication.', 'Cooperate means staying silent (cooperating with your partner). Defect means betraying them.', 'Payoffs are prison years written as negative numbers.'],
     objective:'Each prisoner wants the highest payoff for themselves, which means the fewest years.',
     players:bothPlayers('First suspect', 'Second suspect'), strategies:[['Cooperate','Defect'], ['Cooperate','Defect']],
     payoffs:[[[-1,-1],[-3,0]], [[0,-3],[-2,-2]]], art:ART_PD, pose:posePD, init:[[55,45], [40,60]]},
-  {id:'coord', tag:'Game B', name:'Coordination Game', blurb:'Two friends without phones must pick the same meeting place.',
+  {id:'coord', name:'Coordination Game', blurb:'Two friends without phones must pick the same meeting place.',
     scenario:'Two friends agreed to meet but forgot to say where. At the crossroads each heads for the fountain (A) or the clock tower (B).',
     rules:['Both choose at the same time.', 'Meeting is worth something; missing each other is worth nothing.', 'The fountain has a café, so meeting there is nicer.'],
     objective:'Each friend wants to end up at the same place as the other, ideally the fountain.',
     players:bothPlayers('First friend', 'Second friend'), strategies:[['Choose A','Choose B'], ['Choose A','Choose B']],
     payoffs:[[[2,2],[0,0]], [[0,0],[1,1]]], art:ART_COORD, pose:poseCoord, init:[[55,45], [40,60]]},
-  {id:'bos', tag:'Game C', name:'Battle of the Sexes', blurb:'A couple wants an evening together but prefers different events.',
+  {id:'bos', name:'Battle of the Sexes', blurb:'A couple wants an evening together but prefers different events.',
     scenario:'A couple wants to spend the evening together. Player 1 would rather attend the concert; Player 2 would rather watch the football.',
     rules:['Both choose an event at the same time.', 'Being apart is worth nothing to either.', 'Being together is good, and better at your favourite event.'],
     objective:'Each wants to be together, preferably at their own favourite event.',
     players:bothPlayers('Prefers the concert', 'Prefers football'), strategies:[['Concert','Football'], ['Concert','Football']],
     payoffs:[[[3,2],[0,0]], [[0,0],[2,3]]], art:ART_BOS, pose:poseBoS, init:[[70,30], [55,45]]},
-  {id:'mp', tag:'Game D', name:'Matching Pennies', blurb:'One player wants the coins to match, the other wants them to differ.',
+  {id:'mp', name:'Matching Pennies', blurb:'One player wants the coins to match, the other wants them to differ.',
     scenario:'Two players each secretly turn a coin to heads or tails, then reveal them together.',
     rules:['If the coins match, Player 1 wins 1 from Player 2.', 'If they differ, Player 2 wins 1 from Player 1.'],
     objective:'Player 1 wants a match; Player 2 wants a mismatch. One side\'s gain is the other\'s loss.',
     players:bothPlayers('Matcher', 'Mismatcher'), strategies:[['Heads','Tails'], ['Heads','Tails']],
     payoffs:[[[1,-1],[-1,1]], [[-1,1],[1,-1]]], art:ART_MP, pose:poseMP, init:[[70,30], [60,40]]},
-  {id:'stag', tag:'More', name:'Stag Hunt', blurb:'Hunt the stag together, or grab a safe hare alone?',
+  {id:'stag', name:'Stag Hunt', blurb:'Hunt the stag together, or grab a safe hare alone?',
     scenario:'Two hunters choose their quarry. A stag feeds both well but needs two people; a hare can be caught alone.',
     rules:['Hunting stag alone catches nothing.', 'A hare is a modest, guaranteed meal.'],
     objective:'Each wants the most food, while unsure whether the partner can be trusted.',
     players:bothPlayers('First hunter', 'Second hunter'), strategies:[['Stag','Hare'], ['Stag','Hare']],
     payoffs:sameCells([[4,0], [3,3]]), art:ART_STAG, pose:poseStag, init:[[60,40], [60,40]]},
-  {id:'chicken', tag:'More', name:'Chicken', blurb:'Two drivers head for each other. Who swerves?',
+  {id:'chicken', name:'Chicken', blurb:'Two drivers head for each other. Who swerves?',
     scenario:'Two drivers race toward each other. Whoever swerves loses face; if neither does, they crash.',
     rules:['Both commit at the same moment.', 'Winning is nice, backing down costs a little, crashing costs a lot.'],
     objective:'Each wants the other to swerve first.',
     players:bothPlayers('Blue driver', 'Orange driver'), strategies:[['Swerve','Straight'], ['Swerve','Straight']],
     payoffs:sameCells([[0,-1], [2,-10]]), art:ART_CHICKEN, pose:poseChicken, init:[[40,60], [60,40]]},
-  {id:'rps', tag:'More', name:'Rock Paper Scissors', blurb:'Three moves in a circle, each beating one other.',
+  {id:'hawkdove', name:'Hawk-Dove Game', blurb:'Fight for a resource like a Hawk, or back off like a Dove? The classic ESS example.',
+    scenario:'Two animals meet over a resource worth 4. A Hawk fights for it, a Dove backs off. A fight between two Hawks costs 6, so each Hawk expects (4 − 6)/2 = −1.',
+    rules:['Both animals choose Hawk or Dove at the same moment.', 'Hawk beats Dove (4 to 0), two Doves share (2 each), two Hawks fight and both lose on average (−1 each).'],
+    objective:'Each animal wants the highest expected payoff for itself.',
+    players:bothPlayers('Blue animal', 'Orange animal'), strategies:[['Hawk','Dove'], ['Hawk','Dove']],
+    payoffs:sameCells([[-1,4], [0,2]]), art:ART_HAWKDOVE, pose:poseHawkDove, init:[[20,80], [80,20]]},
+  {id:'rps', name:'Rock Paper Scissors', blurb:'Three moves in a circle, each beating one other.',
     scenario:'Two players throw a hand shape at the same time.',
     rules:['Rock beats Scissors, Scissors beats Paper, Paper beats Rock.', 'Win +1, lose −1, draw 0.'],
     objective:'Beat the opponent\'s throw.',
     players:bothPlayers('Blue hand', 'Orange hand'), strategies:[['Rock','Paper','Scissors'], ['Rock','Paper','Scissors']],
     payoffs:sameCells([[0,-1,1], [1,0,-1], [-1,1,0]]), art:ART_RPS, pose:poseRPS, init:[[50,30,20], [20,30,50]]},
-  {id:'invest', tag:'More', name:'Investment Game', blurb:'Two firms choose to invest, hold or exit a growing market.',
+  {id:'invest', name:'Investment Game', blurb:'Two firms choose to invest, hold or exit a growing market.',
     scenario:'Two companies in a growing market each decide how to position themselves.',
     rules:['Each chooses Invest, Hold or Exit at the same time.', 'Investing pays more than the alternatives whatever the rival does.'],
     objective:'Each firm wants the highest value for itself.',
     players:bothPlayers('Blue firm', 'Orange firm'), strategies:[['Invest','Hold','Exit'], ['Invest','Hold','Exit']],
     payoffs:sameCells([[6,7,8], [4,5,6], [2,3,4]]), art:ART_INVEST, pose:poseInvest, init:[[30,35,35], [35,30,35]]},
-  {id:'lab', tag:'Lab', name:'Custom Matrix Lab', blurb:'Design your own game, from 2×2 up to 10×10.',
+  {id:'lab', name:'Custom Matrix Lab', blurb:'Design your own game, from 2×2 up to 10×10.',
     scenario:'A blank workbench. Give the players their own strategies and payoffs.',
     rules:['Two players choose at the same time.', 'Pick any size from 2×2 to 10×10, with different counts per player.'],
     objective:'Each player maximises their own number in the chosen cell.',
@@ -1578,6 +1614,15 @@ const LESSONS = {
     mixed:'In the mixed equilibrium each driver swerves with probability 9/11, and the chance of a crash is (2/11)².',
     evo:'The game is symmetric, so one population plays it. Swervers and straight-drivers coexist.',
     ess:'The symmetric mixed equilibrium is an ESS. The two pure equilibria are asymmetric, so a single population cannot play them.'},
+  hawkdove:{matrix:'The resource is worth V = 4 and a fight costs C = 6. A Hawk takes everything from a Dove (4, 0), two Doves share (2, 2), and two Hawks fight: (4 − 6)/2 = −1 each.',
+    br:'Do the opposite of your rival: Hawk is best against a Dove (4 beats 2), Dove is best against a Hawk (0 beats −1).',
+    nash:'(Hawk, Dove) and (Dove, Hawk) are stable: the Hawk keeps the prize, and the Dove avoids a losing fight. (Hawk, Hawk) is not stable, because a Hawk facing a Hawk would rather back down (0 beats −1).',
+    social:'Both pure equilibria total 4, the maximum, but they split it 4 to 0. Two Hawks waste value: −2 in total.',
+    multi:'Two pure equilibria, each giving everything to one animal, so animals would fight over who plays Hawk. Identical animals in one population cannot play either, which is why the symmetric mixed equilibrium matters.',
+    dom:'No dominant strategy: Hawk wins against a Dove and loses against a Hawk.',
+    mixed:'Each animal is a Hawk with probability V/C = 2/3 and earns 2/3. Against that mix, Hawk and Dove both earn exactly 2/3, so neither can do better.',
+    evo:'The game is symmetric, so one population plays it. From almost any start, the share of Hawks settles at V/C = 2/3: too many Hawks makes fighting costly, too many Doves makes being a Hawk pay.',
+    ess:'Neither pure strategy is an ESS: Hawks invade a Dove population (4 beats 2), and Doves invade a Hawk population (0 beats −1). The mixed strategy, 2/3 Hawk, is the ESS, the textbook case of an ESS that is not a pure strategy.'},
   rps:{matrix:'Each throw beats one and loses to another. Every outcome sums to zero.',
     br:'Every throw has exactly one throw that beats it, so each opponent choice has a unique best response.',
     nash:'There is no pure equilibrium: at every outcome the loser wants to switch.',
@@ -1607,7 +1652,7 @@ function lessonHTML(key) {
 
 /* Concise definitions (replaces the old Learn page). */
 const INTRO = {
-  matrix:'A <b>strategic game</b> has players, strategies, and a payoff for every combination of choices. A <b>payoff matrix</b> lists them: rows are Player 1\'s strategies, columns are Player 2\'s, and each cell holds (<span class="p1">u₁</span>, <span class="p2">u₂</span>). Edit any number, rename strategies, or resize the game; every concept reads this same matrix.',
+  matrix:'A <b>strategic game</b> has players, strategies, and a payoff for every combination of choices. A <b>payoff matrix</b> lists them: rows are Player 1\'s strategies, columns are Player 2\'s, and each cell holds (<span class="p1">u₁</span>, <span class="p2">u₂</span>). Edit any number, rename strategies, or randomize the payoffs; every concept reads this same matrix. (Only the Custom Matrix Lab lets you change the number of strategies.)',
   br:'A <b>best response</b> is a strategy that maximizes your payoff <i>given</i> what the opponent does: BR₁(t) = argmaxₛ u₁(s, t). Ties give several best responses.',
   nash:'A <b>Nash equilibrium</b> is a profile in which nobody can gain by changing strategy <i>alone</i>: u₁(s₁, s₂) ≥ u₁(s, s₂) for every s, and u₂(s₁, s₂) ≥ u₂(s₁, t) for every t. It means stable, not necessarily good.',
   multi:'Many games have <b>several equilibria</b>. Each is self-enforcing once reached, but theory alone does not say which one will occur; convention, communication or history decide.',
@@ -1623,11 +1668,13 @@ const INTRO = {
 function buildLibrary() {
   const card = c => `<article class="gcard" data-id="${c.id}" tabindex="0" aria-label="${esc(c.name)}">
     <div class="gart" data-art="${c.id}"></div>
-    <div class="gbody"><div class="small muted">${esc(c.tag)} · 2 players</div><h3>${esc(c.name)}</h3><p>${esc(c.blurb)}</p>
+    <div class="gbody"><div class="small muted">2 players</div><h3>${esc(c.name)}</h3><p>${esc(c.blurb)}</p>
     <p class="small"><b>Strategies:</b> ${c.id === 'lab' ? 'you choose: 2 to 10 for each player' : c.strategies[0].join(' / ')}</p>
     <button class="btn primary" data-open="${c.id}">Explore this game</button></div></article>`;
-  $('lib-core').innerHTML = GAMES.filter(c => c.tag.startsWith('Game')).map(card).join('');
-  $('lib-more').innerHTML = GAMES.filter(c => !c.tag.startsWith('Game')).map(card).join('');
+  /* One grid, no group labels: fewest strategies first, the Custom Matrix Lab always last. */
+  const size = c => c.strategies[0].length * c.strategies[1].length;
+  const ordered = [...GAMES].sort((a, b) => (a.id === 'lab') - (b.id === 'lab') || size(a) - size(b));
+  $('lib-all').innerHTML = ordered.map(card).join('');
   GAMES.forEach(c => { const g = freshGame(c.id); drawArt(document.querySelector(`[data-art="${c.id}"]`), c.id, g, defaultSel(g)); });
   $('lib-resume').hidden = !state.opened;
   $('lib-resume').textContent = state.opened ? `Resume: ${GAME[state.id].name}` : '';
@@ -1649,7 +1696,7 @@ function miniMatrix(g, a, sel) {
 function renderOverview() {
   const c = GAME[state.id], s = cur(), g = s.game, a = GT.analyze(g);
   drawArt($('ov-art'), state.id, g, s.sel);
-  $('ov-text').innerHTML = `<div class="small muted">${esc(c.tag)} · 2 players${isEdited(state.id) ? ' · <span class="badge warn">edited</span>' : ''}</div>
+  $('ov-text').innerHTML = `<div class="small muted">2 players${isEdited(state.id) ? ' · <span class="badge warn">edited</span>' : ''}</div>
     <h2>${esc(c.name)}</h2><p>${esc(c.scenario)}</p>
     <div class="ov-more"><h4>Rules</h4><ul>${c.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
     <p><span class="p1">${esc(c.players[0].name)}</span> (${esc(c.players[0].role)}): ${joinNames(g.rows, 'p1')}<br>
@@ -1707,15 +1754,7 @@ function refresh(editing, selectionOnly) {
   CONCEPTS.find(x => x.id === state.concept).render(!!editing, !!selectionOnly);
 }
 
-function resetGame() {
-  stopDynamics(); clearInterval(ess.timer);
-  const g = freshGame(state.id);
-  state.games[state.id] = {game:g, sel:defaultSel(g)};
-  ['mx-msg', 'br-msg', 'nash-msg', 'multi-msg'].forEach(id => $(id).textContent = '');
-  evo.sig = null;
-  refresh();
-}
-
+/* Custom Matrix Lab only: change a player's strategy count (2 to 10), keeping existing payoffs and names. */
 function resizeGame(m, n) {
   const c = cur(), old = c.game, g = labDefault(m, n);
   g.rows = GT.range(m).map(i => i < old.m ? old.rows[i] : `S${i + 1}`);
@@ -1723,6 +1762,15 @@ function resizeGame(m, n) {
   for (let i = 0; i < Math.min(m, old.m); i++) for (let j = 0; j < Math.min(n, old.n); j++) { g.A[i][j] = old.A[i][j]; g.B[i][j] = old.B[i][j]; }
   c.game = g;
   c.sel = [Math.min(c.sel[0], m - 1), Math.min(c.sel[1], n - 1)];
+  refresh();
+}
+
+function resetGame() {
+  stopDynamics(); clearInterval(ess.timer);
+  const g = freshGame(state.id);
+  state.games[state.id] = {game:g, sel:defaultSel(g)};
+  ['mx-msg', 'br-msg', 'nash-msg', 'multi-msg'].forEach(id => $(id).textContent = '');
+  evo.sig = null;
   refresh();
 }
 
@@ -1796,6 +1844,7 @@ const mxMatrix = createMatrix('mx-matrix', 'mx-msg', {
 function renderMatrixConcept(editing, selectionOnly) {
   const g = G(), a = GT.analyze(g), sel = cur().sel;
   $('mx-intro').innerHTML = `<div class="intro">${INTRO.matrix}</div>${lessonHTML('matrix')}`;
+  document.querySelectorAll('.lab-only').forEach(e => e.hidden = state.id !== 'lab');
   mxMatrix.render(g, {a, sel, showBR:$('mx-showbr').checked, showNE:$('mx-showne').checked});
   $('mx-m').value = g.m; $('mx-n').value = g.n;
   fillSelect($('mx-s1'), g.rows, sel[0]); fillSelect($('mx-s2'), g.cols, sel[1]);
@@ -2036,7 +2085,7 @@ function analytic2x2(g) {
 
 function buildIndiff() {
   const g = G();
-  if (g.m !== 2 || g.n !== 2) { $('mix-explore').innerHTML = '<p class="muted">The interactive indifference demo needs a 2×2 game. Resize the game on the Payoff Matrix tab to use it. The calculation above uses a general method for any size.</p>'; return; }
+  if (g.m !== 2 || g.n !== 2) { $('mix-explore').innerHTML = '<p class="muted">The interactive indifference demo needs a 2×2 game. The calculation above uses a general method that works for any size.</p>'; return; }
   const an = analytic2x2(g), q0 = an.q !== null && an.q > 0 && an.q < 1 ? an.q : 0.5, p0 = an.p !== null && an.p > 0 && an.p < 1 ? an.p : 0.5;
   $('mix-explore').innerHTML = `<p class="small muted">Drag a slider and watch which pure strategy becomes best. The equilibrium sits where the two bars are equal.</p>
     <label class="field"><span><span class="p2">Player 2</span> plays ${esc(g.cols[0])} with probability q = <b id="ix-qv"></b></span><input type="range" id="ix-q" min="0" max="1" step="0.01" value="${q0.toFixed(2)}"></label><div id="ix-b1"></div>
@@ -2584,7 +2633,6 @@ $('ov-change').onclick = () => showView('lib');
   $(id).innerHTML = GT.range(9).map(i => `<option value="${i + 2}">${i + 2}</option>`).join('');
   $(id).addEventListener('change', () => resizeGame(+$('mx-m').value, +$('mx-n').value));
 });
-$('mx-rename').onclick = () => { const g = G(), t = $('mx-names').value; g.rows = GT.range(g.m).map(i => nameFor(t, 1, i)); g.cols = GT.range(g.n).map(j => nameFor(t, 2, j)); refresh(); };
 $('mx-random').onclick = () => {
   const g = G(), r = +$('mx-range').value, lo = r === 10 ? 0 : -r, rand = () => lo + Math.floor(Math.random() * (r - lo + 1));
   g.A = g.A.map(row => row.map(rand)); g.B = g.B.map(row => row.map(rand));
