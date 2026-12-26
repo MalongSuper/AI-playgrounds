@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statistics Playground</title>
+<style>
+:root{--ink:#172033;--mut:#64748b;--line:#e2e8f0;--blue:#2563eb;--soft:#f8fafc}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header,main,.navin{max-width:1340px;margin:0 auto;padding-left:18px;padding-right:18px}
+header{padding-top:16px}
+h1{margin:0;font-size:25px}
+header p{margin:2px 0 8px;color:var(--mut)}
+nav{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line)}
+.bar{display:flex;gap:6px;overflow-x:auto;padding:6px 0;align-items:center}
+.bar .lab{font-size:11.5px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-right:4px;white-space:nowrap;min-width:52px}
+button,select,input{font:inherit;color:var(--ink)}
+button{cursor:pointer;border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:5px 12px;white-space:nowrap}
+button:hover{border-color:var(--blue);color:var(--blue)}
+button.on,button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+input,select{border:1px solid #cbd5e1;border-radius:7px;padding:4px 7px;background:#fff;max-width:100%}
+input[type=number]{width:84px}
+input[type=range]{padding:0;border:0;accent-color:var(--blue)}
+input[type=checkbox]{accent-color:var(--blue)}
+main{padding-top:12px;padding-bottom:60px}
+.card{border:1px solid var(--line);border-radius:12px;padding:11px 14px;margin-bottom:12px;background:#fff}
+.card h3{margin:0 0 6px;font-size:15px}
+.soft{background:var(--soft)}
+.crow{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin:5px 0}
+.ctl{display:flex;align-items:center;gap:8px}
+.ctl label,label.inl{font-size:13px;font-weight:600;color:#475569}
+.ctl input[type=range]{width:150px}
+.note{font-size:13px;color:var(--mut)}
+.msg{font-size:13px;min-height:18px;color:#b45309}
+details.pop{margin-top:6px;border-top:1px solid var(--line);padding-top:6px}
+details.pop summary{cursor:pointer;font-weight:600;font-size:13.5px;color:#334155}
+.stepper{background:#eff6ff;border-color:#bfdbfe}
+.st-t{font-weight:700}
+.st-d{font-size:14px;min-height:42px;margin:2px 0 4px}
+.btns{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:940px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.cardhead{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin-bottom:6px}
+svg{display:block;width:100%;height:auto;font-family:inherit;user-select:none}
+.tablewrap{max-height:430px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+table.vals{border-collapse:collapse;width:100%;table-layout:fixed;font-variant-numeric:tabular-nums}
+table.vals td{border:1px solid #e2e8f0;text-align:center;padding:2px 0;height:26px;overflow:hidden;cursor:pointer;transition:background .45s,color .3s}
+table.vals td.empty{color:transparent}
+table.vals td.fresh{animation:flash .7s}
+table.vals td:hover{outline:2px solid #93c5fd;outline-offset:-2px}
+table.vals td input{width:100%;height:100%;border:0;padding:0;text-align:center;font:inherit;background:#fffbeb}
+@keyframes flash{from{background:#fde68a}}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;margin-top:7px;color:#334155}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.15)}
+.mathgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:0 14px;align-items:start}
+@media(max-width:520px){.mathgrid{grid-template-columns:minmax(0,1fr)}}
+.step{transition:box-shadow .25s,border-color .25s,opacity .25s}
+.step.active{border-color:var(--blue);box-shadow:0 0 0 3px #bfdbfe}
+.step.dim{opacity:.5}
+.eq{margin:5px 0;overflow-x:auto;padding:2px 0}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 5px}
+.frac>span:last-child{padding:0 5px}
+.res{font-weight:700;color:var(--blue)}
+.yes{color:#15803d;font-weight:700}.no{color:#b91c1c;font-weight:700}
+.chip{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:0 9px}
+.badge{display:inline-block;font-weight:800;border-radius:8px;padding:2px 12px;margin:2px 0}
+.badge.rej{background:#fee2e2;color:#b91c1c}.badge.keep{background:#dcfce7;color:#15803d}
+table.m{border-collapse:collapse;font-size:13.5px;margin:4px 0}
+table.m th,table.m td{border:1px solid var(--line);padding:3px 9px;text-align:center}
+table.m td.now{outline:3px solid var(--blue);outline-offset:-3px;font-weight:700}
+table.m td.truth{background:#f1f5f9}
+.big{font-size:19px;font-weight:800;color:var(--blue)}
+.item{transition:transform .32s ease,opacity .32s}
+.pop{animation:popin .55s}
+@keyframes popin{from{opacity:0}}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:13.5px}
+dt{font-weight:700}dd{margin:0;color:#475569}
+</style>
+</head>
+<body>
+<header>
+  <h1>Statistics Playground</h1>
+  <p>Draw a survey sample, read every number in the table, and see how mean, spread, confidence intervals and hypothesis tests come out of it.</p>
+</header>
+<nav><div class="navin">
+  <div class="bar" id="probTabs"><span class="lab">Survey</span></div>
+  <div class="bar" id="topicTabs"><span class="lab">Topic</span></div>
+</div></nav>
+<main>
+  <section class="card soft" id="controls"></section>
+  <section class="card" id="sceneCard"><svg id="scene" viewBox="0 0 960 175" role="img" aria-label="Respondents of the survey walking past one by one"></svg></section>
+  <section class="card stepper" id="stepper">
+    <div class="st-t" id="stT"></div><div class="st-d" id="stD"></div>
+    <div class="btns">
+      <button id="bPrev">◀ Back</button><button id="bPlay" class="primary">▶ Play steps</button><button id="bNext">Next step ▶</button><button id="bAll">Overview</button>
+      <span class="note" id="stN"></span>
+    </div>
+  </section>
+  <div class="grid2">
+    <section class="card">
+      <div class="cardhead"><b id="tblTitle"></b><span class="note" id="tblNote"></span>
+        <label class="inl"><input type="checkbox" id="sortCk"> Sort ascending</label></div>
+      <div class="tablewrap" id="tblWrap"></div>
+      <div class="legend" id="tblLegend"></div>
+    </section>
+    <section class="card">
+      <div class="cardhead"><b id="chTitle"></b></div>
+      <svg id="chart" viewBox="0 0 640 400" role="img" aria-label="Bell curve"></svg>
+      <div class="legend" id="chLegend"></div>
+    </section>
+  </div>
+  <div id="math" class="mathgrid"></div>
+  <section class="card" id="demo" hidden></section>
+</main>
+
+<script>
+"use strict";
+/* ============================================================
+   helpers
+   ============================================================ */
+const NS = "http://www.w3.org/2000/svg";
+const $ = (s, r = document) => r.querySelector(s);
+function h(tag, attrs = {}, parent) {
+  const e = document.createElement(tag);
+  for (const k in attrs) k === "html" ? e.innerHTML = attrs[k] : e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function S(tag, attrs = {}, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const Tx = (p, x, y, s, a = {}) => S("text", Object.assign({ x, y, "font-size": 12, fill: "#172033", "text-anchor": "middle" }, a), p, s);
+const HALO = { stroke: "#fff", "stroke-width": 4, "paint-order": "stroke" };
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+
+function Phi(x) {                         // standard normal CDF (West 2005, ~1e-15)
+  const a = Math.abs(x); let c = 0;
+  if (a <= 37) {
+    const e = Math.exp(-a * a / 2);
+    if (a < 7.07106781186547) {
+      let n = 3.52624965998911e-2 * a + 0.700383064443688;
+      for (const t of [6.37396220353165, 33.912866078383, 112.079291497871, 221.213596169931, 220.206867912376]) n = n * a + t;
+      let d = 8.83883476483184e-2 * a + 1.75566716318264;
+      for (const t of [16.064177579207, 86.7807322029461, 296.564248779674, 637.333633378831, 793.826512519948, 440.413735824752]) d = d * a + t;
+      c = e * n / d;
+    } else {
+      let b = a + 0.65; for (const t of [4, 3, 2, 1]) b = a + t / b;
+      c = e / b / 2.506628274631;
+    }
+  }
+  return x > 0 ? 1 - c : c;
+}
+const pdfN = (x, m, s) => Math.exp(-.5 * ((x - m) / s) ** 2) / (s * Math.sqrt(2 * Math.PI));
+function zInv(p) { let lo = -12, hi = 12; for (let i = 0; i < 90; i++) { const m = (lo + hi) / 2; Phi(m) < p ? lo = m : hi = m; } return (lo + hi) / 2; }
+const zStar = c => zInv(1 - (1 - c / 100) / 2);
+
+const fmtN = x => !isFinite(x) ? "n/a" : Math.abs(x) >= 1000 ? x.toLocaleString("en-US", { maximumFractionDigits: 2 }) : Math.abs(x) >= 100 ? x.toFixed(2) : x.toFixed(3);
+const pct = (x, d = 1) => (x * 100).toFixed(d) + "%";
+const pv = p => p < 0.0001 ? "&lt; 0.0001" : p.toFixed(4);
+const frac = (a, b) => `<span class="frac"><span>${a}</span><span>${b}</span></span>`;
+const eq = s => `<div class="eq">${s}</div>`;
+const line = s => `<div style="margin:4px 0">${s}</div>`;
+const card = (s, title, body) => `<div class="card step" data-s="${s}"><h3>${title}</h3>${body}</div>`;
+const yn = (b, y = "Yes", n = "No") => b ? `<span class="yes">✓ ${y}</span>` : `<span class="no">✗ ${n}</span>`;
+
+function niceTicks(lo, hi, want = 8) {
+  const raw = (hi - lo) / want, mag = 10 ** Math.floor(Math.log10(raw)), n = raw / mag;
+  const step = (n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * mag, out = [];
+  for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + 1e-9; v += step) out.push(Math.round(v / step) * step);
+  return { ticks: out, dec: Math.max(0, -Math.floor(Math.log10(step) + 1e-9)) };
+}
+
+/* ============================================================
+   the three surveys
+   ============================================================ */
+const BMI_CATS = [
+  { id: "under", name: "Underweight", rule: "&lt; 18.5", lo: -Infinity, hi: 18.5, color: "#3b82f6" },
+  { id: "normal", name: "Normal weight", rule: "18.5 – 24.9", lo: 18.5, hi: 25, color: "#16a34a" },
+  { id: "over", name: "Overweight", rule: "25.0 – 29.9", lo: 25, hi: 30, color: "#d97706" },
+  { id: "obese", name: "Obesity", rule: "≥ 30", lo: 30, hi: Infinity, color: "#dc2626" }
+];
+const bmiCat = x => x < 18.5 ? 0 : x < 25 ? 1 : x < 30 ? 2 : 3;
+const chipHTML = i => `<span class="chip" style="background:${BMI_CATS[i].color}22;color:${BMI_CATS[i].color};border:1px solid ${BMI_CATS[i].color}">${BMI_CATS[i].name}</span>`;
+const nearest = (arr, x) => arr.reduce((b, v) => Math.abs(v - x) < Math.abs(b - x) ? v : b, arr[0]);
+
+const PROBS = {
+  eng: {
+    key: "eng", tab: "English level", title: "English level survey", scene: "English survey", who: "university students",
+    mean: "average English band", measure: "English band", unitNote: "band",
+    values: [4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8], discrete: true, barW: .38, binW: .5, fmt: x => x.toFixed(1),
+    popDefault: { c: 6, s: .9 },
+    popUI: [["c", "Population centre (band)", 4, 8, .05], ["s", "Spread of the bands (σ)", .3, 2, .05]],
+    weights: (v, p) => Math.exp(-((v - p.c) ** 2) / (2 * p.s * p.s)),
+    events: [5, 5.5, 6, 6.5, 7, 7.5].map(t => ({ id: "ge" + t, label: "Band ≥ " + t.toFixed(1), text: `reach band ${t.toFixed(1)} or higher`, test: x => x >= t })),
+    defEvent: "ge6.5", claimRange: [4, 8], claimStep: .1, snap: x => nearest([4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8], x)
+  },
+  house: {
+    key: "house", tab: "Household finance", title: "Household finance survey", scene: "Household survey", who: "households",
+    mean: "average monthly savings (USD)", measure: "monthly savings (USD)", unitNote: "USD per month",
+    values: [10, 25, 50, 100, 200, 500], discrete: true, barW: 14, binW: 25, fmt: x => String(x),
+    popDefault: { m: 60, s: .9 },
+    popUI: [["m", "Typical monthly savings ($)", 10, 400, 5], ["s", "Inequality (spread of log-savings)", .3, 1.5, .05]],
+    weights: (v, p) => Math.exp(-((Math.log(v) - Math.log(p.m)) ** 2) / (2 * p.s * p.s)),
+    events: [25, 50, 100, 200, 500].map(t => ({ id: "ge" + t, label: "Saves ≥ $" + t, text: `save at least $${t} a month`, test: x => x >= t })),
+    defEvent: "ge100", claimRange: [10, 500], claimStep: 5, snap: x => nearest([10, 25, 50, 100, 200, 500], x)
+  },
+  bmi: {
+    key: "bmi", tab: "BMI", title: "BMI survey", scene: "BMI survey", who: "adults",
+    mean: "average BMI", measure: "BMI", unitNote: "kg/m²",
+    discrete: false, binW: 1, fmt: x => x.toFixed(1),
+    popDefault: { m: 26, s: 4.5 },
+    popUI: [["m", "Population mean BMI", 16, 40, .1], ["s", "Spread of BMI (σ)", 2, 8, .1]],
+    events: [
+      { id: "under", label: "Underweight (< 18.5)", text: "are underweight (BMI &lt; 18.5)", test: x => x < 18.5 },
+      { id: "normal", label: "Normal weight (18.5 – 24.9)", text: "have normal weight (BMI 18.5 – 24.9)", test: x => x >= 18.5 && x < 25 },
+      { id: "over", label: "Overweight (25.0 – 29.9)", text: "are overweight (BMI 25.0 – 29.9)", test: x => x >= 25 && x < 30 },
+      { id: "obese", label: "Obesity (≥ 30)", text: "have obesity (BMI ≥ 30)", test: x => x >= 30 },
+      { id: "ow", label: "Overweight or obese (≥ 25)", text: "are overweight or obese (BMI ≥ 25)", test: x => x >= 25 }
+    ],
+    defEvent: "ow", claimRange: [12, 50], claimStep: .1, snap: x => clamp(Math.round(x * 10) / 10, 10, 60)
+  }
+};
+const ORDER = ["eng", "house", "bmi"];
+
+const REL = {
+  "=": { tail: "two", claimIn: "H0", h0: "=", h1: "≠", word: "is equal to", label: "is equal to (=)" },
+  "≥": { tail: "left", claimIn: "H0", h0: "≥", h1: "<", word: "is at least", label: "is at least (≥)" },
+  "≤": { tail: "right", claimIn: "H0", h0: "≤", h1: ">", word: "is at most", label: "is at most (≤)" },
+  "≠": { tail: "two", claimIn: "H1", h0: "=", h1: "≠", word: "is different from", label: "is different from (≠)" },
+  ">": { tail: "right", claimIn: "H1", h0: "≤", h1: ">", word: "is greater than", label: "is greater than (>)" },
+  "<": { tail: "left", claimIn: "H1", h0: "≥", h1: "<", word: "is less than", label: "is less than (<)" }
+};
+
+/* ============================================================
+   state
+   ============================================================ */
+const ST = {
+  prob: "eng", topic: 0, n: 100, conf: 95, step: 0, reveal: false, sorted: false,
+  params: { eng: { c: 6, s: .9 }, house: { m: 60, s: .9 }, bmi: { m: 26, s: 4.5 } },
+  data: { eng: null, house: null, bmi: null },
+  event: { eng: "ge6.5", house: "ge100", bmi: "ow" },
+  estKind: "mean", tgtE: null,
+  ht: {
+    kind: "mean", alpha: 5, cfg: {
+      eng: { mean: { rel: "=", v: 6.2 }, ratio: { rel: "≥", v: .5 } },
+      house: { mean: { rel: "≥", v: 100 }, ratio: { rel: "=", v: .5 } },
+      bmi: { mean: { rel: ">", v: 25 }, ratio: { rel: ">", v: .5 } }
+    }
+  },
+  token: 0, busy: false, skip: false, timer: null, cov: null, rep: null, demoToken: 0
+};
+let CTX = null;
+const PR = () => PROBS[ST.prob];
+const curEvent = () => PR().events.find(e => e.id === ST.event[ST.prob]) || PR().events[0];
+
+/* ---------- populations (what the survey samples from) ---------- */
+function buildPop(P, prm) {
+  let xs, w;
+  if (P.key === "bmi") {
+    xs = []; w = [];
+    for (let t = 120; t <= 550; t++) { const x = t / 10; xs.push(x); w.push(Math.max(0, Phi((x + .05 - prm.m) / prm.s) - Phi((x - .05 - prm.m) / prm.s))); }
+  } else { xs = P.values; w = xs.map(v => P.weights(v, prm)); }
+  const tot = w.reduce((a, b) => a + b, 0), p = w.map(v => v / tot);
+  let acc = 0; const cum = p.map(v => (acc += v));
+  let mean = 0; xs.forEach((x, i) => mean += x * p[i]);
+  let vr = 0; xs.forEach((x, i) => vr += (x - mean) ** 2 * p[i]);
+  return { xs, p, cum, mean, sd: Math.sqrt(vr), prob: t => { let s = 0; xs.forEach((x, i) => { if (t(x)) s += p[i]; }); return s; } };
+}
+const popCache = new Map();
+function popOf(key) {
+  const id = key + JSON.stringify(ST.params[key]);
+  if (!popCache.has(id)) { if (popCache.size > 60) popCache.clear(); popCache.set(id, buildPop(PROBS[key], ST.params[key])); }
+  return popCache.get(id);
+}
+function drawFrom(pop) {
+  const u = Math.random(); let lo = 0, hi = pop.cum.length - 1;
+  while (lo < hi) { const m = (lo + hi) >> 1; pop.cum[m] < u ? lo = m + 1 : hi = m; }
+  return pop.xs[lo];
+}
+/* tune the first population parameter so that fn(pop) == target (closest root to the current value) */
+function calibrate(key, fn, target) {
+  const P = PROBS[key], [pk, , lo, hi] = P.popUI[0], base = { ...ST.params[key] };
+  const f = v => fn(buildPop(P, { ...base, [pk]: v })) - target;
+  const N = 160, vs = [], fs = [];
+  for (let i = 0; i <= N; i++) { const v = lo + (hi - lo) * i / N; vs.push(v); fs.push(f(v)); }
+  const roots = [];
+  for (let i = 0; i < N; i++) {
+    if (fs[i] === 0) roots.push(vs[i]);
+    else if (fs[i] * fs[i + 1] < 0) {
+      let a = vs[i], b = vs[i + 1], fa = fs[i];
+      for (let k = 0; k < 60; k++) { const m = (a + b) / 2, fm = f(m); if (fa * fm <= 0) b = m; else { a = m; fa = fm; } }
+      roots.push((a + b) / 2);
+    }
+  }
+  if (fs[N] === 0) roots.push(vs[N]);
+  if (roots.length) { roots.sort((a, b) => Math.abs(a - base[pk]) - Math.abs(b - base[pk])); return { key: pk, value: roots[0], exact: true }; }
+  let best = 0; fs.forEach((v, i) => { if (Math.abs(v) < Math.abs(fs[best])) best = i; });
+  return { key: pk, value: vs[best], exact: false };
+}
+
+/* ============================================================
+   statistics
+   ============================================================ */
+function describe(a) {
+  const n = a.length, sorted = a.slice().sort((x, y) => x - y);
+  let sum = 0; for (const x of a) sum += x;
+  const mean = sum / n; let ssd = 0, maxDev2 = 0;
+  for (const x of a) { const d2 = (x - mean) ** 2; ssd += d2; if (d2 > maxDev2) maxDev2 = d2; }
+  const variance = n > 1 ? ssd / (n - 1) : 0, sd = Math.sqrt(variance);
+  const mid = n % 2 ? [(n - 1) / 2] : [n / 2 - 1, n / 2];
+  const median = mid.reduce((s, i) => s + sorted[i], 0) / mid.length;
+  const freq = new Map(); for (const x of a) { const k = Math.round(x * 100) / 100; freq.set(k, (freq.get(k) || 0) + 1); }
+  let maxF = 0; freq.forEach(c => { if (c > maxF) maxF = c; });
+  const modes = [...freq].filter(e => e[1] === maxF).map(e => e[0]).sort((x, y) => x - y);
+  return { a, n, sorted, sum, mean, ssd, maxDev2, variance, sd, varPop: ssd / n, sdPop: Math.sqrt(ssd / n), mid, median, freq, maxF, modes, min: sorted[0], max: sorted[n - 1] };
+}
+/* the two interval/test building blocks are shared with the repeated-survey demos */
+function ciOf(data, kind, zs, ev) {
+  const n = data.length; let point, se;
+  if (kind === "mean") {
+    let s = 0; for (const x of data) s += x; point = s / n;
+    let q = 0; for (const x of data) q += (x - point) ** 2;
+    se = Math.sqrt(q / (n - 1)) / Math.sqrt(n);
+  } else {
+    let c = 0; for (const x of data) if (ev.test(x)) c++;
+    point = c / n; se = Math.sqrt(point * (1 - point) / n);
+  }
+  return { point, se, lo: point - zs * se, hi: point + zs * se };
+}
+function statOf(data, kind, th0, ev) {
+  const n = data.length;
+  if (kind === "mean") {
+    let s = 0; for (const x of data) s += x; const m = s / n;
+    let q = 0; for (const x of data) q += (x - m) ** 2;
+    const se0 = Math.max(Math.sqrt(q / (n - 1)) / Math.sqrt(n), 1e-9);
+    return { stat: m, se0, z: (m - th0) / se0 };
+  }
+  let c = 0; for (const x of data) if (ev.test(x)) c++;
+  const p = c / n, se0 = Math.sqrt(th0 * (1 - th0) / n);
+  return { stat: p, se0, z: (p - th0) / se0, x: c };
+}
+function decide(z, tail, zc) { return tail === "two" ? Math.abs(z) > zc : tail === "right" ? z > zc : z < -zc; }
+function estimate(data, D, pop) {
+  const kind = ST.estKind, zs = zStar(ST.conf), ev = curEvent(), n = D.n;
+  const c = ciOf(data, kind, zs, ev);
+  let tv, extra = {};
+  if (kind === "mean") tv = pop.mean;
+  else { const x = Math.round(c.point * n); tv = pop.prob(ev.test); extra = { x, cond: [n * c.point, n * (1 - c.point)] }; }
+  return { kind, point: c.point, se: c.se, zs, E: zs * c.se, lo: c.lo, hi: c.hi, tv, inside: tv >= c.lo && tv <= c.hi, ...extra };
+}
+function hypothesis(data, D, pop) {
+  const n = D.n, kind = ST.ht.kind, cfg = ST.ht.cfg[ST.prob][kind], R = REL[cfg.rel], th0 = cfg.v, alpha = ST.ht.alpha / 100, ev = curEvent();
+  const so = statOf(data, kind, th0, ev), stat = so.stat, se0 = so.se0, z = so.z;
+  let tv, se1;
+  if (kind === "mean") { tv = pop.mean; se1 = Math.max(pop.sd / Math.sqrt(n), 1e-9); }
+  else { tv = pop.prob(ev.test); se1 = Math.max(Math.sqrt(tv * (1 - tv) / n), 1e-9); }
+  const tail = R.tail, zc = tail === "two" ? zInv(1 - alpha / 2) : zInv(1 - alpha);
+  const crit = tail === "two" ? [th0 - zc * se0, th0 + zc * se0] : tail === "right" ? [null, th0 + zc * se0] : [th0 - zc * se0, null];
+  const reject = decide(z, tail, zc);
+  const p = tail === "two" ? 2 * (1 - Phi(Math.abs(z))) : tail === "right" ? 1 - Phi(z) : Phi(z);
+  const tol = 1e-6 * Math.max(1, Math.abs(th0));
+  const h0True = R.h0 === "=" ? Math.abs(tv - th0) <= tol : R.h0 === "≥" ? tv >= th0 - tol : tv <= th0 + tol;
+  const rejProb = tail === "two" ? Phi((crit[0] - tv) / se1) + 1 - Phi((crit[1] - tv) / se1) : tail === "right" ? 1 - Phi((crit[1] - tv) / se1) : Phi((crit[0] - tv) / se1);
+  const outcome = h0True ? (reject ? "typeI" : "ok0") : (reject ? "power" : "typeII");
+  return { kind, rel: cfg.rel, R, th0, alpha, stat, se0, se1, z, x: so.x, tail, zc, crit, reject, p, tv, h0True, rejProb, beta: 1 - rejProb, outcome, se0A: Math.max(se0, kind === "ratio" ? .004 : 1e-6), se1A: Math.max(se1, kind === "ratio" ? .004 : 1e-6) };
+}
+function makeCtx(data) {
+  const P = PR(), D = describe(data), pop = popOf(ST.prob), ctx = { P, n: data.length, D, pop, data };
+  if (ST.topic === 1) ctx.est = estimate(data, D, pop);
+  if (ST.topic === 2) ctx.ht = hypothesis(data, D, pop);
+  return ctx;
+}
+
+/* ============================================================
+   scene: respondents walking past (student / house / athlete)
+   ============================================================ */
+const SC = { svg: $("#scene"), items: new Map(), t2: null, t3: null };
+const SX = i => 222 + i * 92;
+function iconStudent(g, v) {
+  const shirt = `hsl(${Math.round(10 + (v - 4) / 4 * 130)} 68% 48%)`;
+  S("rect", { x: -9, y: -14, width: 7, height: 14, fill: "#334155" }, g); S("rect", { x: 2, y: -14, width: 7, height: 14, fill: "#334155" }, g);
+  S("path", { d: "M-17 -14v-30q0 -8 8 -8h18q8 0 8 8v30z", fill: shirt, stroke: "#0f172a", "stroke-opacity": .3 }, g);
+  S("path", { d: "M-5 -52L0 -44L5 -52z", fill: "#fff" }, g);
+  S("circle", { cx: 0, cy: -64, r: 11, fill: "#f2c9a0", stroke: "#8b5e3c" }, g);
+  S("path", { d: "M-9 -70v-5h18v5", fill: "#1e293b" }, g);
+  S("path", { d: "M-21 -76L0 -86L21 -76L0 -66z", fill: "#1e293b" }, g);
+  S("path", { d: "M21 -76v14", stroke: "#facc15", "stroke-width": 2 }, g); S("circle", { cx: 21, cy: -61, r: 2.6, fill: "#facc15" }, g);
+  S("rect", { x: 13, y: -40, width: 14, height: 18, rx: 2, fill: "#2563eb", stroke: "#1e3a8a" }, g);
+  S("path", { d: "M16 -36h8M16 -31h8", stroke: "#bfdbfe" }, g);
+}
+function iconHouse(g, v) {
+  const i = [10, 25, 50, 100, 200, 500].indexOf(v), hs = [205, 170, 140, 45, 25, 350][Math.max(0, i)];
+  const hg = S("g", { transform: "scale(.85)" }, g);
+  S("rect", { x: 17, y: -76, width: 9, height: 22, fill: "#9a3412" }, hg);
+  S("rect", { x: -34, y: -42, width: 68, height: 42, fill: "#fef3c7", stroke: "#a16207" }, hg);
+  S("path", { d: "M-43 -42L0 -78L43 -42z", fill: `hsl(${hs} 60% 42%)`, stroke: "#1e293b", "stroke-opacity": .35 }, hg);
+  S("rect", { x: -8, y: -24, width: 16, height: 24, fill: "#92400e" }, hg);
+  S("rect", { x: -27, y: -34, width: 13, height: 13, fill: "#bae6fd", stroke: "#0369a1" }, hg); S("rect", { x: 14, y: -34, width: 13, height: 13, fill: "#bae6fd", stroke: "#0369a1" }, hg);
+  const k = Math.max(0, i) + 1;
+  for (let j = 0; j < k; j++) S("ellipse", { cx: 46, cy: -4 - j * 5.5, rx: 9, ry: 3.8, fill: "#facc15", stroke: "#a16207" }, g);
+  Tx(g, 46, -4 - (k - 1) * 5.5 + 3, "$", { "font-size": 7, "font-weight": 800, fill: "#78350f" });
+}
+function iconAthlete(g, v) {
+  const col = BMI_CATS[bmiCat(v)].color, w = clamp(10 + (v - 15) * 1.2, 10, 40), th = clamp(4 + (v - 15) * .32, 4, 11);
+  const swing = (parent, d, a, delay) => {
+    const lg = S("g", {}, parent);
+    S("path", { d, fill: "none", stroke: "#1e293b", "stroke-width": th, "stroke-linecap": "round", "stroke-linejoin": "round" }, lg);
+    S("animateTransform", { attributeName: "transform", type: "rotate", values: `${-a} 0 0;${a} 0 0;${-a} 0 0`, dur: "0.7s", begin: delay, repeatCount: "indefinite" }, lg);
+  };
+  const hip = S("g", { transform: "translate(0,-38)" }, g);
+  swing(hip, "M0 0L9 16L2 34", 22, "0s"); swing(hip, "M0 0L-9 15L-15 32", 22, "-0.35s");
+  S("ellipse", { cx: 1, cy: -56, rx: w / 2, ry: 19, fill: col, stroke: "#0f172a", "stroke-opacity": .3, transform: "rotate(-8 1 -56)" }, g);
+  const sh = S("g", { transform: "translate(0,-66)" }, g);
+  const arm = (d, delay) => { const a = S("g", {}, sh); S("path", { d, fill: "none", stroke: "#f2c9a0", "stroke-width": Math.max(3.5, th - 1.5), "stroke-linecap": "round", "stroke-linejoin": "round" }, a); S("animateTransform", { attributeName: "transform", type: "rotate", values: "26 0 0;-26 0 0;26 0 0", dur: "0.7s", begin: delay, repeatCount: "indefinite" }, a); };
+  arm("M0 0L10 10L18 3", "0s"); arm("M0 0L-8 11L-15 5", "-0.35s");
+  S("circle", { cx: 4, cy: -85, r: 9, fill: "#f2c9a0", stroke: "#8b5e3c" }, g);
+  S("path", { d: "M-4 -89q8 -7 16 0", fill: "none", stroke: col, "stroke-width": 3 }, g);
+}
+function makeItem(P, v) {
+  const g = S("g", { class: "item" }), ic = S("g", {}, g);
+  ({ eng: iconStudent, house: iconHouse, bmi: iconAthlete })[P.key](ic, v);
+  Tx(g, 0, 22, P.key === "eng" ? "Band " + P.fmt(v) : P.key === "house" ? "$" + v : "BMI " + P.fmt(v), { "font-size": 14, "font-weight": 800 });
+  if (P.key === "bmi") { const c = bmiCat(v); Tx(g, 0, 38, BMI_CATS[c].name, { "font-size": 10.5, fill: BMI_CATS[c].color, "font-weight": 700 }); }
+  return g;
+}
+function sceneReset() {
+  const svg = SC.svg, P = PR(); svg.textContent = ""; SC.items.clear();
+  const ground = { eng: "#e2e8f0", house: "#bbf7d0", bmi: "#fecaca" }[P.key];
+  S("rect", { x: 160, y: 125, width: 800, height: 50, fill: ground }, svg);
+  if (P.key === "bmi") [138, 152, 166].forEach(y => S("line", { x1: 160, x2: 960, y1: y, y2: y, stroke: "#fff", "stroke-width": 1.5, "stroke-dasharray": "14 10" }, svg));
+  S("rect", { x: 6, y: 10, width: 148, height: 155, rx: 12, fill: "#f8fafc", stroke: "#cbd5e1" }, svg);
+  Tx(svg, 80, 36, P.scene, { "font-weight": 800, "font-size": 14 });
+  Tx(svg, 80, 56, "respondent", { fill: "#64748b", "font-size": 11.5 });
+  SC.t2 = Tx(svg, 80, 80, "0 / " + ST.n, { "font-weight": 800, "font-size": 22, fill: "#2563eb" });
+  Tx(svg, 80, 108, "running mean", { fill: "#64748b", "font-size": 11.5 });
+  SC.t3 = Tx(svg, 80, 130, "–", { "font-weight": 800, "font-size": 17 });
+  Tx(svg, 80, 152, "latest 8 shown", { fill: "#94a3b8", "font-size": 10.5 });
+  SC.strip = S("g", {}, svg);
+}
+function sceneUpdate(k) {
+  const P = PR(), data = ST.data[ST.prob]; if (!data) return;
+  const first = Math.max(0, k - 8);
+  for (const [i, it] of [...SC.items]) {
+    if (i < first || i >= k || it.val !== data[i]) { it.g.style.opacity = 0; it.g.style.transform = "translate(120px,125px)"; const g = it.g; setTimeout(() => g.remove(), 380); SC.items.delete(i); }
+  }
+  for (let i = first; i < k; i++) {
+    const x = SX(i - k + 8);
+    let it = SC.items.get(i);
+    if (!it) {
+      const g = makeItem(P, data[i]); g.style.transition = "none"; g.style.opacity = 0; g.style.transform = "translate(1020px,125px)";
+      SC.strip.appendChild(g); g.getBoundingClientRect(); g.style.transition = "";
+      it = { g, val: data[i] }; SC.items.set(i, it);
+    }
+    it.g.style.opacity = 1; it.g.style.transform = `translate(${x}px,125px)`;
+  }
+  let s = 0; for (let i = 0; i < k; i++) s += data[i];
+  SC.t2.textContent = `${k} / ${data.length}`; SC.t3.textContent = k ? (P.key === "house" ? "$" + (s / k).toFixed(1) : (s / k).toFixed(2)) : "–";
+}
+
+/* ============================================================
+   table of values (numbers only)
+   ============================================================ */
+const TBL = { cells: [], cols: 10 };
+function tblBuild(n) {
+  const wrap = $("#tblWrap"); wrap.innerHTML = "";
+  const cols = n <= 100 ? 10 : n <= 300 ? 15 : 20, t = h("table", { class: "vals" }, wrap);
+  t.style.minWidth = cols * (cols > 15 ? 32 : 38) + "px"; t.style.fontSize = cols === 10 ? "13px" : cols === 15 ? "12px" : "11px";
+  TBL.cells = []; TBL.cols = cols;
+  for (let r = 0; r < Math.ceil(n / cols); r++) {
+    const tr = h("tr", {}, t);
+    for (let c = 0; c < cols && r * cols + c < n; c++) {
+      const td = h("td", { class: "empty" }, tr); td.textContent = "0.0"; td.dataset.i = r * cols + c;
+      td.onclick = () => editCell(td); TBL.cells.push(td);
+    }
+  }
+}
+function viewOrder(data) {
+  if (!(ST.sorted || (ST.topic === 0 && ST.step === 2))) return null;
+  return data.map((_, i) => i).sort((a, b) => data[a] - data[b] || a - b);
+}
+function heat(t) { return `rgba(37,99,235,${(.08 + .82 * t).toFixed(3)})`; }
+function cellStyle(ctx, j, v) {
+  const t = ST.topic, s = ST.step, D = ctx.D, ev = curEvent();
+  if ((t === 1 && ST.estKind === "ratio") || (t === 2 && ST.ht.kind === "ratio")) return ev.test(v) ? ["#ddd6fe", "#4c1d95", 700] : ["", "#64748b", 400];
+  const dev = Math.sqrt((v - D.mean) ** 2 / Math.max(D.maxDev2, 1e-12));
+  if (t === 0) {
+    if (s === 1) return ["#dbeafe"];
+    if (s === 2) return D.mid.includes(j) ? ["#16a34a", "#fff", 700] : j < D.mid[0] ? ["#dbeafe"] : ["#ffedd5"];
+    if (s === 3) return D.modes.includes(Math.round(v * 100) / 100) ? ["#fdba74", "#7c2d12", 700] : ["", "#94a3b8"];
+    if (s === 4) return [heat(dev), dev > .6 ? "#fff" : ""];
+    if (s === 5) { const d = Math.abs(v - D.mean); return d <= D.sd ? ["#bbf7d0"] : d <= 2 * D.sd ? ["#fef9c3"] : ["#fecaca"]; }
+  }
+  if (t === 1) { if (s === 1) return ["#dbeafe"]; if (s === 2) return [heat(dev), dev > .6 ? "#fff" : ""]; }
+  if (t === 2 && s === 3) return ["#dbeafe"];
+  return [];
+}
+function tblLegend(ctx) {
+  const t = ST.topic, s = ST.step, L = [];
+  const ratio = (t === 1 && ST.estKind === "ratio") || (t === 2 && ST.ht.kind === "ratio");
+  if (ratio) return [["#ddd6fe", `successes: ${curEvent().label}`], ["#fff", "failures"]];
+  if (t === 0) {
+    if (s === 1) L.push(["#dbeafe", "every value is added"]);
+    if (s === 2) L.push(["#dbeafe", "below the middle"], ["#16a34a", "median cell(s)"], ["#ffedd5", "above the middle"]);
+    if (s === 3) L.push(["#fdba74", "the most frequent value"]);
+    if (s === 4) L.push([heat(.1), "close to the mean"], [heat(.9), "far from the mean"]);
+    if (s === 5) L.push(["#bbf7d0", "within ±1 s"], ["#fef9c3", "within ±2 s"], ["#fecaca", "beyond 2 s"]);
+  }
+  if (t === 1 && s === 1) L.push(["#dbeafe", "all values feed the sample mean"]);
+  if (t === 1 && s === 2) L.push([heat(.1), "close to the mean"], [heat(.9), "far (drives s)"]);
+  if (t === 2 && s === 3) L.push(["#dbeafe", "all values feed the test statistic"]);
+  return L;
+}
+function setLegend(el, L) { el.innerHTML = L.map(l => `<span><i style="background:${l[0]}"></i>${l[1]}</span>`).join(""); }
+function tblPaint() {
+  const data = ST.data[ST.prob]; if (!data || !CTX || TBL.cells.length !== data.length) return;
+  const P = PR(), order = viewOrder(data);
+  $("#sortCk").checked = ST.sorted || (ST.topic === 0 && ST.step === 2);
+  TBL.cells.forEach((td, j) => {
+    const i = order ? order[j] : j, v = data[i], st = cellStyle(CTX, j, v);
+    td.textContent = P.fmt(v); td.dataset.i = i; td.classList.remove("empty", "fresh");
+    td.style.background = st[0] || ""; td.style.color = st[1] || ""; td.style.fontWeight = st[2] || "";
+  });
+  $("#tblTitle").textContent = `Sample values (n = ${data.length})`;
+  $("#tblNote").textContent = `${P.measure}; click a cell to change it`;
+  setLegend($("#tblLegend"), tblLegend(CTX));
+}
+function tblSet(i, v) { const td = TBL.cells[i], P = PR(); td.textContent = P.fmt(v); td.classList.remove("empty"); td.classList.add("fresh"); }
+function editCell(td) {
+  if (ST.busy) return;
+  const i = +td.dataset.i, P = PR(), data = ST.data[ST.prob];
+  const inp = h("input", { type: "number", step: P.key === "bmi" ? "0.1" : "any", "aria-label": "new value" });
+  inp.value = P.fmt(data[i]); td.textContent = ""; td.appendChild(inp); inp.focus(); inp.select();
+  const done = ok => {
+    if (!inp.isConnected) return;
+    if (ok && inp.value !== "" && isFinite(+inp.value)) data[i] = P.snap(+inp.value);
+    renderAll(); sceneUpdate(data.length);
+  };
+  inp.onkeydown = e => { if (e.key === "Enter") done(true); if (e.key === "Escape") done(false); };
+  inp.onblur = () => done(true);
+}
+
+/* ============================================================
+   charts
+   ============================================================ */
+function frame(svg, o) {
+  const W = 640, H = 400, L = 24, R = 16, T = 44, B = o.z ? 86 : 70, base = H - B, [d0, d1] = o.dom;
+  svg.textContent = ""; svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const X = x => L + (x - d0) / (d1 - d0) * (W - L - R);
+  if (o.zones) o.zones.forEach(z => {
+    const a = X(Math.max(d0, z.lo)), b = X(Math.min(d1, z.hi));
+    if (b > a) { S("rect", { x: a, y: T, width: b - a, height: base - T, fill: z.color, opacity: .09 }, svg); Tx(svg, (a + b) / 2, base - 6, z.name, { "font-size": 10.5, fill: z.color, "font-weight": 700 }); }
+  });
+  const nt = niceTicks(d0, d1, 8);
+  S("line", { x1: L, x2: W - R, y1: base, y2: base, stroke: "#334155" }, svg);
+  nt.ticks.forEach(t => { S("line", { x1: X(t), x2: X(t), y1: base, y2: base + 5, stroke: "#334155" }, svg); Tx(svg, X(t), base + 19, o.tickFmt ? o.tickFmt(t, nt.dec) : t.toFixed(nt.dec), { "font-size": 11.5 }); });
+  if (o.xlabel) Tx(svg, (L + W - R) / 2, base + 36, o.xlabel, { fill: "#64748b" });
+  if (o.z) {
+    const { c, se } = o.z;
+    for (let z = Math.ceil((d0 - c) / se - 1e-9); z <= Math.floor((d1 - c) / se + 1e-9); z++) {
+      if (Math.abs(z) > 6) continue;
+      S("line", { x1: X(c + z * se), x2: X(c + z * se), y1: base + 44, y2: base + 49, stroke: "#94a3b8" }, svg);
+      Tx(svg, X(c + z * se), base + 62, (z < 0 ? "−" : "") + Math.abs(z), { "font-size": 11, fill: "#64748b" });
+    }
+    Tx(svg, (L + W - R) / 2, base + 78, o.z.label, { "font-size": 11.5, fill: "#64748b" });
+  }
+  return { X, W, H, L, R, T, base };
+}
+const curvePts = (f, X, Y, from, to, n = 200) => { const a = []; for (let i = 0; i <= n; i++) { const x = from + (to - from) * i / n; a.push(`${X(x).toFixed(1)} ${Y(f(x)).toFixed(1)}`); } return a; };
+const curveD = (f, X, Y, from, to) => "M" + curvePts(f, X, Y, from, to).join("L");
+const areaD = (f, X, Y, base, from, to) => to <= from ? "" : `M${X(from).toFixed(1)} ${base}L` + curvePts(f, X, Y, from, to, 120).join("L") + `L${X(to).toFixed(1)} ${base}Z`;
+function vline(svg, X, x, y0, y1, color, label, ly, o = {}) {
+  S("line", { x1: X(x), x2: X(x), y1: y0, y2: y1, stroke: color, "stroke-width": o.w || 2, "stroke-dasharray": o.dash || "", class: o.pop ? "pop" : "" }, svg);
+  if (label) Tx(svg, clamp(X(x), 60, 580), ly, label, Object.assign({ fill: color, "font-weight": 700, "font-size": 11.5 }, HALO, o.pop ? { class: "pop" } : {}));
+}
+const bmiZones = () => BMI_CATS.map(c => ({ lo: c.lo, hi: c.hi, color: c.color, name: c.name }));
+
+/* ---------- topic 0: the sample's own distribution ---------- */
+function chartDesc(ctx) {
+  const { P, D, n } = ctx, svg = $("#chart"), s = ST.step, sd = Math.max(D.sd, 1e-6);
+  let dom;
+  if (P.key === "eng") dom = [3.5, 8.5]; else if (P.key === "house") dom = [0, 550];
+  else {
+    const a = Math.min(Math.floor(D.min) - 1, Math.floor(D.mean - 3.2 * sd)), b = Math.max(Math.ceil(D.max) + 1, Math.ceil(D.mean + 3.2 * sd));
+    dom = [clamp(a, 8, 52), clamp(b, 20, 62)];
+  }
+  const bars = [];
+  if (P.discrete) D.freq.forEach((c, v) => bars.push({ x0: v - P.barW / 2, x1: v + P.barW / 2, c, v }));
+  else { const m = new Map(); D.a.forEach(x => { const k = Math.floor(x); m.set(k, (m.get(k) || 0) + 1); }); m.forEach((c, k) => bars.push({ x0: k, x1: k + 1, c, v: k + .5 })); }
+  const maxC = Math.max(...bars.map(b => b.c)), curveF = x => pdfN(x, D.mean, sd) * P.binW;
+  const f = frame(svg, { dom, xlabel: P.measure + (P.key === "house" ? "" : ""), zones: P.key === "bmi" ? bmiZones() : null });
+  const ymax = Math.max(maxC / n, curveF(D.mean)) * 1.22, Y = v => f.base - v / ymax * (f.base - f.T);
+  const ys = niceTicks(0, ymax, 4);
+  ys.ticks.forEach(t => { if (t > 0) { S("line", { x1: f.L, x2: f.W - f.R, y1: Y(t), y2: Y(t), stroke: "#e2e8f0" }, svg); Tx(svg, f.L + 2, Y(t) - 3, (t * 100).toFixed(0) + "%", { "font-size": 10, fill: "#94a3b8", "text-anchor": "start" }); } });
+  if (s === 5 || s === 0) {
+    [[2, .07], [1, .16]].forEach(([k, op]) => S("rect", { x: f.X(Math.max(dom[0], D.mean - k * sd)), y: f.T, width: f.X(Math.min(dom[1], D.mean + k * sd)) - f.X(Math.max(dom[0], D.mean - k * sd)), height: f.base - f.T, fill: "#2563eb", opacity: s === 5 ? op * 1.4 : op * .6, class: s === 5 ? "pop" : "" }, svg));
+  }
+  const modalBin = bars.filter(b => b.c === maxC);
+  bars.forEach(b => {
+    let fill = "#cbd5e1";
+    if (s === 3 && (P.discrete ? D.modes.includes(b.v) : b.c === maxC)) fill = "#fb923c";
+    if (s === 4) fill = heat(Math.sqrt((b.v - D.mean) ** 2 / Math.max(D.maxDev2, 1e-12)));
+    if (s === 0 && (P.discrete ? D.modes.includes(b.v) : b.c === maxC)) fill = "#fdba74";
+    const r = S("rect", { x: f.X(b.x0) + .5, y: Y(b.c / n), width: Math.max(1, f.X(b.x1) - f.X(b.x0) - 1), height: f.base - Y(b.c / n), fill, stroke: "#94a3b8", "stroke-width": .6 }, svg);
+    S("title", {}, r, `${P.discrete ? P.fmt(b.v) : b.x0 + " to " + b.x1}: ${b.c} of ${n} (${pct(b.c / n)})`);
+  });
+  const lo = Math.max(dom[0], P.key === "house" ? 0 : dom[0]);
+  S("path", { d: curveD(curveF, f.X, Y, lo, dom[1]), fill: "none", stroke: "#1d4ed8", "stroke-width": 2.4 }, svg);
+  /* markers */
+  const mk = (x, col, lab, ly, o) => vline(svg, f.X, x, ly + 4, f.base, col, lab, ly, o);
+  if (s === 0 || s === 1 || s === 4 || s === 5) {
+    mk(D.mean, "#2563eb", "mean x̄ = " + fmtN(D.mean), 14, { pop: s === 1 });
+    if (s === 1) S("path", { d: `M${f.X(D.mean) - 9} ${f.base + 11}L${f.X(D.mean) + 9} ${f.base + 11}L${f.X(D.mean)} ${f.base + 1}Z`, fill: "#2563eb", class: "pop" }, svg);
+  }
+  if (s === 0 || s === 2) mk(D.median, "#16a34a", "median = " + fmtN(D.median), s === 2 ? 14 : 28, { dash: "6 4", pop: s === 2 });
+  if (s === 2) {
+    S("rect", { x: f.X(dom[0]), y: f.base - 8, width: f.X(D.median) - f.X(dom[0]), height: 6, fill: "#2563eb", opacity: .5, class: "pop" }, svg);
+    S("rect", { x: f.X(D.median), y: f.base - 8, width: f.X(dom[1]) - f.X(D.median), height: 6, fill: "#ea580c", opacity: .5, class: "pop" }, svg);
+    Tx(svg, f.X(dom[0]) + 70, f.base - 14, "50% of the sample", { "font-size": 11, fill: "#1d4ed8", "font-weight": 700, ...HALO });
+    Tx(svg, f.X(dom[1]) - 70, f.base - 14, "50% of the sample", { "font-size": 11, fill: "#c2410c", "font-weight": 700, ...HALO });
+  }
+  if (s === 0 || s === 3) {
+    const shown = P.discrete ? D.modes.slice(0, 3) : [modalBin[0].v];
+    shown.forEach((v, k) => { const b = bars.find(q => q.v === v); if (b) Tx(svg, f.X(v), Y(b.c / n) - 6, P.discrete ? "mode" : "modal class", { "font-size": 11, fill: "#c2410c", "font-weight": 700, class: s === 3 ? "pop" : "", ...HALO }); });
+  }
+  if (s === 5 || s === 0) {
+    const inside = k => D.a.filter(x => Math.abs(x - D.mean) <= k * D.sd).length / n;
+    Tx(svg, f.X(clamp(D.mean, dom[0] + (dom[1] - dom[0]) * .2, dom[1] - (dom[1] - dom[0]) * .2)), f.T + 12, `±1 s holds ${pct(inside(1), 0)} of the sample`, { "font-size": 11, fill: "#1d4ed8", "font-weight": 700, class: s === 5 ? "pop" : "", ...HALO });
+    if (s === 5) Tx(svg, f.X(clamp(D.mean, dom[0] + (dom[1] - dom[0]) * .2, dom[1] - (dom[1] - dom[0]) * .2)), f.T + 27, `±2 s holds ${pct(inside(2), 0)}`, { "font-size": 11, fill: "#1d4ed8", class: "pop", ...HALO });
+  }
+  $("#chTitle").textContent = "Distribution of the sample and its bell curve";
+  const L = [["#cbd5e1", "sample (share per " + (P.discrete ? "value" : "1-unit class") + ")"], ["#1d4ed8", "normal curve with the same x̄ and s"]];
+  if (s === 0 || s === 1 || s === 4 || s === 5) L.push(["#2563eb", "mean"]);
+  if (s === 0 || s === 2) L.push(["#16a34a", "median"]);
+  if (s === 0 || s === 3) L.push(["#fdba74", "mode"]);
+  if (s === 5 || s === 0) L.push(["rgba(37,99,235,.3)", "±1 s / ±2 s"]);
+  if (!P.discrete) L.push(["#94a3b8", "BMI colours mark the four categories"]);
+  else if (P.key === "house") L.push(["#94a3b8", "curve is for shape only: savings are skewed"]);
+  setLegend($("#chLegend"), L);
+}
+
+/* ---------- topic 1: sampling distribution and the confidence interval ---------- */
+function chartEst(ctx) {
+  const { P, est: e } = ctx, svg = $("#chart"), s = ST.step, isR = e.kind === "ratio";
+  const seA = Math.max(e.se, isR ? .004 : 1e-6), showTrue = ST.reveal || s === 6;
+  let lo = e.point - 4.4 * seA, hi = e.point + 4.4 * seA;
+  if (showTrue) { lo = Math.min(lo, e.tv - .7 * seA); hi = Math.max(hi, e.tv + .7 * seA); }
+  if (isR) { lo = Math.max(lo, 0); hi = Math.min(hi, 1); }
+  const f = frame(svg, { dom: [lo, hi], xlabel: isR ? `proportion of ${P.who} who ${curEvent().label.toLowerCase()}` : "sample mean of " + P.measure, tickFmt: isR ? (t, d) => (t * 100).toFixed(Math.max(0, d - 2)) + "%" : null,
+    z: { c: e.point, se: seA, label: "distance from the estimate in standard errors (z)" }, zones: P.key === "bmi" && !isR ? bmiZones() : null });
+  const fn = x => pdfN(x, e.point, seA), Y = v => f.base - v / (fn(e.point) * 1.25) * (f.base - f.T);
+  const faint = s === 1 ? .3 : 1;
+  const cl = Math.max(lo, e.lo), cr = Math.min(hi, e.hi);
+  if (s === 0 || s >= 3) {
+    S("path", { d: areaD(fn, f.X, Y, f.base, lo, Math.min(hi, e.lo)), fill: "#f87171", opacity: .45, class: s === 3 ? "pop" : "" }, svg);
+    S("path", { d: areaD(fn, f.X, Y, f.base, Math.max(lo, e.hi), hi), fill: "#f87171", opacity: .45, class: s === 3 ? "pop" : "" }, svg);
+    S("path", { d: areaD(fn, f.X, Y, f.base, cl, cr), fill: "#2563eb", opacity: .3, class: s === 3 ? "pop" : "" }, svg);
+  } else S("path", { d: areaD(fn, f.X, Y, f.base, lo, hi), fill: "#e2e8f0", opacity: faint }, svg);
+  if (s === 2) S("path", { d: areaD(fn, f.X, Y, f.base, Math.max(lo, e.point - seA), Math.min(hi, e.point + seA)), fill: "#2563eb", opacity: .3, class: "pop" }, svg);
+  S("path", { d: curveD(fn, f.X, Y, lo, hi), fill: "none", stroke: "#1d4ed8", "stroke-width": 2.4, opacity: faint }, svg);
+  const fmtV = v => isR ? pct(v, 1) : fmtN(v);
+  vline(svg, f.X, e.point, f.T, f.base, "#172033", (isR ? "p̂ = " : "x̄ = ") + fmtV(e.point), 36, { w: 2 });
+  if (s === 2) {
+    const y = Y(fn(e.point) * .5);
+    S("line", { x1: f.X(e.point), x2: f.X(Math.min(hi, e.point + seA)), y1: y, y2: y, stroke: "#c2410c", "stroke-width": 2.5, class: "pop" }, svg);
+    Tx(svg, f.X(Math.min(hi, e.point + seA)) + 6, y - 6, "1 SE", { "text-anchor": "start", fill: "#c2410c", "font-weight": 700, class: "pop", ...HALO });
+  }
+  if (s === 0 || s >= 3) {
+    const zc = e.zs;
+    [-zc, zc].forEach(z => { const x = e.point + z * seA; if (x > lo && x < hi) S("line", { x1: f.X(x), x2: f.X(x), y1: f.T + 8, y2: f.base, stroke: "#dc2626", "stroke-dasharray": "5 4", "stroke-width": 1.6, class: s === 3 ? "pop" : "" }, svg); });
+    const tailP = (1 - ST.conf / 100) / 2;
+    Tx(svg, f.X(clamp(e.point, lo, hi)), f.base - 46, ST.conf + "% in the middle", { fill: "#1d4ed8", "font-weight": 800, "font-size": 13, ...HALO });
+    if (e.lo > lo + .5 * seA) Tx(svg, f.X((lo + e.lo) / 2), f.base - 26, pct(tailP, 1), { fill: "#b91c1c", "font-weight": 700, "font-size": 11, ...HALO });
+    if (e.hi < hi - .5 * seA) Tx(svg, f.X((hi + e.hi) / 2), f.base - 26, pct(tailP, 1), { fill: "#b91c1c", "font-weight": 700, "font-size": 11, ...HALO });
+  }
+  const lo2 = isR ? Math.max(0, e.lo) : e.lo, hi2 = isR ? Math.min(1, e.hi) : e.hi;
+  if (s === 4) {
+    const y = f.T + 12;
+    S("line", { x1: f.X(e.point), x2: f.X(clamp(hi2, lo, hi)), y1: y, y2: y, stroke: "#c2410c", "stroke-width": 3, class: "pop" }, svg);
+    S("line", { x1: f.X(clamp(lo2, lo, hi)), x2: f.X(e.point), y1: y, y2: y, stroke: "#c2410c", "stroke-width": 3, class: "pop" }, svg);
+    Tx(svg, f.X((e.point + clamp(hi2, lo, hi)) / 2), y - 6, "E = " + fmtV(e.E).replace("%", "%"), { fill: "#c2410c", "font-weight": 800, class: "pop", ...HALO });
+  }
+  if (s === 0 || s >= 5) {
+    const y = 20;
+    S("line", { x1: f.X(clamp(lo2, lo, hi)), x2: f.X(clamp(hi2, lo, hi)), y1: y, y2: y, stroke: "#1d4ed8", "stroke-width": 5, "stroke-linecap": "round", class: s === 5 ? "pop" : "" }, svg);
+    Tx(svg, f.X(clamp(lo2, lo, hi)) - 8, y + 4, fmtV(lo2), { "text-anchor": "end", fill: "#1d4ed8", "font-weight": 800 });
+    Tx(svg, f.X(clamp(hi2, lo, hi)) + 8, y + 4, fmtV(hi2), { "text-anchor": "start", fill: "#1d4ed8", "font-weight": 800 });
+  }
+  if (showTrue) {
+    vline(svg, f.X, e.tv, f.T + 6, f.base, "#ca8a04", `true ${isR ? "p" : "μ"} = ${fmtV(e.tv)} ${e.inside ? "✓ inside" : "✗ outside"}`, f.base - 46, { dash: "7 4", w: 2.4, pop: s === 6 });
+  }
+  $("#chTitle").textContent = isR ? "Bell curve of the sample proportion (sampling distribution)" : "Bell curve of the sample mean (sampling distribution)";
+  const L = [["#1d4ed8", "how the estimate would vary from survey to survey (SE = " + fmtV(e.se) + ")"], ["rgba(37,99,235,.35)", ST.conf + "% central area = confidence level"], ["rgba(248,113,113,.55)", "the two tails"]];
+  if (showTrue) L.push(["#ca8a04", "true population value (normally unknown)"]);
+  if (P.key === "bmi" && !isR) L.push(["#94a3b8", "background colours: BMI categories"]);
+  setLegend($("#chLegend"), L);
+}
+
+/* ---------- topic 2: bell curve under H0, rejection region, truth ---------- */
+function chartHT(ctx) {
+  const { P, ht } = ctx, svg = $("#chart"), s = ST.step, isR = ht.kind === "ratio", showTrue = ST.reveal || s === 6;
+  const th0 = ht.th0, se0 = ht.se0A, se1 = ht.se1A;
+  let lo = Math.min(th0 - 4.3 * se0, ht.stat - .8 * se0), hi = Math.max(th0 + 4.3 * se0, ht.stat + .8 * se0);
+  if (showTrue) { lo = Math.min(lo, ht.tv - 3.8 * se1); hi = Math.max(hi, ht.tv + 3.8 * se1); }
+  if (isR) { lo = Math.max(lo, 0); hi = Math.min(hi, 1); }
+  const f = frame(svg, { dom: [lo, hi], xlabel: isR ? "sample proportion" : "sample mean of " + P.measure, tickFmt: isR ? (t, d) => (t * 100).toFixed(Math.max(0, d - 2)) + "%" : null,
+    z: { c: th0, se: se0, label: "z under H₀ (standard errors from the claimed value)" }, zones: P.key === "bmi" && !isR ? bmiZones() : null });
+  const f0 = x => pdfN(x, th0, se0), f1 = x => pdfN(x, ht.tv, se1);
+  const peak = Math.max(f0(th0), showTrue ? f1(ht.tv) : 0), Y = v => f.base - v / (peak * 1.2) * (f.base - f.T);
+  const fmtV = v => isR ? pct(v, 1) : fmtN(v);
+  S("path", { d: areaD(f0, f.X, Y, f.base, lo, hi), fill: "#e2e8f0", opacity: .7 }, svg);
+  const showCrit = s === 0 || s >= 2;
+  if (showCrit) {
+    const [c0, c1] = ht.crit;
+    if (c0 !== null) S("path", { d: areaD(f0, f.X, Y, f.base, lo, Math.min(hi, c0)), fill: "#ef4444", opacity: .5, class: s === 2 ? "pop" : "" }, svg);
+    if (c1 !== null) S("path", { d: areaD(f0, f.X, Y, f.base, Math.max(lo, c1), hi), fill: "#ef4444", opacity: .5, class: s === 2 ? "pop" : "" }, svg);
+  }
+  if (s === 4 || s === 0) {
+    const a = ht.stat;
+    const fillP = (x0, x1) => S("path", { d: areaD(f0, f.X, Y, f.base, Math.max(lo, x0), Math.min(hi, x1)), fill: "#0f172a", opacity: .38, class: s === 4 ? "pop" : "" }, svg);
+    if (ht.tail === "right") fillP(a, hi); else if (ht.tail === "left") fillP(lo, a); else { const d = Math.abs(a - th0); fillP(lo, th0 - d); fillP(th0 + d, hi); }
+  }
+  S("path", { d: curveD(f0, f.X, Y, lo, hi), fill: "none", stroke: "#475569", "stroke-width": 2.4 }, svg);
+  vline(svg, f.X, th0, f.T + 6, f.base, "#475569", (isR ? "claimed p₀ = " : "claimed μ₀ = ") + fmtV(th0), f.base - 62, { dash: "3 4", w: 1.5 });
+  if (showCrit) ht.crit.forEach((c, k) => { if (c !== null && c > lo && c < hi) vline(svg, f.X, c, f.T + 6, f.base, "#dc2626", "critical " + fmtV(c), 28 + k * 0, { dash: "6 4", w: 1.8, pop: s === 2 }); });
+  if (s === 0 || s >= 3) vline(svg, f.X, ht.stat, f.T + 6, f.base, "#0f172a", (isR ? "observed p̂ = " : "observed x̄ = ") + fmtV(ht.stat) + `  (z = ${ht.z.toFixed(2)})`, 13, { w: 2.6, pop: s === 3 });
+  if (showTrue) {
+    S("path", { d: curveD(f1, f.X, Y, lo, hi), fill: "none", stroke: "#ea580c", "stroke-width": 2.6, class: s === 6 ? "pop" : "" }, svg);
+    const [c0, c1] = ht.crit, a = c0 === null ? lo : Math.max(lo, c0), b = c1 === null ? hi : Math.min(hi, c1);
+    if (s === 6) {
+      S("path", { d: areaD(f1, f.X, Y, f.base, a, b), fill: "#f59e0b", opacity: .4, class: "pop" }, svg);
+      const rej = ht.h0True ? "#ef4444" : "#16a34a";
+      if (c0 !== null) S("path", { d: areaD(f1, f.X, Y, f.base, lo, Math.min(hi, c0)), fill: rej, opacity: .45, class: "pop" }, svg);
+      if (c1 !== null) S("path", { d: areaD(f1, f.X, Y, f.base, Math.max(lo, c1), hi), fill: rej, opacity: .45, class: "pop" }, svg);
+    }
+    vline(svg, f.X, ht.tv, f.T + 6, f.base, "#ea580c", `true ${isR ? "p" : "μ"} = ${fmtV(ht.tv)}`, f.base - 46, { dash: "7 4", w: 2 });
+  }
+  /* information block */
+  const info = [];
+  if (s === 0 || s >= 2) info.push([`α = ${pct(ht.alpha, 1)}  (Type I error)`, "#b91c1c"]);
+  if (s === 4 || s === 0) info.push([`p-value = ${ht.p < .0001 ? "< 0.0001" : ht.p.toFixed(4)}`, "#0f172a"]);
+  if (s === 6) { if (ht.h0True) info.push([`H₀ is true: P(reject) = ${pct(ht.rejProb, 1)}`, "#b91c1c"]); else { info.push([`β = ${pct(ht.beta, 1)}  (Type II error)`, "#b45309"]); info.push([`power = 1 − β = ${pct(ht.rejProb, 1)}`, "#15803d"]); } }
+  info.forEach((t, i) => Tx(svg, f.L + 8, f.T + 18 + i * 17, t[0], { "text-anchor": "start", fill: t[1], "font-weight": 800, "font-size": 12.5, ...HALO }));
+  $("#chTitle").textContent = "Bell curve of the sample " + (isR ? "proportion" : "mean") + " if H₀ is true";
+  const L = [["#475569", "sampling distribution if H₀ is true"]];
+  if (showCrit) L.push(["rgba(239,68,68,.55)", `rejection region (area α = ${pct(ht.alpha, 1)})`]);
+  if (s === 0 || s >= 3) L.push(["#0f172a", "observed statistic from this sample"]);
+  if (s === 4 || s === 0) L.push(["rgba(15,23,42,.4)", "p-value area"]);
+  if (showTrue) L.push(["#ea580c", "true sampling distribution (normally unknown)"]);
+  if (s === 6) L.push(["rgba(245,158,11,.5)", "β: do not reject although H₀ is false"], [ht.h0True ? "rgba(239,68,68,.55)" : "rgba(22,163,74,.55)", ht.h0True ? "rejecting a true H₀" : "power: correctly rejecting"]);
+  setLegend($("#chLegend"), L);
+}
+function renderChart() {
+  if (!CTX) return;
+  if (ST.topic === 0) chartDesc(CTX); else if (ST.topic === 1) chartEst(CTX); else chartHT(CTX);
+}
+
+/* ============================================================
+   math panels
+   ============================================================ */
+function claimText(ctx) {
+  const { P, ht } = ctx, ev = curEvent(), R = ht.R;
+  const v = ht.kind === "mean" ? P.fmt(ht.th0) + (P.key === "bmi" ? "" : "") : (+(ht.th0 * 100).toFixed(1)) + "%";
+  return ht.kind === "mean" ? `The ${P.mean} of ${P.who} ${R.word} ${v}` : `The proportion of ${P.who} who ${ev.text} ${R.word} ${v}`;
+}
+function mathDesc(ctx) {
+  const { P, D, n, data } = ctx, F = P.fmt;
+  const first = data.slice(0, 4).map(F).join(" + ");
+  const skew = Math.abs(D.mean - D.median) < .1 * D.sd ? "The mean and median are close, so the sample is roughly symmetric." : D.mean > D.median ? "The mean is above the median: a few large values pull it to the right (right-skewed)." : "The mean is below the median: a few small values pull it to the left (left-skewed).";
+  const med = D.n % 2
+    ? eq(`Median = x<sub>(${(n + 1) / 2})</sub> = <b>${F(D.sorted[D.mid[0]])}</b>`) + `<div class="note">n = ${n} is odd, so the middle position is (n + 1)/2 = ${(n + 1) / 2}.</div>`
+    : eq(`Median = ${frac(`x<sub>(${n / 2})</sub> + x<sub>(${n / 2 + 1})</sub>`, 2)} = ${frac(`${F(D.sorted[D.mid[0]])} + ${F(D.sorted[D.mid[1]])}`, 2)} = <b>${fmtN(D.median)}</b>`) + `<div class="note">n = ${n} is even, so we average the two middle values (positions ${n / 2} and ${n / 2 + 1}).</div>`;
+  const rows = [...D.freq].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 6);
+  let modalClass = "";
+  if (!P.discrete) { const m = new Map(); D.a.forEach(x => m.set(Math.floor(x), (m.get(Math.floor(x)) || 0) + 1)); const best = [...m].sort((a, b) => b[1] - a[1])[0]; modalClass = line(`Modal class (width 1): <b>${best[0]} – ${best[0] + 1}</b> with ${best[1]} values (${pct(best[1] / n)}).`); }
+  const dev = k => `(${F(data[k])} − ${fmtN(D.mean)})² = ${fmtN((data[k] - D.mean) ** 2)}`;
+  const inside = k => D.a.filter(x => Math.abs(x - D.mean) <= k * D.sd).length;
+  const out = [];
+  out.push(`<div class="card step" data-s="*"><h3>Data summary</h3>${line(`n = <b>${n}</b> values, smallest <b>${F(D.min)}</b>, largest <b>${F(D.max)}</b>, range <b>${fmtN(D.max - D.min)}</b>`)}${P.key === "bmi" ? line(`Mean BMI falls in: ${chipHTML(bmiCat(D.mean))} (${BMI_CATS[bmiCat(D.mean)].rule})`) : ""}</div>`);
+  out.push(card(1, "Mean (average)", eq(`x̄ = ${frac("Σx", "n")} = ${frac(fmtN(D.sum), n)} = <b class="res">${fmtN(D.mean)}</b>`) + line(`First values: ${first} + …`) + `<div class="note">The mean is the balance point of the data: every value counts, so extreme values pull it.</div>`));
+  out.push(card(2, "Median (middle value)", `<div class="note">Sort the data from smallest to largest first.</div>` + med + line(skew)));
+  out.push(card(3, "Mode (most frequent)", eq(`Mode = ${D.modes.slice(0, 5).map(F).join(", ")}${D.modes.length > 5 ? ", …" : ""}  (each ${D.maxF} times, ${pct(D.maxF / n)})`) + (D.modes.length > 1 ? `<div class="note">${D.modes.length} values tie, so the sample is multimodal.</div>` : "") + modalClass +
+    `<table class="m"><tr><th>value</th><th>count</th><th>share</th></tr>${rows.map(r => `<tr><td>${F(r[0])}</td><td>${r[1]}</td><td>${pct(r[1] / n)}</td></tr>`).join("")}</table><div class="note">Top ${rows.length} values by count.</div>`));
+  out.push(card(4, "Variance (spread, squared units)", eq(`s² = ${frac("Σ(x − x̄)²", "n − 1")} = ${frac(fmtN(D.ssd), n - 1)} = <b class="res">${fmtN(D.variance)}</b>`) +
+    line(`Example squared distances: ${[0, 1, 2].map(dev).join(";  ")}`) + eq(`Population formula (divide by n): σ² = ${fmtN(D.ssd)} / ${n} = ${fmtN(D.varPop)}`) +
+    `<div class="note">The sample variance divides by n − 1 because x̄ was estimated from the same data, which makes the raw average a little too small.</div>`));
+  out.push(card(5, "Standard deviation (typical distance)", eq(`s = √s² = √${fmtN(D.variance)} = <b class="res">${fmtN(D.sd)}</b>`) +
+    line(`x̄ ± 1s = [${fmtN(D.mean - D.sd)}, ${fmtN(D.mean + D.sd)}] holds <b>${inside(1)}</b> of ${n} values (<b>${pct(inside(1) / n)}</b>); bell-curve rule: about 68%`) +
+    line(`x̄ ± 2s = [${fmtN(D.mean - 2 * D.sd)}, ${fmtN(D.mean + 2 * D.sd)}] holds <b>${pct(inside(2) / n)}</b>; rule: about 95%`) +
+    `<div class="note">The rule works for bell-shaped data. For skewed samples such as household savings it fits worse.</div>`));
+  return out.join("");
+}
+function mathEst(ctx) {
+  const { P, D, n, est: e } = ctx, F = P.fmt, isR = e.kind === "ratio", C = ST.conf, a = 1 - C / 100;
+  const fv = v => isR ? `${v.toFixed(4)} (${pct(v, 2)})` : fmtN(v);
+  const lo = isR ? Math.max(0, e.lo) : e.lo, hi = isR ? Math.min(1, e.hi) : e.hi;
+  const sym = isR ? "p" : "μ", ev = curEvent();
+  const tgt = ST.tgtE && ST.tgtE > 0 ? ST.tgtE : +(e.E / 2).toPrecision(2);
+  const reqN = E => isR ? Math.ceil(e.zs ** 2 * e.point * (1 - e.point) / E ** 2) : Math.ceil((e.zs * D.sd / E) ** 2);
+  let cat = "";
+  if (P.key === "bmi" && !isR) { const c1 = bmiCat(lo), c2 = bmiCat(hi); cat = line(c1 === c2 ? `The whole interval lies in ${chipHTML(c1)}.` : `The interval runs from ${chipHTML(c1)} to ${chipHTML(c2)}, so the average BMI category is not certain.`); }
+  const out = [];
+  out.push(card(1, isR ? "Point estimate: sample ratio" : "Point estimate: sample mean",
+    isR ? eq(`p̂ = ${frac("x", "n")} = ${frac(e.x, n)} = <b class="res">${e.point.toFixed(4)}</b> (${pct(e.point, 2)})`) + `<div class="note">x = ${e.x} of ${n} respondents ${ev.text.replace("&lt;", "<")}.</div>`
+      : eq(`x̄ = ${frac("Σx", "n")} = ${frac(fmtN(D.sum), n)} = <b class="res">${fmtN(e.point)}</b>`) + `<div class="note">Our single best guess of the population mean μ.</div>`));
+  out.push(card(2, "Standard error (how much the estimate wobbles)",
+    isR ? eq(`SE = √${frac("p̂(1 − p̂)", "n")} = √${frac(`${e.point.toFixed(4)} × ${(1 - e.point).toFixed(4)}`, n)} = <b class="res">${e.se.toFixed(5)}</b>`) + line(`Conditions: n·p̂ = ${e.cond[0].toFixed(1)} ${e.cond[0] >= 10 ? "✓" : "✗"} and n(1 − p̂) = ${e.cond[1].toFixed(1)} ${e.cond[1] >= 10 ? "✓" : "✗"} (both should be ≥ 10 for the bell curve)`)
+      : eq(`SE = ${frac("s", "√n")} = ${frac(fmtN(D.sd), "√" + n)} = <b class="res">${fmtN(e.se)}</b>`) + line(`n = ${n} ≥ 30 ${n >= 30 ? "✓" : "✗"}: by the central limit theorem the sample mean follows a bell curve even if the data are skewed.`) +
+      `<div class="note">Quadruple n and the standard error halves.</div>`));
+  out.push(card(3, `Critical value z* for ${C}% confidence`, eq(`α = 1 − ${C / 100} = ${a.toFixed(2)},  α/2 = ${(a / 2).toFixed(3)} in each tail`) + eq(`Φ(z*) = 1 − α/2 = ${(1 - a / 2).toFixed(4)}  ⇒  z* = <b class="res">${e.zs.toFixed(4)}</b>`) +
+    `<table class="m"><tr><th>confidence</th><th>85%</th><th>90%</th><th>95%</th><th>99%</th></tr><tr><th>z*</th>${[85, 90, 95, 99].map(c => `<td>${zStar(c).toFixed(3)}</td>`).join("")}</tr></table><div class="note">Higher confidence needs a larger z*, so a wider interval.</div>`));
+  out.push(card(4, "Margin of error", eq(`E = z* × SE = ${e.zs.toFixed(4)} × ${isR ? e.se.toFixed(5) : fmtN(e.se)} = <b class="res">${isR ? e.E.toFixed(4) + ` (${pct(e.E, 2)})` : fmtN(e.E)}</b>`) +
+    `<div class="note" style="margin-top:8px">Sample size needed for a target margin:</div><div class="crow"><label class="inl">Target E = <input type="number" id="tgtE" step="any" value="${tgt}" style="width:100px"></label><span id="needN"></span></div>` +
+    `<div class="note">${isR ? "Uses the current p̂; the worst case p = 0.5 needs the largest n." : "Uses the current s."}</div>`));
+  out.push(card(5, "Confidence interval", eq(`${isR ? "p̂" : "x̄"} ± E = ${fv(e.point)} ± ${isR ? e.E.toFixed(4) : fmtN(e.E)}`) + eq(`<b class="res">[ ${fv(lo)} , ${fv(hi)} ]</b>`) +
+    ((isR && (e.lo < 0 || e.hi > 1)) ? `<div class="note">The raw interval spilled outside 0 to 1 and was cut off; this simple formula is weak when p̂ is near 0 or 1.</div>` : "") + cat));
+  out.push(card(6, "What “" + C + "% confident” means",
+    line(`We are <b>${C}% confident</b> that the true ${isR ? `proportion of ${P.who} who ${ev.text}` : P.mean} lies between <b>${isR ? pct(lo, 1) : fmtN(lo)}</b> and <b>${isR ? pct(hi, 1) : fmtN(hi)}</b>.`) +
+    line(`If we repeated the survey many times and built an interval each time, about ${C} of every 100 intervals would capture the true ${sym}. This one interval either does or does not.`) +
+    ((ST.reveal) ? line(`True ${sym} = <b>${fv(e.tv)}</b>: ${yn(e.inside, "captured by this interval", "missed by this interval")}`) : `<div class="note">Tick “Reveal true value” to compare with the hidden truth, or run the 100-surveys demo below.</div>`)));
+  return out.join("");
+}
+function mathHT(ctx) {
+  const { P, ht } = ctx, F = P.fmt, isR = ht.kind === "ratio", sym = isR ? "p" : "μ", ev = curEvent(), n = ctx.n, a = ht.alpha * 100;
+  const tv = v => isR ? v.toFixed(4) : fmtN(v);
+  const th = isR ? ht.th0.toFixed(2) : F(ht.th0);
+  const tailTxt = { two: "two-tailed", right: "right-tailed", left: "left-tailed" }[ht.tail];
+  const cond = isR ? line(`Conditions: n·p₀ = ${(n * ht.th0).toFixed(1)} ${n * ht.th0 >= 10 ? "✓" : "✗"}, n(1 − p₀) = ${(n * (1 - ht.th0)).toFixed(1)} ${n * (1 - ht.th0) >= 10 ? "✓" : "✗"} (both ≥ 10)`) : line(`n = ${n} ≥ 30 ${n >= 30 ? "✓" : "✗"}: large sample, so the z-test applies and s replaces σ.`);
+  const zcTxt = ht.tail === "two" ? `±${ht.zc.toFixed(4)}` : ht.tail === "right" ? `+${ht.zc.toFixed(4)}` : `−${ht.zc.toFixed(4)}`;
+  const region = ht.tail === "two" ? `Z &lt; −${ht.zc.toFixed(3)}  or  Z &gt; ${ht.zc.toFixed(3)}` : ht.tail === "right" ? `Z &gt; ${ht.zc.toFixed(3)}` : `Z &lt; −${ht.zc.toFixed(3)}`;
+  const regionX = ht.tail === "two" ? `${isR ? "p̂" : "x̄"} &lt; ${tv(ht.crit[0])}  or  ${isR ? "p̂" : "x̄"} &gt; ${tv(ht.crit[1])}` : ht.tail === "right" ? `${isR ? "p̂" : "x̄"} &gt; ${tv(ht.crit[1])}` : `${isR ? "p̂" : "x̄"} &lt; ${tv(ht.crit[0])}`;
+  const pTxt = ht.tail === "two" ? `p = 2 × P(Z ≥ |${ht.z.toFixed(3)}|)` : ht.tail === "right" ? `p = P(Z ≥ ${ht.z.toFixed(3)})` : `p = P(Z ≤ ${ht.z.toFixed(3)})`;
+  const concl = ht.R.claimIn === "H0" ? (ht.reject ? "There is enough evidence to reject the claim." : "There is not enough evidence to reject the claim.") : (ht.reject ? "There is enough evidence to support the claim." : "There is not enough evidence to support the claim.");
+  const outcomeTxt = { typeI: "Type I error: H₀ is true, but we rejected it.", ok0: "Correct decision: H₀ is true and we did not reject it.", power: "Correct decision: H₀ is false and we rejected it.", typeII: "Type II error: H₀ is false, but we did not reject it." }[ht.outcome];
+  const cellCls = (r, c) => (ht.reject === r && ht.h0True === c) ? "now" : (ht.h0True === c ? "truth" : "");
+  const out = [];
+  out.push(card(1, "Claim and hypotheses", line(`<b>Claim:</b> “${claimText(ctx)}.”`) + eq(`H₀: ${sym} ${ht.R.h0} ${th} &nbsp;&nbsp; H₁: ${sym} ${ht.R.h1} ${th}`) +
+    line(`The claim is in <b>${ht.R.claimIn === "H0" ? "H₀" : "H₁"}</b> (${ht.R.claimIn === "H0" ? "the null hypothesis always contains “=”" : "the claim is the alternative; H₀ is its opposite"}).`) + line(`H₁ has “${ht.R.h1}”, so this is a <b>${tailTxt}</b> test.`)));
+  out.push(card(2, "Significance level and critical region", eq(`α = ${a}% = ${(a / 100).toFixed(3)}`) + `<div class="note">α is the chance of rejecting H₀ although it is true (Type I error) that we are willing to accept.</div>` +
+    eq(`${ht.tail === "two" ? `area α/2 = ${(a / 200).toFixed(4)} in each tail` : `area α = ${(a / 100).toFixed(3)} in the ${ht.tail} tail`}  ⇒  z<sub>c</sub> = <b class="res">${zcTxt}</b>`) + line(`Reject H₀ when ${region}`) + line(`In ${isR ? "proportion" : "measurement"} units: ${regionX}`)));
+  out.push(card(3, "Test statistic", (isR ? eq(`p̂ = ${frac("x", "n")} = ${frac(ht.x, n)} = ${ht.stat.toFixed(4)}`) + eq(`SE₀ = √${frac("p₀(1 − p₀)", "n")} = ${ht.se0.toFixed(5)}`) : eq(`x̄ = ${fmtN(ht.stat)},  s = ${fmtN(ctx.D.sd)},  SE₀ = ${frac("s", "√n")} = ${fmtN(ht.se0)}`)) +
+    eq(`z = ${frac(`${isR ? "p̂" : "x̄"} − ${isR ? "p₀" : "μ₀"}`, "SE₀")} = ${frac(`${tv(ht.stat)} − ${tv(ht.th0)}`, isR ? ht.se0.toFixed(5) : fmtN(ht.se0))} = <b class="res">${ht.z.toFixed(3)}</b>`) + cond));
+  out.push(card(4, "Decision", line(`<b>Critical value rule:</b> z = ${ht.z.toFixed(3)} ${ht.reject ? "falls in" : "does not fall in"} the rejection region (${region}).`) +
+    line(`<b>p-value rule:</b> ${pTxt} = <b>${pv(ht.p)}</b>, which is ${ht.p < ht.alpha ? "less" : "not less"} than α = ${(a / 100).toFixed(3)}.`) +
+    `<div><span class="badge ${ht.reject ? "rej" : "keep"}">${ht.reject ? "Reject H₀" : "Do not reject H₀"}</span></div><div class="note">Both rules always agree.</div>`));
+  out.push(card(5, "Conclusion about the claim", line(`${ht.reject ? "H₀ is rejected" : "H₀ is not rejected"}, and the claim is in ${ht.R.claimIn === "H0" ? "H₀" : "H₁"}.`) + line(`<b>${concl}</b>`) +
+    `<div class="note">“Do not reject” is not proof that H₀ is true; the sample may simply be too small to see a difference.</div>`));
+  out.push(card(6, "Type I and Type II errors",
+    `<table class="m"><tr><th></th><th>H₀ is true</th><th>H₀ is false</th></tr>` +
+    `<tr><th>Reject H₀</th><td class="${cellCls(true, true)}">Type I error<br>probability α</td><td class="${cellCls(true, false)}">Correct<br>power = 1 − β</td></tr>` +
+    `<tr><th>Do not reject H₀</th><td class="${cellCls(false, true)}">Correct<br>1 − α</td><td class="${cellCls(false, false)}">Type II error<br>probability β</td></tr></table>` +
+    line(`Truth in this population: ${sym} = <b>${isR ? ht.tv.toFixed(4) : fmtN(ht.tv)}</b>, so H₀ is <b>${ht.h0True ? "true" : "false"}</b>.`) + line(`This survey: <b>${outcomeTxt}</b>`) +
+    (ht.h0True ? eq(`P(reject H₀ at this true value) = ${pct(ht.rejProb, 2)} ≤ α = ${a}%`) + `<div class="note">When H₀ is true there is no Type II error; the risk is a Type I error.</div>`
+      : eq(`β = P(do not reject H₀ | ${sym} = ${isR ? ht.tv.toFixed(3) : fmtN(ht.tv)}) = <b class="res">${pct(ht.beta, 2)}</b>`) + eq(`power = 1 − β = <b class="res">${pct(ht.rejProb, 2)}</b>`)) +
+    `<div class="note">Smaller α lowers Type I risk but raises β. A larger sample, or a true value farther from the claim, lowers β.</div>`));
+  return out.join("");
+}
+function renderMath() {
+  if (!CTX) return;
+  $("#math").innerHTML = ST.topic === 0 ? mathDesc(CTX) : ST.topic === 1 ? mathEst(CTX) : mathHT(CTX);
+  paintCards();
+  const inp = $("#tgtE");
+  if (inp) {
+    const upd = () => {
+      const E = +inp.value, e = CTX.est; ST.tgtE = E > 0 ? E : null;
+      $("#needN").innerHTML = E > 0 ? `→ n ≥ <b>${(e.kind === "ratio" ? Math.ceil(e.zs ** 2 * e.point * (1 - e.point) / E ** 2) : Math.ceil((e.zs * CTX.D.sd / E) ** 2)).toLocaleString("en-US")}</b>` : "enter a positive number";
+    };
+    inp.oninput = upd; upd();
+  }
+}
+function paintCards() {
+  document.querySelectorAll("#math .step").forEach(c => {
+    const s = c.dataset.s, on = +s === ST.step;
+    c.classList.toggle("active", on); c.classList.toggle("dim", ST.step > 0 && s !== "*" && !on);
+  });
+}
+
+/* ============================================================
+   stepper
+   ============================================================ */
+const MAXSTEP = [5, 6, 6];
+function stepInfo() {
+  const c = CTX, s = ST.step, t = ST.topic; if (!c) return ["", ""];
+  if (s === 0) return ["Overview", t === 0 ? "Press <b>Play steps</b> to watch the mean, median, mode, variance and standard deviation being built from the table." : t === 1 ? "Press <b>Play steps</b> to follow how a confidence interval is built from this sample." : "Press <b>Play steps</b> to follow the hypothesis test from the claim to the Type I and Type II errors."];
+  const P = c.P;
+  if (t === 0) {
+    const D = c.D;
+    return [["Mean: the balance point", `Add all ${D.n} values (Σx = ${fmtN(D.sum)}) and divide by n. Every cell is shaded because every value counts.`],
+      ["Median: the middle value", `The table is now sorted. The median is the middle of the sorted list; half of the cells lie on each side.`],
+      ["Mode: the most frequent value", `The orange cells all show the value that appears most often (${D.maxF} times). It is the tallest bar of the histogram.`],
+      ["Variance: average squared distance", `Darker cells are farther from the mean. Square each distance, add them up and divide by n − 1.`],
+      ["Standard deviation: typical distance", `Take the square root of the variance so the unit matches the data. Green cells lie within one s of the mean.`]][s - 1];
+  }
+  if (t === 1) {
+    const e = c.est, isR = e.kind === "ratio";
+    return [[`Point estimate`, isR ? `The ratio in the sample (purple cells) is our best guess: p̂ = ${e.x}/${c.n}.` : `The sample mean is our best single guess of the population mean.`],
+      [`Standard error`, `How much would the estimate change from one survey to the next? The bell curve is centred on our estimate with width SE.`],
+      [`Critical value z*`, `For ${ST.conf}% confidence the middle ${ST.conf}% of the bell curve is kept. The cut points are z = ±${e.zs.toFixed(3)} standard errors.`],
+      [`Margin of error`, `E = z* × SE: how far we go to each side of the estimate.`],
+      [`Confidence interval`, `Estimate ± margin of error gives the interval at the top of the bell curve.`],
+      [`Meaning of “confident”`, `The gold line is the true value (normally unknown). It is captured ${e.inside ? "by this interval" : "by no part of this interval: this is one of the unlucky samples"}. Run 100 surveys below to see how often.`]][s - 1];
+  }
+  const h = c.ht;
+  return [[`State the claim`, `The claim is turned into H₀ and H₁. The bell curve shows how the sample ${h.kind === "mean" ? "mean" : "proportion"} would behave if H₀ were exactly true.`],
+    [`Significance level and critical region`, `The red area is α = ${+(h.alpha * 100).toFixed(1)}%. If the sample result lands in it, the result would be too unusual under H₀.`],
+    [`Compute the test statistic`, `The black line is what this sample gave: z = ${h.z.toFixed(2)} standard errors from the claimed value.`],
+    [`Decide`, `${h.reject ? "The black line is inside the red region" : "The black line is outside the red region"}; the dark area beyond it is the p-value (${h.p < .0001 ? "< 0.0001" : h.p.toFixed(4)}).`],
+    [`Conclusion`, `Translate the decision back to words about the claim.`],
+    [`Type I and Type II errors`, `The orange curve shows the truth. The orange area under it inside the “do not reject” zone is β; the rest is the power.`]][s - 1];
+}
+function renderStepper() {
+  const [t, d] = stepInfo();
+  $("#stT").textContent = ST.step ? `Step ${ST.step} of ${MAXSTEP[ST.topic]}: ${t}` : t;
+  $("#stD").innerHTML = d; $("#stN").textContent = "";
+  $("#bPrev").disabled = ST.step === 0; $("#bNext").disabled = ST.step >= MAXSTEP[ST.topic];
+  $("#bPlay").innerHTML = ST.timer ? "❚❚ Pause" : "▶ Play steps";
+  $("#bAll").disabled = ST.step === 0;
+}
+function renderStep() { tblPaint(); renderChart(); paintCards(); renderStepper(); }
+function stopPlay() { clearInterval(ST.timer); ST.timer = null; }
+function goStep(s) { ST.step = clamp(s, 0, MAXSTEP[ST.topic]); renderStep(); }
+$("#bPrev").onclick = () => { stopPlay(); goStep(ST.step - 1); };
+$("#bNext").onclick = () => { stopPlay(); goStep(ST.step + 1); };
+$("#bAll").onclick = () => { stopPlay(); goStep(0); };
+$("#bPlay").onclick = () => {
+  if (ST.timer) { stopPlay(); renderStepper(); return; }
+  if (ST.busy) return;
+  goStep(ST.step >= MAXSTEP[ST.topic] ? 1 : ST.step + 1);
+  ST.timer = setInterval(() => { if (ST.step >= MAXSTEP[ST.topic]) { stopPlay(); renderStepper(); } else goStep(ST.step + 1); }, 3400);
+  renderStepper();
+};
+$("#sortCk").onchange = e => { ST.sorted = e.target.checked; tblPaint(); };
+
+/* ============================================================
+   demos: 100 surveys (coverage), 1000 surveys (error rates)
+   ============================================================ */
+function demoKey() {
+  return [ST.prob, JSON.stringify(ST.params[ST.prob]), ST.n, ST.topic === 1 ? [ST.conf, ST.estKind] : [ST.ht.kind, JSON.stringify(ST.ht.cfg[ST.prob][ST.ht.kind]), ST.ht.alpha], ST.event[ST.prob]].join("|");
+}
+function invalidateDemos() { ST.cov = null; ST.rep = null; ST.demoToken++; }
+function renderDemo() {
+  const el = $("#demo");
+  if (ST.topic === 0) { el.hidden = true; return; }
+  el.hidden = false;
+  if (ST.topic === 1) {
+    if (ST.cov && ST.cov.key !== demoKey()) ST.cov = null;
+    el.innerHTML = `<h3>Demo: run 100 surveys and count how many intervals capture the truth</h3><div class="crow"><button class="primary" id="covGo">Simulate 100 surveys</button><span id="covTxt" class="note">Each line is a ${ST.conf}% confidence interval from a fresh sample of n = ${ST.n}.</span></div><svg id="covSvg" viewBox="0 0 640 380" role="img" aria-label="100 confidence intervals"></svg><div class="legend" id="covLeg"></div>`;
+    $("#covGo").onclick = runCov; drawCov();
+  } else {
+    if (ST.rep && ST.rep.key !== demoKey()) ST.rep = null;
+    el.innerHTML = `<h3>Demo: repeat the survey 1,000 times and count the errors</h3><div class="crow"><button class="primary" id="repGo">Repeat 1,000 surveys</button><span id="repTxt" class="note">Each repeat draws a fresh sample of n = ${ST.n}, runs this same test and records the decision.</span></div><div class="grid2"><svg id="repSvg" viewBox="0 0 640 300" role="img" aria-label="histogram of the test statistic over 1000 surveys"></svg><div id="repTab"></div></div><div class="legend" id="repLeg"></div>`;
+    $("#repGo").onclick = runRep; drawRep();
+  }
+}
+function runCov() {
+  const tok = ++ST.demoToken, pop = popOf(ST.prob), kind = ST.estKind, zs = zStar(ST.conf), ev = curEvent(), n = ST.n;
+  const tv = kind === "mean" ? pop.mean : pop.prob(ev.test), list = [];
+  for (let i = 0; i < 100; i++) {
+    const d = []; for (let k = 0; k < n; k++) d.push(drawFrom(pop));
+    const c = ciOf(d, kind, zs, ev); c.hit = tv >= c.lo && tv <= c.hi; list.push(c);
+  }
+  ST.cov = { key: demoKey(), list, tv, shown: 0, kind };
+  $("#covGo").disabled = true;
+  (function tick() {
+    if (tok !== ST.demoToken || !ST.cov) return;
+    ST.cov.shown = Math.min(100, ST.cov.shown + 2); drawCov();
+    if (ST.cov.shown < 100) setTimeout(tick, 40); else $("#covGo").disabled = false;
+  })();
+}
+function drawCov() {
+  const svg = $("#covSvg"); if (!svg) return; svg.textContent = "";
+  const cv = ST.cov, isR = ST.estKind === "ratio";
+  if (!cv) { Tx(svg, 320, 190, "Press the button to start.", { fill: "#94a3b8", "font-size": 14 }); setLegend($("#covLeg"), []); return; }
+  const L = cv.list; let lo = Math.min(...L.map(c => c.lo), cv.tv), hi = Math.max(...L.map(c => c.hi), cv.tv); const pad = (hi - lo) * .04; lo -= pad; hi += pad;
+  const X = x => 20 + (x - lo) / (hi - lo) * 600, fm = v => isR ? pct(v, 0) : fmtN(v);
+  const nt = niceTicks(lo, hi, 7);
+  nt.ticks.forEach(t => { S("line", { x1: X(t), x2: X(t), y1: 10, y2: 345, stroke: "#eef2f7" }, svg); Tx(svg, X(t), 362, isR ? (t * 100).toFixed(Math.max(0, nt.dec - 2)) + "%" : t.toFixed(nt.dec), { "font-size": 11 }); });
+  S("line", { x1: X(cv.tv), x2: X(cv.tv), y1: 6, y2: 348, stroke: "#ca8a04", "stroke-width": 2.2, "stroke-dasharray": "6 4" }, svg);
+  let hits = 0;
+  L.slice(0, cv.shown).forEach((c, i) => {
+    const y = 12 + i * 3.3; if (c.hit) hits++;
+    S("line", { x1: X(c.lo), x2: X(c.hi), y1: y, y2: y, stroke: c.hit ? "#16a34a" : "#dc2626", "stroke-width": 1.8 }, svg);
+    S("circle", { cx: X(c.point), cy: y, r: 1.3, fill: "#172033" }, svg);
+  });
+  $("#covTxt").innerHTML = `<b>${hits} of ${cv.shown}</b> intervals captured the true value (${cv.shown ? pct(hits / cv.shown, 0) : "–"}); a ${ST.conf}% interval should capture about ${ST.conf} of 100.`;
+  setLegend($("#covLeg"), [["#16a34a", "captured the true value"], ["#dc2626", "missed it"], ["#ca8a04", "true value (hidden in real life)"]]);
+}
+function runRep() {
+  const tok = ++ST.demoToken, pop = popOf(ST.prob), n = ST.n, kind = ST.ht.kind, cfg = ST.ht.cfg[ST.prob][kind], R = REL[cfg.rel], ev = curEvent();
+  const alpha = ST.ht.alpha / 100, zc = R.tail === "two" ? zInv(1 - alpha / 2) : zInv(1 - alpha);
+  const st = { key: demoKey(), z: [], rej: 0, done: 0, tail: R.tail, zc, kind };
+  ST.rep = st; $("#repGo").disabled = true;
+  (function chunk() {
+    if (tok !== ST.demoToken || ST.rep !== st) return;
+    const t0 = performance.now();
+    while (st.done < 1000 && performance.now() - t0 < 25) {
+      const d = []; for (let k = 0; k < n; k++) d.push(drawFrom(pop));
+      const o = statOf(d, kind, cfg.v, ev); st.z.push(o.z); if (decide(o.z, R.tail, zc)) st.rej++; st.done++;
+    }
+    drawRep();
+    if (st.done < 1000) setTimeout(chunk, 0); else { const b = $("#repGo"); if (b) b.disabled = false; }
+  })();
+}
+function drawRep() {
+  const svg = $("#repSvg"); if (!svg) return; svg.textContent = "";
+  const r = ST.rep, tab = $("#repTab");
+  if (!r) { Tx(svg, 320, 150, "Press the button to start.", { fill: "#94a3b8", "font-size": 14 }); tab.innerHTML = ""; setLegend($("#repLeg"), []); return; }
+  const ctx = CTX && CTX.ht ? CTX.ht : hypothesis(ST.data[ST.prob], describe(ST.data[ST.prob]), popOf(ST.prob));
+  const z = r.z, d0 = Math.min(-4, Math.floor(Math.min(...z) - .5)), d1 = Math.max(4, Math.ceil(Math.max(...z) + .5));
+  const dom = [clamp(d0, -16, -4), clamp(d1, 4, 16)], bins = 40, bw = (dom[1] - dom[0]) / bins, cnt = new Array(bins).fill(0);
+  z.forEach(v => { const b = Math.floor((v - dom[0]) / bw); if (b >= 0 && b < bins) cnt[b]++; });
+  const X = x => 20 + (x - dom[0]) / (dom[1] - dom[0]) * 600, base = 250, Rn = Math.max(r.done, 1), dens = x => Rn * bw * pdfN(x, 0, 1);
+  const maxC = Math.max(...cnt, dens(0)) * 1.15, Y = v => base - v / maxC * 215;
+  const nt = niceTicks(dom[0], dom[1], 8);
+  nt.ticks.forEach(t => { S("line", { x1: X(t), x2: X(t), y1: base, y2: base + 5, stroke: "#334155" }, svg); Tx(svg, X(t), base + 19, t.toFixed(nt.dec), { "font-size": 11 }); });
+  S("line", { x1: 20, x2: 620, y1: base, y2: base, stroke: "#334155" }, svg);
+  Tx(svg, 320, base + 38, "test statistic z in each repeated survey", { fill: "#64748b" });
+  cnt.forEach((c, i) => {
+    const x0 = dom[0] + i * bw, mid = x0 + bw / 2, rej = decide(mid, r.tail, r.zc);
+    const fill = rej ? (ctx.h0True ? "#f87171" : "#4ade80") : (ctx.h0True ? "#cbd5e1" : "#fbbf24");
+    S("rect", { x: X(x0) + .5, y: Y(c), width: Math.max(1, X(x0 + bw) - X(x0) - 1), height: base - Y(c), fill }, svg);
+  });
+  S("path", { d: "M" + curvePts(dens, X, Y, dom[0], dom[1], 160).join("L"), fill: "none", stroke: "#475569", "stroke-width": 1.8, "stroke-dasharray": "5 4" }, svg);
+  (r.tail === "two" ? [-r.zc, r.zc] : [r.tail === "right" ? r.zc : -r.zc]).forEach(c => { S("line", { x1: X(c), x2: X(c), y1: 14, y2: base, stroke: "#dc2626", "stroke-width": 1.8, "stroke-dasharray": "6 4" }, svg); Tx(svg, X(c), 10, "z = " + c.toFixed(2), { fill: "#dc2626", "font-size": 11, "font-weight": 700 }); });
+  const rate = r.rej / Rn, nonrate = 1 - rate;
+  tab.innerHTML = `<table class="m"><tr><th></th><th>count</th><th>rate</th></tr><tr><th>Rejected H₀</th><td>${r.rej}</td><td>${pct(rate, 1)}</td></tr><tr><th>Did not reject H₀</th><td>${r.done - r.rej}</td><td>${pct(nonrate, 1)}</td></tr></table>` +
+    (ctx.h0True ? line(`H₀ is true here, so every rejection is a <b>Type I error</b>. Observed rate <b>${pct(rate, 1)}</b>; theory (α) ≤ <b>${pct(ctx.alpha, 1)}</b> (this survey's own critical value gives ${pct(ctx.rejProb, 1)}).`) + `<div class="note">The rate should hover near α when H₀ sits exactly on the boundary. Use “Make H₀ exactly true” to set that up.</div>`
+      : line(`H₀ is false here. Rejecting is correct: observed <b>power ${pct(rate, 1)}</b>, theory <b>${pct(ctx.rejProb, 1)}</b>.`) + line(`Not rejecting is a <b>Type II error</b>: observed β = <b>${pct(nonrate, 1)}</b>, theory <b>${pct(ctx.beta, 1)}</b>.`)) +
+    `<div class="note">${r.done} of 1000 surveys done. Small gaps are normal (random sampling, s used instead of σ).</div>`;
+  setLegend($("#repLeg"), ctx.h0True ? [["#f87171", "rejected: Type I errors"], ["#cbd5e1", "not rejected: correct"], ["#475569", "N(0,1): the bell curve if H₀ is exactly true"]] : [["#4ade80", "rejected: correct (power)"], ["#fbbf24", "not rejected: Type II errors"], ["#475569", "N(0,1): the bell curve if H₀ were exactly true"]]);
+}
+
+/* ============================================================
+   controls
+   ============================================================ */
+function sliderCtl(parent, label, min, max, step, value, cb) {
+  const d = h("div", { class: "ctl" }, parent), plain = label.replace(/<[^>]+>/g, "");
+  h("label", { html: label }, d);
+  const r = h("input", { type: "range", min, max, step, "aria-label": plain }, d), nb = h("input", { type: "number", min, max, step, "aria-label": plain + " value" }, d);
+  r.value = nb.value = value;
+  r.oninput = () => { nb.value = r.value; cb(+r.value, false); };
+  r.onchange = () => cb(+r.value, true);
+  nb.onchange = () => { let v = clamp(+nb.value || +min, +min, +max); if (Number.isInteger(+step)) v = Math.round(v); nb.value = r.value = v; cb(v, true); };
+  return { set(v) { r.value = nb.value = v; } };
+}
+function selectCtl(parent, label, opts, value, cb) {
+  const l = h("label", { class: "inl" }, parent); l.append(label + " ");
+  const s = h("select", {}, l); s.innerHTML = opts.map(o => `<option value="${o[0]}">${o[1]}</option>`).join(""); s.value = value; s.onchange = () => cb(s.value);
+  return s;
+}
+const setMsg = t => { const m = $("#ctlMsg"); if (m) m.textContent = t || ""; };
+function updatePopInfo() {
+  const el = $("#popInfo"); if (!el) return;
+  const pop = popOf(ST.prob), ev = curEvent(), P = PR();
+  el.innerHTML = `True population: μ = <b>${fmtN(pop.mean)}</b>, σ = <b>${fmtN(pop.sd)}</b>; true share of “${ev.label}” = <b>${pct(pop.prob(ev.test), 2)}</b>.` + (P.key === "bmi" ? ` True categories: ${BMI_CATS.map((c, i) => `${c.name} ${pct(pop.prob(x => bmiCat(x) === i), 1)}`).join(", ")}.` : "");
+}
+function buildControls() {
+  const el = $("#controls"), P = PR(); el.innerHTML = "";
+  const r1 = h("div", { class: "crow" }, el);
+  sliderCtl(r1, "Sample size n", 50, 1000, 1, ST.n, (v, fin) => { ST.n = v; if (fin) newSample(); });
+  const bNew = h("button", { class: "primary", html: "Draw a new sample" }, r1); bNew.onclick = () => newSample();
+  const bSkip = h("button", { html: "Skip animation", id: "bSkip" }, r1); bSkip.onclick = () => { ST.skip = true; };
+  h("span", { class: "note", html: `${P.title}: ${P.unitNote}` }, r1);
+  const r2 = h("div", { class: "crow" }, el);
+  const evSel = () => selectCtl(r2, "Ratio = share who", P.events.map(e => [e.id, e.label]), ST.event[ST.prob], v => { ST.event[ST.prob] = v; invalidateDemos(); renderAll(); });
+  if (ST.topic === 1) {
+    selectCtl(r2, "Estimate the", [["mean", "Mean"], ["ratio", "Ratio (proportion)"]], ST.estKind, v => { ST.estKind = v; ST.step = 0; stopPlay(); invalidateDemos(); buildControls(); renderAll(); });
+    sliderCtl(r2, "Confidence level (%)", 85, 99, 1, ST.conf, v => { ST.conf = v; invalidateDemos(); renderAll(); });
+    if (ST.estKind === "ratio") evSel();
+  }
+  if (ST.topic === 2) {
+    const kind = ST.ht.kind, cfg = ST.ht.cfg[ST.prob][kind];
+    selectCtl(r2, "Test a", [["mean", "Mean"], ["ratio", "Ratio (proportion)"]], kind, v => { ST.ht.kind = v; ST.step = 0; stopPlay(); invalidateDemos(); buildControls(); renderAll(); });
+    if (kind === "ratio") evSel();
+    const r3 = h("div", { class: "crow" }, el);
+    h("span", { html: `<b>Claim:</b> the ${kind === "mean" ? P.mean : "proportion"} of ${P.who}${kind === "ratio" ? " in this group" : ""}`, class: "note" }, r3);
+    selectCtl(r3, "", Object.keys(REL).map(k => [k, REL[k].label]), cfg.rel, v => { cfg.rel = v; invalidateDemos(); renderAll(); });
+    const [lo, hi] = kind === "mean" ? P.claimRange : [.01, .99], stp = kind === "mean" ? P.claimStep : .01;
+    const l = h("label", { class: "inl" }, r3), vi = h("input", { type: "number", min: lo, max: hi, step: stp, "aria-label": "claimed value" }, l); vi.value = cfg.v; vi.style.width = "90px";
+    vi.onchange = () => { let v = clamp(+vi.value || cfg.v, lo, hi); v = kind === "mean" ? (P.key === "house" ? Math.round(v) : Math.round(v * 10) / 10) : Math.round(v * 100) / 100; vi.value = v; cfg.v = v; invalidateDemos(); renderAll(); };
+    sliderCtl(r3, "Significance level α (%)", 1, 20, 1, ST.ht.alpha, v => { ST.ht.alpha = v; invalidateDemos(); renderAll(); });
+    const r4 = h("div", { class: "crow" }, el);
+    const bT = h("button", { html: "Make H₀ exactly true" }, r4);
+    bT.onclick = () => {
+      const ev = curEvent(), fn = kind === "mean" ? (p => p.mean) : (p => p.prob(ev.test)), res = calibrate(ST.prob, fn, cfg.v);
+      ST.params[ST.prob][res.key] = res.value;
+      setMsg(res.exact ? "Population changed so the claimed value is exactly the true value. A new sample was drawn." : "The claimed value cannot be reached; the population was set as close as possible.");
+      invalidateDemos(); buildControls(); newSample();
+    };
+    h("span", { class: "note", html: "(then the Type I error rate equals α; change the population below to make H₀ false)" }, r4);
+  }
+  if (ST.topic >= 1) {
+    const rv = h("label", { class: "inl" }, r2), ck = h("input", { type: "checkbox" }, rv); ck.checked = ST.reveal; rv.append(" Reveal true value");
+    ck.onchange = () => { ST.reveal = ck.checked; renderAll(); };
+  }
+  h("div", { class: "msg", id: "ctlMsg" }, el);
+  const det = h("details", { class: "pop" }, el);
+  h("summary", { html: "Population settings: the hidden truth the survey samples from" }, det);
+  const pr = h("div", { class: "crow" }, det);
+  P.popUI.forEach(([k, label, min, max, step]) => sliderCtl(pr, label, min, max, step, ST.params[ST.prob][k], (v, fin) => { ST.params[ST.prob][k] = v; updatePopInfo(); if (fin) { invalidateDemos(); newSample(); } }));
+  const bR = h("button", { html: "Reset population" }, pr); bR.onclick = () => { ST.params[ST.prob] = { ...P.popDefault }; invalidateDemos(); buildControls(); newSample(); };
+  h("div", { class: "note", id: "popInfo" }, det);
+  updatePopInfo();
+  const sk = $("#bSkip"); if (sk) sk.disabled = !ST.busy;
+}
+
+/* ============================================================
+   sampling + render orchestration
+   ============================================================ */
+function renderAll() {
+  const data = ST.data[ST.prob]; if (!data) return;
+  CTX = makeCtx(data);
+  tblPaint(); renderChart(); renderMath(); renderDemo(); renderStepper(); updatePopInfo();
+}
+function renderPartial(k) {
+  const data = ST.data[ST.prob].slice(0, k), keep = ST.step; ST.step = 0;
+  CTX = makeCtx(data); renderChart(); ST.step = keep;
+}
+function newSample(animate = true) {
+  const P = PR(), n = ST.n, pop = popOf(ST.prob);
+  stopPlay(); ST.step = 0; ST.busy = true; ST.skip = false; const token = ++ST.token;
+  const data = []; for (let i = 0; i < n; i++) data.push(drawFrom(pop));
+  ST.data[ST.prob] = data; invalidateDemos();
+  tblBuild(n); sceneReset();
+  $("#math").innerHTML = `<div class="card"><b>Collecting ${n} responses…</b><div class="note">Calculations appear when the survey is complete (use “Skip animation” to jump ahead).</div></div>`;
+  $("#demo").hidden = true; setMsg("");
+  const sk = $("#bSkip"); if (sk) sk.disabled = false;
+  $("#tblTitle").textContent = `Sample values (n = ${n})`; $("#tblNote").textContent = P.measure; $("#tblLegend").innerHTML = "";
+  $("#stT").textContent = "Surveying…"; $("#stD").textContent = "";
+  const dur = animate ? clamp(n * 22, 1500, 3300) : 0, t0 = performance.now(); let k = 0, last = 0;
+  (function frame(now) {
+    if (token !== ST.token) return;
+    const target = animate && !ST.skip ? Math.min(n, Math.floor(n * (now - t0) / dur)) : n;
+    if (target > k) { for (let i = k; i < target; i++) tblSet(i, data[i]); k = target; sceneUpdate(k); }
+    if (k < n && now - last > 140 && k >= 5) { last = now; renderPartial(k); }
+    if (k < n) requestAnimationFrame(frame);
+    else { ST.busy = false; const b = $("#bSkip"); if (b) b.disabled = true; renderAll(); }
+  })(t0);
+}
+function setProblem(key) {
+  ST.prob = key; ST.step = 0; stopPlay(); ST.token++; ST.busy = false;
+  document.querySelectorAll("#probTabs button").forEach(b => b.classList.toggle("on", b.dataset.k === key));
+  buildControls();
+  if (!ST.data[key]) newSample();
+  else {
+    tblBuild(ST.data[key].length); sceneReset(); sceneUpdate(ST.data[key].length); ST.n = ST.data[key].length; buildControls(); renderAll();
+  }
+}
+function setTopic(t) {
+  ST.topic = t; ST.step = 0; stopPlay(); ST.demoToken++;
+  document.querySelectorAll("#topicTabs button").forEach(b => b.classList.toggle("on", +b.dataset.k === t));
+  buildControls(); if (ST.data[ST.prob] && !ST.busy) renderAll();
+}
+
+/* boot */
+ORDER.forEach(k => { const b = h("button", { html: PROBS[k].tab, "data-k": k }, $("#probTabs")); b.onclick = () => setProblem(k); });
+["1. Descriptive statistics", "2. Parameter estimation", "3. Hypothesis testing"].forEach((t, i) => { const b = h("button", { html: t, "data-k": i }, $("#topicTabs")); b.onclick = () => setTopic(i); });
+setProblem("eng"); setTopic(0);
+</script>
+</body>
+</html>
